@@ -499,6 +499,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const paraHoje = minhas.filter((p) => p.urgente || (p.prazo && p.prazo <= hoje)).length;
   const filaSetor = provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel && comServidor(p)).length;
   const pedidasPorMim = provs.filter((p) => p.por === eu.nome && aberta(p)).length;
+  const emApoio = ordenarProv(provs.filter((p) => p.apoios.includes(eu.nome) && p.para !== eu.nome && p.responsavel !== eu.nome && comServidor(p)));
 
   const agora: ItemAgora[] = minhas.map((p) => ({ k: chave(p.urgente, p.prazo, p.em), el: <ProvidenciaItem key={p.id} p={p} hoje={hoje} podeMover magistrado={false} mostrarPara={false} euNome={eu.nome} /> }));
   for (const x of meuPreparo) {
@@ -532,6 +533,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
           {eu.chefia && <li className={urgConf ? "terra" : ""}><b>{emConfN}</b>para conferir{urgConf ? ` (${urgConf} urgente${urgConf === 1 ? "" : "s"})` : ""}</li>}
           <li className={paraHoje ? "terra" : ""}><b>{paraHoje}</b>para hoje</li>
           {!eu.chefia && <li><b>{minhas.length}</b>comigo</li>}
+          {emApoio.length > 0 && <li className="azul"><b>{emApoio.length}</b>em apoio</li>}
           <li><b>{filaSetor}</b>na fila do setor</li>
           <li className="verde"><b>{pedidasPorMim}</b>pedida{pedidasPorMim === 1 ? "" : "s"} por mim</li>
         </ul>
@@ -549,6 +551,14 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
             {agora.length === 0 && <Vazio tom="ok">Nada pendente com você. Bom sinal.</Vazio>}
             {agora.map((i) => i.el)}
           </section>
+          {emApoio.length > 0 && (
+            <section aria-labelledby="ms-apoio">
+              <h2 id="ms-apoio" className="sec">Em apoio — a conclusão é do colega</h2>
+              <div className="pv-caixa">
+                {emApoio.map((p) => <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} podeMover={false} magistrado={false} />)}
+              </div>
+            </section>
+          )}
           <FilaDoSetor eu={eu} lista={provs} hoje={hoje} setores={meusSetores} />
           {eu.chefia && <QuadroCarga titulo="Secretaria" prefixo="Secretaria" provs={provs} fichas={fichas} hoje={hoje} />}
           {chefeContadoria && <QuadroCarga titulo="Contadoria" prefixo="Contadoria" provs={provs} fichas={fichas} hoje={hoje} />}
