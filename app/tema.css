@@ -171,6 +171,7 @@ input, select, textarea { border-radius: 0 !important; }
 .etq-c.ambar { background: var(--amber-tint); color: var(--amber); }
 .etq-c.vermelho { background: #F5E6E3; color: var(--urgent); }
 .etq-c.cinza { background: #EFEBE4; color: var(--ink-2); }
+.etq-c.azul { background: var(--azul-tint, #E3EDF7); color: #163E70; }
 a.etq-c:hover { text-decoration: none; filter: brightness(.96); }
 .c-prep { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding: 12px 20px; border-top: 1px solid var(--line); background: #FBF4E8; color: var(--ink); font-size: 13.5px; }
 .c-prep:hover { text-decoration: none; background: #F8EEDC; }
