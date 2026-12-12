@@ -94,7 +94,7 @@ export function resumoPreparo(lista: AudienciaPreparo[]) {
 }
 
 export async function gravarPreparo(d: {
-  op: "assumir" | "liberar" | "salvar";
+  op: "assumir" | "liberar" | "salvar" | "atribuir";
   id: string;
   por: string;
   email: string;
@@ -102,6 +102,8 @@ export async function gravarPreparo(d: {
   titulo?: string;
   processo?: string;
   forcar?: boolean;
+  /** Atribuir (só o juiz): servidor que passa a responsável pela conferência. */
+  alvo?: string;
   situacao?: Situacao;
   itens?: Preparo["itens"];
   participantes?: Participante[];
@@ -118,6 +120,11 @@ export async function gravarPreparo(d: {
     } else if (d.op === "liberar") {
       p.historico.push({ em: agora, por: d.por, acao: `Deixou a conferência (era de ${p.responsavel || "ninguém"})` });
       p.responsavel = "";
+    } else if (d.op === "atribuir") {
+      if (p.responsavel) return { erro: `Esta conferência já está com ${p.responsavel}.` };
+      p.responsavel = d.alvo || "";
+      if (p.situacao === "pendente") p.situacao = "conferencia";
+      p.historico.push({ em: agora, por: d.por, acao: `Atribuída a ${d.alvo} pelo juiz` });
     } else {
       const antes = p.situacao;
       Object.assign(p, { situacao: d.situacao || p.situacao, itens: d.itens || {}, participantes: d.participantes || [], obs: d.obs || "" });
@@ -132,4 +139,3 @@ export async function gravarPreparo(d: {
   const r = await chamar<{ ok?: boolean; erro?: string }>({ acao: "preparo", ...d });
   return r || { erro: "Não foi possível salvar agora. Tente de novo em alguns minutos." };
 }
-
