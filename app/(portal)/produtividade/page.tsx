@@ -5,17 +5,19 @@ import { paineisProdutividade } from "@/lib/papel";
 import { monthName, ymd } from "@/lib/datas";
 import { Vazio } from "@/components/Vazio";
 import { getProdutividadeGabinete, planilhaGabinete, TIPOS, type Mes } from "@/lib/produtividade";
+import { getMovimento, type Movimento as Mov } from "@/lib/movimento";
 import { curto, getFichas, semAcento } from "@/lib/pessoas";
 
 export const metadata: Metadata = { title: "Produtividade" };
 export const dynamic = "force-dynamic";
 
-type Painel = "gabinete" | "secretaria" | "oficiais";
-const NOMES: Record<Painel, string> = { gabinete: "Gabinete", secretaria: "Secretaria", oficiais: "Oficiais de justiça" };
+type Painel = "gabinete" | "secretaria" | "oficiais" | "movimento";
+const NOMES: Record<Painel, string> = { gabinete: "Gabinete", secretaria: "Secretaria", oficiais: "Oficiais de justiça", movimento: "Movimento do portal" };
 const QUEM: Record<Painel, string> = {
   gabinete: "o juiz e a assessoria",
   secretaria: "o juiz, a Chefe de Secretaria e o assessor do juiz",
   oficiais: "o juiz, a Chefe de Contadoria e o assessor do juiz",
+  movimento: "o juiz, as chefias e o assessor do juiz",
 };
 
 /** Cores por tipo (paleta conferida para daltonismo e contraste) e rampa do mapa de calor. */
@@ -286,10 +288,167 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
   );
 }
 
+/** Movimento do portal: OAB, assinaturas, audiências e providências, a partir dos históricos do próprio portal. */
+function MovimentoPainel({ mv }: { mv: Mov }) {
+  const meses = mv.meses;
+  const ult = meses[meses.length - 1];
+  const soma = (f: (m: (typeof meses)[number]) => number) => meses.reduce((a, m) => a + f(m), 0);
+  const oabMes = ult ? ult.oabIndicacoes + ult.oabAvulsos + ult.despachos : 0;
+  const colunas: [string, string, (m: (typeof meses)[number]) => number][] = [
+    ["Indicações da OAB", "formulário mensal", (m) => m.oabIndicacoes],
+    ["Pedidos avulsos", "área de despacho", (m) => m.oabAvulsos],
+    ["Despachos marcados", "com advogados", (m) => m.despachos],
+    ["Assinaturas pedidas", "fila do juiz", (m) => m.assPedidas],
+    ["Assinadas", "pelo juiz", (m) => m.assAssinadas],
+    ["Audiências prontas", "conferência feita", (m) => m.audProntas],
+    ["Prov. criadas", "", (m) => m.provCriadas],
+    ["Prov. cumpridas", "", (m) => m.provCumpridas],
+  ];
+  const mxPessoa = mv.pessoas[0]?.total || 1;
+  return (
+    <>
+      <ul className="pv-kpis">
+        <li>
+          <span>OAB em {ult ? monthName(ult.mes).toLowerCase() : "—"}</span>
+          <div><b className="tn">{fmt(oabMes)}</b><em>pedidos de toda espécie</em></div>
+          <Spark valores={meses.map((m) => m.oabIndicacoes + m.oabAvulsos + m.despachos)} />
+          <small>{ult ? `${fmt(ult.oabIndicacoes)} indicações · ${fmt(ult.oabAvulsos)} avulsos · ${fmt(ult.despachos)} despachos` : "sem registros ainda"}</small>
+        </li>
+        <li>
+          <span>Assinaturas em {ult ? monthName(ult.mes).toLowerCase() : "—"}</span>
+          <div><b className="tn">{fmt(ult?.assPedidas || 0)}</b><em>{fmt(ult?.assAssinadas || 0)} assinadas</em></div>
+          <Spark valores={meses.map((m) => m.assPedidas)} />
+          <small>{fmt(soma((m) => m.assPedidas))} pedidas e {fmt(soma((m) => m.assAssinadas))} assinadas no ano</small>
+        </li>
+        <li>
+          <span>Audiências preparadas</span>
+          <div><b className="tn">{fmt(soma((m) => m.audProntas))}</b><em>no ano</em></div>
+          <Spark valores={meses.map((m) => m.audProntas)} />
+          <small>{fmt(ult?.audProntas || 0)} em {ult ? monthName(ult.mes).toLowerCase() : "—"}</small>
+        </li>
+        <li>
+          <span>Providências em {ult ? monthName(ult.mes).toLowerCase() : "—"}</span>
+          <div><b className="tn">{fmt(ult?.provCriadas || 0)}</b><em>{fmt(ult?.provCumpridas || 0)} cumpridas</em></div>
+          <Spark valores={meses.map((m) => m.provCriadas)} />
+          <small>{fmt(soma((m) => m.provCriadas))} criadas e {fmt(soma((m) => m.provCumpridas))} cumpridas no ano</small>
+        </li>
+      </ul>
+
+      <section className="painel pv-sec" aria-labelledby="mv-mes">
+        <div className="pv-cab"><h2 id="mv-mes">Movimento por mês</h2></div>
+        {meses.length === 0 && <Vazio>Os históricos ainda não têm registros neste ano.</Vazio>}
+        {meses.length > 0 && (
+          <div className="tabela-rolar">
+            <table className="tabela prod-tab">
+              <thead><tr><th scope="col">Mês</th>{colunas.map(([t, s]) => <th key={t} scope="col" className="num">{t}{s ? <small style={{ display: "block", fontWeight: 400 }}>{s}</small> : null}</th>)}</tr></thead>
+              <tbody>
+                {meses.map((m) => (
+                  <tr key={m.mes}>
+                    <th scope="row">{monthName(m.mes)}</th>
+                    {colunas.map(([t, , f]) => <td key={t} className="num tn">{fmt(f(m))}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot><tr><th scope="row">Total</th>{colunas.map(([t, , f]) => <td key={t} className="num tn"><b>{fmt(soma(f))}</b></td>)}</tr></tfoot>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <div className="pv-dupla">
+        <section className="painel pv-sec" aria-labelledby="mv-adv">
+          <div className="pv-cab"><h2 id="mv-adv">Advocacia · quem mais pediu no ano</h2></div>
+          {mv.advogados.length === 0 && <Vazio>Nenhum pedido da advocacia registrado ainda.</Vazio>}
+          {mv.advogados.length > 0 && (
+            <div className="tabela-rolar">
+              <table className="tabela prod-tab">
+                <thead><tr><th scope="col">Advogado(a)</th><th scope="col" className="num">Indicações</th><th scope="col" className="num">Avulsos</th><th scope="col" className="num">Despachos</th><th scope="col" className="num">Total</th></tr></thead>
+                <tbody>
+                  {mv.advogados.map((a) => (
+                    <tr key={`${a.nome}|${a.oab}`}>
+                      <th scope="row">{a.nome}{a.oab ? <small style={{ display: "block", fontWeight: 400, color: "var(--slate)" }}>OAB {a.oab}</small> : null}</th>
+                      <td className="num tn">{fmt(a.indicacoes)}</td>
+                      <td className="num tn">{fmt(a.avulsos)}</td>
+                      <td className="num tn">{fmt(a.despachos)}</td>
+                      <td className="num tn"><b>{fmt(a.total)}</b></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <p className="muted prod-fonte">
+            {mv.tempoMedioDias !== null
+              ? <>Prioridades concluídas levam, em média, <b>{fmt(mv.tempoMedioDias)} dia{mv.tempoMedioDias === 1 ? "" : "s"}</b> do pedido à conclusão ({fmt(mv.tempoN)} finalizadas na conta; avulso conta do recebimento, indicação mensal do fechamento do envio).</>
+              : "Nenhuma prioridade finalizada ainda para medir o tempo até a conclusão."}
+            {" "}Despachos cancelados no ano: {fmt(soma((m) => m.despCancelados))}.
+          </p>
+        </section>
+
+        <section className="painel pv-sec" aria-labelledby="mv-pedem">
+          <div className="pv-cab"><h2 id="mv-pedem">O que a advocacia mais pede</h2></div>
+          {mv.pedem.length === 0 && <Vazio>Sem pedidos registrados ainda.</Vazio>}
+          <ul className="pv-rank larga">
+            {mv.pedem.map(([rotulo, n]) => (
+              <li key={rotulo} title={`${rotulo}: ${fmt(n)}`}>
+                <span className="pv-rank-nome">{rotulo}</span>
+                <span className="pv-rank-trilho">
+                  <span className="pv-rank-barra" style={{ width: `${Math.max(3, Math.round((n / (mv.pedem[0]?.[1] || 1)) * 100))}%`, background: "#5B7FD1" }} />
+                </span>
+                <b className="tn">{fmt(n)}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="muted prod-fonte">Hipóteses marcadas nas indicações e nos pedidos avulsos, e a modalidade dos despachos marcados.</p>
+        </section>
+      </div>
+
+      <section className="painel pv-sec" aria-labelledby="mv-serv">
+        <div className="pv-cab"><h2 id="mv-serv">Por servidor · ano inteiro</h2></div>
+        {mv.pessoas.length === 0 && <Vazio>Nenhuma interação registrada ainda.</Vazio>}
+        {mv.pessoas.length > 0 && (
+          <div className="tabela-rolar">
+            <table className="tabela prod-tab">
+              <thead><tr><th scope="col">Servidor</th><th scope="col" className="num">Assinaturas pedidas</th><th scope="col" className="num">Audiências preparadas</th><th scope="col" className="num">Prov. pedidas</th><th scope="col" className="num">Prov. cumpridas</th><th scope="col" className="num">OAB finalizadas</th><th scope="col" className="num">Interações</th></tr></thead>
+              <tbody>
+                {mv.pessoas.map((p) => (
+                  <tr key={p.nome}>
+                    <th scope="row">{p.nome}<span className="pv-rank-trilho" style={{ display: "block", marginTop: 4 }}><span className="pv-rank-barra" style={{ width: `${Math.max(3, Math.round((p.total / mxPessoa) * 100))}%`, background: "#1F8A5F" }} /></span></th>
+                    <td className="num tn">{fmt(p.assPedidas)}</td>
+                    <td className="num tn">{fmt(p.audProntas)}</td>
+                    <td className="num tn">{fmt(p.provPedidas)}</td>
+                    <td className="num tn">{fmt(p.provCumpridas)}</td>
+                    <td className="num tn">{fmt(p.oabFinalizadas)}</td>
+                    <td className="num tn"><b>{fmt(p.total)}</b></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <section className="painel pv-sec" aria-labelledby="mv-fonte">
+        <div className="pv-chips">
+          <b id="mv-fonte">De onde saem os números</b>
+          {mv.avisos.map((a) => <span key={a} className="pv-chip cinza">sem leitura agora: {a}</span>)}
+          {!mv.avisos.length && <span className="pv-chip ok">Todas as fontes lidas</span>}
+        </div>
+        <p className="muted prod-fonte">
+          Tudo sai dos históricos que o próprio portal grava: indicações do formulário mensal da OAB; pedidos avulsos da área de despacho;
+          despachos com advogados (aba "Despachos marcados", alimentada a cada agendamento); fila e histórico de assinaturas; conferências
+          do preparo das audiências; e as providências com o seu histórico de movimentações. Lido em {mv.geradoEm}.
+        </p>
+      </section>
+    </>
+  );
+}
+
 export default async function Produtividade({ searchParams }: { searchParams: Promise<{ painel?: string; mes?: string; periodo?: string }> }) {
   const u = await requireUser();
   const pode = await paineisProdutividade(u);
-  const permitidos = (Object.keys(NOMES) as Painel[]).filter((p) => pode[p]);
+  const algum = pode.gabinete || pode.secretaria || pode.oficiais;
+  const permitidos = (Object.keys(NOMES) as Painel[]).filter((p) => (p === "movimento" ? algum : pode[p]));
   if (!permitidos.length) {
     return (
       <main className="pagina">
@@ -300,6 +459,7 @@ export default async function Produtividade({ searchParams }: { searchParams: Pr
   }
   const sp = await searchParams;
   const painel: Painel = permitidos.includes(sp.painel as Painel) ? (sp.painel as Painel) : permitidos[0];
+  const movimento = painel === "movimento" ? await getMovimento() : null;
   const r = painel === "gabinete" ? await getProdutividadeGabinete() : null;
   const semPlanilha = r === "sem-planilha";
   const dados = r && r !== "sem-planilha" ? r : null;
@@ -329,7 +489,8 @@ export default async function Produtividade({ searchParams }: { searchParams: Pr
       {painel === "gabinete" && dados && meses.length > 0 && (
         <Gabinete meses={meses} sel={sel} ano={ano} geradoEm={dados.geradoEm} duplicadas={dados.duplicadas} avisos={dados.avisos} gabinete={gabinete} planilha={planilha} />
       )}
-      {painel !== "gabinete" && (
+      {painel === "movimento" && movimento && <MovimentoPainel mv={movimento} />}
+      {painel !== "gabinete" && painel !== "movimento" && (
         <Vazio>O painel de produtividade {painel === "secretaria" ? "da Secretaria" : "dos oficiais de justiça"} está em preparação. Quando ficar pronto, aparece aqui só para {QUEM[painel]}.</Vazio>
       )}
     </main>
