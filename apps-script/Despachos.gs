@@ -257,6 +257,21 @@ function tarefa_(p) {
   }
   aba.appendRow([p.tarefa, p.mes || '', p.processo || '', p.setor || '', p.responsavel || '', p.situacao || 'pendente', p.por || '',
     Utilities.formatDate(new Date(), DESP.TZ, 'dd/MM/yyyy HH:mm:ss')]);
+  // Atribuição pelo juiz: avisa o servidor escolhido por e-mail.
+  if (p.avisar && p.responsavel) {
+    const emails = emailsDe_(p.responsavel);
+    if (emails.length) {
+      try {
+        MailApp.sendEmail({
+          to: emails.join(','),
+          subject: 'Prioridade da OAB atribuída a você' + (p.processo ? ' – ' + p.processo : ''),
+          body: (p.por || 'O juiz') + ' atribuiu a você o acompanhamento' + (p.processo ? ' do processo ' + p.processo : ' de um processo') +
+            ' nas prioridades da OAB. A situação foi marcada como "Em andamento".\n\nPara ver: ' + UNI_().portal + '/prioridades',
+          name: 'Portal da Unidade',
+        });
+      } catch (err) { /* sem e-mail não trava a gravação */ }
+    }
+  }
   return { ok: true };
 }
 
@@ -898,6 +913,25 @@ function preparo_(p) {
     } else if (p.op === 'liberar') {
       histPreparo_(id, p.por, 'Deixou a conferência (era de ' + (r[4] || 'ninguém') + ')');
       r[4] = ''; r[5] = '';
+    } else if (p.op === 'atribuir') {
+      // Só o juiz, pelo site: o servidor escolhido passa a responsável e recebe aviso.
+      if (r[4]) return { erro: 'Esta conferência já está com ' + r[4] + '.' };
+      if (!p.alvo) return { erro: 'Escolha o servidor.' };
+      const emailsAlvo = emailsDe_(p.alvo);
+      r[4] = p.alvo; r[5] = emailsAlvo[0] || '';
+      if (r[6] === 'pendente') r[6] = 'conferencia';
+      histPreparo_(id, p.por, 'Atribuída a ' + p.alvo + ' pelo juiz');
+      if (emailsAlvo.length) {
+        try {
+          MailApp.sendEmail({
+            to: emailsAlvo.join(','),
+            subject: 'Conferência de audiência atribuída a você' + (r[3] ? ' – ' + r[3] : ''),
+            body: (p.por || 'O juiz') + ' atribuiu a você a conferência da audiência "' + (r[2] || '') + '"' + (r[1] ? ' de ' + r[1] : '') +
+              '.\n\nPara conferir: ' + UNI_().portal + '/pauta/preparo',
+            name: 'Portal da Unidade',
+          });
+        } catch (err) { /* sem e-mail não trava a gravação */ }
+      }
     } else if (p.op === 'salvar') {
       const antes = r[6];
       r[6] = p.situacao || r[6];
