@@ -167,7 +167,7 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   const vePorPapel = veTudo
     ? todas
     : todas.filter((p) =>
-        p.por === eu.nome || p.para === eu.nome || p.responsavel === eu.nome ||
+        p.por === eu.nome || p.para === eu.nome || p.responsavel === eu.nome || p.apoios.includes(eu.nome) ||
         (p.setorDestino && meusSetores.includes(p.setorDestino)) ||
         (p.eventoId && meusEventos.has(p.eventoId)));
   // Botão do evento apertado: mostra só as providências dele; apertar de novo desfaz (pedido de 11/12).
@@ -188,6 +188,7 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
     : [
         { n: visiveis.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel && comServidor(p)).length, t: "na fila do setor", tom: "terra" },
         { n: visiveis.filter((p) => (p.para === eu.nome || p.responsavel === eu.nome) && comServidor(p)).length, t: "para mim" },
+        ...(visiveis.some((p) => p.apoios.includes(eu.nome) && comServidor(p)) ? [{ n: visiveis.filter((p) => p.apoios.includes(eu.nome) && comServidor(p)).length, t: "em apoio", tom: "azul" }] : []),
         { n: visiveis.filter((p) => p.por === eu.nome && aberta(p)).length, t: "pedidas por mim", tom: "verde" },
       ];
 
