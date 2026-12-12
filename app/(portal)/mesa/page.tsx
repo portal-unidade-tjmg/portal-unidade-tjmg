@@ -15,6 +15,7 @@ import { getNotas } from "@/lib/notas";
 import { NotasPessoais } from "@/components/NotasPessoais";
 import { listarDespachos, type DespachoMarcado } from "@/lib/despachos";
 import { aguardando, listarConferencia, rotuloAto, rotuloSistema, rotuloUrgencia } from "@/lib/conferencia";
+import { nomesEquipe } from "@/lib/tarefas";
 import { Vazio } from "@/components/Vazio";
 import { FilaDoSetor } from "@/components/PainelProvidencias";
 import { ProvidenciaItem } from "@/components/Providencias";
@@ -192,7 +193,7 @@ function FaixaEventos({ eventos, provs, euNome, veTudo, chefia = false, leitor =
 }
 
 /** Caixa do evento na mesa: abre quando o botão do grande evento está apertado; o mesmo botão fecha. */
-function CaixaEvento({ e, provs, hoje, euNome, magistrado, podeMover, meusSetores }: { e: Evento; provs: Providencia[]; hoje: string; euNome: string; magistrado: boolean; podeMover: boolean; meusSetores: string[] }) {
+function CaixaEvento({ e, provs, hoje, euNome, magistrado, podeMover, meusSetores, equipe = [] }: { e: Evento; provs: Providencia[]; hoje: string; euNome: string; magistrado: boolean; podeMover: boolean; meusSetores: string[]; equipe?: string[] }) {
   const doEv = ordenarProv(provs.filter((p) => p.eventoId === e.id));
   const feitas = doEv.filter((p) => !comServidor(p)).length;
   return (
@@ -205,7 +206,7 @@ function CaixaEvento({ e, provs, hoje, euNome, magistrado, podeMover, meusSetore
       </div>
       {doEv.length === 0 && <Vazio>Nenhuma providência pendurada neste evento ainda — o formulário de Providências tem o campo Evento.</Vazio>}
       {doEv.map((p) => (
-        <LinhaProv key={p.id} p={p} hoje={hoje} mostrarEvento={false} euNome={euNome} magistrado={magistrado} podeMover={podeMover && (magistrado || p.para === euNome || p.responsavel === euNome || p.por === euNome)} podeAssumir={!magistrado && podeMover && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
+        <LinhaProv key={p.id} p={p} hoje={hoje} mostrarEvento={false} euNome={euNome} magistrado={magistrado} equipe={equipe} podeMover={podeMover && (magistrado || p.para === euNome || p.responsavel === euNome || p.por === euNome)} podeAssumir={!magistrado && podeMover && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
       ))}
     </section>
   );
@@ -264,7 +265,7 @@ function CargaUnidade({ provs, fichas, hoje }: { provs: Providencia[]; fichas: F
 
 /** Canal — painel consolidado (10/12; linhas fechadinhas e agrupamentos desde 11/12):
     cada pedido numa linha que abre com a conversa, agrupado pelo critério dos chips. */
-function CanalConsolidado({ provs, eventos, hoje, euNome, meusSetores = [], leitor = false, ag }: { provs: Providencia[]; eventos: Evento[]; hoje: string; euNome: string; meusSetores?: string[]; leitor?: boolean; ag: Criterio }) {
+function CanalConsolidado({ provs, eventos, hoje, euNome, meusSetores = [], leitor = false, ag, equipe = [] }: { provs: Providencia[]; eventos: Evento[]; hoje: string; euNome: string; meusSetores?: string[]; leitor?: boolean; ag: Criterio; equipe?: string[] }) {
   // O que está com o próprio juiz entra no "Agora" da mesa; aqui fica o painel dos demais.
   const abertas = ordenarProv(provs.filter((p) => aberta(p) && !((p.para === euNome || p.responsavel === euNome) && comServidor(p))));
   const d = new Date(hoje + "T12:00:00Z");
@@ -299,7 +300,7 @@ function CanalConsolidado({ provs, eventos, hoje, euNome, meusSetores = [], leit
                 </div>
               )}
               {g.itens.map((p) => (
-                <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={ev ? "" : nomeEv.get(p.eventoId) || ""} euNome={euNome} magistrado podeMover={!leitor} podeAssumir={!leitor && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
+                <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={ev ? "" : nomeEv.get(p.eventoId) || ""} euNome={euNome} magistrado equipe={equipe} podeMover={!leitor} podeAssumir={!leitor && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
               ))}
             </div>
           );
@@ -328,7 +329,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const u = await requireUser();
   const eu = await perfil(u);
   const hoje = ymd();
-  const [provsT, meusSetores, preparoT, fichasT, notasT, eventosT, sp] = await Promise.all([
+  const [provsT, meusSetores, preparoT, fichasT, notasT, eventosT, sp, equipeT] = await Promise.all([
     seguro(getProvidencias()),
     setoresDe(u.email),
     seguro(getAudienciasPreparo()),
@@ -336,7 +337,9 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
     seguro(getNotas(u.email)),
     seguro(getEventos()),
     searchParams,
+    eu.magistrado ? seguro(nomesEquipe()) : Promise.resolve(null),
   ]);
+  const equipe = equipeT || [];
   const eventos = eventosT || [];
   const ag: Criterio = sp.ag && sp.ag in CRITERIOS ? (sp.ag as Criterio) : "evento";
   // Botão do grande evento apertado: abre a caixa do evento na mesa; apertar de novo desfaz (pedido de 11/12).
@@ -449,13 +452,13 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
         <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo leitor={leitor} hoje={hoje} evAtivo={evSel?.id || ""} />
         <div className="mesa-grid">
           <div className="mesa-main">
-            {evSel && <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado podeMover={!leitor} meusSetores={meusSetores} />}
+            {evSel && <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado podeMover={!leitor} meusSetores={meusSetores} equipe={equipe} />}
             <section aria-labelledby="ms-agora">
               <h2 id="ms-agora" className="sec">Agora — na ordem</h2>
               {agora.length === 0 && <Vazio tom="ok">Nada esperando a sua decisão. Bom sinal.</Vazio>}
               {agora.map((i) => i.el)}
             </section>
-            <CanalConsolidado provs={provs} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} leitor={leitor} ag={ag} />
+            <CanalConsolidado provs={provs} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} leitor={leitor} ag={ag} equipe={equipe} />
             <CargaUnidade provs={provs} fichas={fichas} hoje={hoje} />
           </div>
           <aside className="mesa-lado">
