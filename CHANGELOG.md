@@ -2,6 +2,12 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-12 — versão 2.10
+
+- **Movimento do portal auditável:** todo número do painel abre, no topo, a lista exata dos pedidos que o compõem (pedido em · tipo · processo · quem pediu · quem atendeu · situação · concluído em · dias). **Busca por processo** mostra a linha do tempo do processo em todas as frentes do portal. **Baixar planilha** (CSV para o Excel) do recorte aberto ou do ano.
+- **Por servidor só para o juiz:** o quadro e o detalhe por pessoa (também na planilha) aparecem só para o magistrado.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-12 — versão 2.9
 
 - **Movimento do portal na Produtividade:** aba nova (juiz, chefias e assessor) com os números da OAB e das interações entre os servidores, a partir dos históricos que o portal já grava — cartões de resumo com tendência; **movimento por mês** (indicações da OAB, pedidos avulsos, despachos marcados, assinaturas pedidas/assinadas, audiências prontas, providências criadas/cumpridas); **advocacia** (quem mais pediu, o que mais pede, tempo médio do pedido à conclusão das prioridades, cancelamentos); **por servidor** (assinaturas pedidas, audiências preparadas, providências pedidas/cumpridas, prioridades finalizadas).
