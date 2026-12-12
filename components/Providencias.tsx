@@ -25,6 +25,7 @@ export type ProvView = {
   comando: string;
   eventoId: string;
   sistema: string;
+  apoios: string[];
   historico: { em: string; por: string; situacao: string; nota: string }[];
 };
 
@@ -120,6 +121,14 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
             ) : (
               equipe.map((n) => <option key={n}>{n}</option>)
             )}
+          </select>
+        </label>
+      )}
+      {!paraSetor && (
+        <label className="campo">
+          <span className="rot">Apoios <span className="opc">opcional — veem tudo e comentam; a conclusão é de quem está em "Para quem"</span></span>
+          <select name="apoios" multiple size={4} className="ent ent-multi" defaultValue={i?.apoios ?? []}>
+            {equipe.map((n) => <option key={n}>{n}</option>)}
           </select>
         </label>
       )}
@@ -253,6 +262,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
         {p.origem && <span className="muted prov-prazo">{p.origem}</span>}
       </div>
       {mostrarPara && <div className="prov-para">Para <b>{p.para || `o setor ${p.setorDestino}`}</b>{semResponsavel && comServidor ? <span className="muted"> · ninguém assumiu ainda</span> : null}</div>}
+      {p.apoios.length > 0 && <div className="prov-para prov-apoios">Apoio de <b>{p.apoios.join(" · ")}</b><span className="muted"> · a conclusão é de {p.para ? p.para.split(" ").slice(0, 2).join(" ") : "quem assumir"}</span></div>}
       <div className="prov-desc">{apresentarTexto(p.descricao)}</div>
       {p.processo && <div className="item-m"><span className="proc-inline">{p.processo}</span></div>}
       {!conversa && ultimoAjuste?.nota && <p className="comp-prov prov-ajuste"><b>Ajuste pedido pelo juiz:</b> {ultimoAjuste.nota}</p>}
