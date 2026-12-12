@@ -2,6 +2,13 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-12 — versão 2.5
+
+- **Apoios na providência (um responsável + apoios):** no destino "Uma pessoa", dá para marcar **apoios** — servidores que veem tudo e comentam, enquanto a conclusão segue com o responsável. Pastilha "+N apoios"/"você em apoio" na linha, "Apoio de …" no cartão aberto, caixa "Em apoio — a conclusão é do colega" na mesa do servidor e e-mail "você é apoio" a cada apoio.
+- **Dia sem atendimento (nem videoconferência):** além do "só videoconferência", o juiz pode marcar um dia **sem atendimento nenhum** — para a advocacia o dia simplesmente não aparece nas opções, sem mensagem de indisponibilidade. Seção do Magistrado virou "Dias com restrição de despacho", com o alcance e etiqueta por dia.
+- **Catálogo:** comando **"Cumprir mandado"** na semente inicial (13 comandos) e função `incluirComandoCumprirMandado` para instalações existentes.
+- **O que a unidade precisa fazer:** colar `apps-script/Despachos.gs` no editor, publicar **nova versão** do app da Web e rodar **uma vez** `migrarApoiosProvidencias` (coluna S "Apoios") e, se quiser o comando novo, `incluirComandoCumprirMandado`. A coluna "Alcance" da aba Sem presencial se cria sozinha. Apps Script: **sim**.
+
 ## 2026-12-11 — versão 2.4
 
 - **Despacho do advogado na agenda do gabinete:** quando o advogado agenda (ou um servidor agenda para ele), o despacho ganha um **espelho na agenda Google do gabinete** (a da aba Unidade); cancelou, o espelho some. A cópia da pauta ignora o espelho (tag `espelhoDespacho`), então nada aparece duplicado no portal.
