@@ -193,8 +193,8 @@ export default async function Magistrado() {
       </section>
 
       <section aria-labelledby="sempres">
-        <h2 id="sempres" className="sec">Dias sem despacho presencial</h2>
-        <p className="sub">Nestes dias a advocacia só consegue marcar despacho por videoconferência. Para uma semana inteira, preencha o primeiro e o último dia; entram só os dias úteis. Despachos presenciais já marcados não são cancelados.</p>
+        <h2 id="sempres" className="sec">Dias com restrição de despacho</h2>
+        <p className="sub">Escolha o alcance: <b>só videoconferência</b> (o presencial sai do ar nesses dias) ou <b>sem atendimento</b> (nem videoconferência — o dia simplesmente não aparece para a advocacia, sem mensagem de indisponibilidade). Para uma semana inteira, preencha o primeiro e o último dia; entram só os dias úteis. Despachos já marcados não são cancelados.</p>
         <form action={incluirSemPresencial} className="sp-form">
           <label className="campo">
             <span className="rot">Dia (ou início da semana)</span>
@@ -208,7 +208,14 @@ export default async function Magistrado() {
             <span className="rot">Motivo <span className="opc">opcional, só para a equipe</span></span>
             <input name="motivo" className="ent" maxLength={120} placeholder="Ex.: sessão da Turma Recursal" />
           </label>
-          <button type="submit" className="btn btn-principal">Só videoconferência neste dia</button>
+          <div className="campo">
+            <span className="rot">Alcance</span>
+            <div className="sp-alcance">
+              <label><input type="radio" name="alcance" value="video" defaultChecked /> <span>Só videoconferência</span></label>
+              <label><input type="radio" name="alcance" value="nada" /> <span>Sem atendimento (nem videoconferência)</span></label>
+            </div>
+          </div>
+          <button type="submit" className="btn btn-principal">Marcar</button>
         </form>
         {semPresencial.length === 0 ? (
           <Vazio tom="ok">Nenhum dia marcado. A advocacia pode escolher o despacho presencial em qualquer dia livre.</Vazio>
@@ -216,10 +223,10 @@ export default async function Magistrado() {
           <ul className="sp-lista">
             {semPresencial.map((d) => (
               <li key={d.data}>
-                <span><b>{diaLongo(d.data)}</b>{d.motivo && <span className="muted"> · {d.motivo}</span>}</span>
+                <span><b>{diaLongo(d.data)}</b> <span className={`etq-c ${d.alcance === "nada" ? "cinza" : "azul"}`}>{d.alcance === "nada" ? "sem atendimento" : "só vídeo"}</span>{d.motivo && <span className="muted"> · {d.motivo}</span>}</span>
                 <form action={removerSemPresencial}>
                   <input type="hidden" name="data" value={d.data} />
-                  <button type="submit" className="btn btn-linha">Liberar presencial</button>
+                  <button type="submit" className="btn btn-linha">Liberar o dia</button>
                 </form>
               </li>
             ))}
