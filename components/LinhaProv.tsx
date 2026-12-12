@@ -39,6 +39,7 @@ export function LinhaProv({ p, hoje, eventoNome = "", mostrarEvento = true, abri
           {p.comando && descA && <span className="pv-det"> · {descA.length > 60 ? descA.slice(0, 57) + "…" : descA}</span>}
           {p.processo && <span className="pv-det"> · {p.processo}</span>}
           {p.sistema && <span className="pv-sis">{p.sistema}</span>}
+          {p.apoios.length > 0 && <span className="pv-apoio" title={"Apoio: " + p.apoios.join(" · ")}>{p.apoios.includes(euNome) ? "você em apoio" : `+${p.apoios.length} apoio${p.apoios.length > 1 ? "s" : ""}`}</span>}
           {mostrarEvento && eventoNome && <span className="pv-ev">{eventoNome}</span>}
         </span>
         <span className="pv-quem"><b>{p.por === euNome ? "você" : primeiro(p.por)}</b> → {destino === euNome || p.para === euNome ? "você" : destino}{p.setorDestino && p.responsavel ? ` · com ${primeiro(p.responsavel)}` : ""}</span>
