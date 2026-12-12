@@ -80,6 +80,8 @@ export type Movimento = {
   responsavel: string;
   situacao: Situacao;
   por: string;
+  /** Atribuição pelo juiz: o robô avisa o responsável por e-mail. */
+  avisar?: boolean;
 };
 
 export async function registrarMovimento(m: Movimento): Promise<{ ok?: boolean; erro?: string }> {
@@ -89,8 +91,8 @@ export async function registrarMovimento(m: Movimento): Promise<{ ok?: boolean; 
     return { ok: true };
   }
   // "chave" é o nome do campo da senha do robô; o processo vai como "tarefa".
-  const { chave, ...resto } = m;
-  const r = await chamar<{ ok?: boolean; erro?: string }>({ acao: "tarefa", tarefa: chave, ...resto });
+  const { chave, avisar, ...resto } = m;
+  const r = await chamar<{ ok?: boolean; erro?: string }>({ acao: "tarefa", tarefa: chave, ...resto, avisar: avisar ? "1" : "" });
   if (!r) return { erro: "Não foi possível salvar agora. Tente de novo em alguns minutos." };
   return r;
 }
