@@ -2,6 +2,11 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-12 — versão 2.7
+
+- **Conserto — atribuir e vincular na Minha mesa:** os botões **"Atribuir a um servidor"** e **"Vincular apoio"** (versão 2.6) apareciam só na página Providências; no painel consolidado da Minha mesa e na caixa do evento, a lista de servidores não chegava ao cartão e os botões não nasciam. Agora a mesa do juiz também mostra os dois.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-12 — versão 2.6
 
 - **O juiz distribui a tarefa:** no cartão da providência, só para o juiz: **"Atribuir a um servidor"** (providência de setor na fila — escolhe o servidor, ela sai da fila, vai para a mesa dele, com e-mail; se alguém já assumiu, o portal pede a devolução antes) e **"Vincular apoio"** (em qualquer providência em aberto — o escolhido vê tudo, comenta e recebe e-mail; a conclusão segue com o responsável). Movimentos "atribuída" e "apoio" no histórico.
