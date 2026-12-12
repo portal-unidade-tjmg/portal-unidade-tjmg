@@ -517,6 +517,8 @@ h1[class], h2[class], h3[class], .porta h2, .cartao h2 { font-weight: 500; }
 .pv-prop-barra span:only-child { border-radius: 4px; }
 .pv-rank { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
 .pv-rank li { display: grid; grid-template-columns: 128px minmax(0, 1fr) 52px; align-items: center; gap: 10px; font-size: 13.5px; }
+.pv-rank.larga li { grid-template-columns: minmax(150px, 230px) minmax(0, 1fr) 52px; }
+.pv-rank.larga .pv-rank-nome { white-space: normal; line-height: 1.25; }
 .pv-rank-nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pv-rank-trilho { display: block; }
 .pv-rank-barra { display: flex; gap: 2px; height: 16px; }
