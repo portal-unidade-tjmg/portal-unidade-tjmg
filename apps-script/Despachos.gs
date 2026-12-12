@@ -620,6 +620,38 @@ function providencia_(p) {
       });
       return { ok: true, id: id, avisado: avisado };
     }
+    if (p.op === 'atribuir' || p.op === 'apoio') {
+      // Pedidos do juiz (12/12): atribuir providência de setor a um servidor
+      // determinado, e vincular alguém (apoio) a uma tarefa já comunicada.
+      const n = aba.getLastRow() - 1;
+      const ids = n > 0 ? aba.getRange(2, 1, n, 1).getDisplayValues().map(function (r) { return r[0]; }) : [];
+      const i = ids.indexOf(p.id);
+      if (i < 0) return { erro: 'Providência não encontrada.' };
+      const linha = i + 2;
+      const alvo = String(p.alvo || '').trim();
+      if (!alvo) return { erro: 'Escolha o servidor.' };
+      const r = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+      if (p.op === 'atribuir') {
+        if (String(r[14] || '').trim()) return { erro: 'Já está com ' + r[14] + '. Peça a devolução ao setor antes de atribuir.' };
+        aba.getRange(linha, 15).setValue(alvo);
+        aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
+        hist.appendRow([p.id, agora, p.por || '', 'atribuída', alvo]);
+        const avisado = avisarProv_(alvo, 'Providência atribuída a você' + (r[4] ? ' – ' + r[4] : ''),
+          (p.por || 'O juiz') + ' atribuiu a você uma providência da fila do setor ' + (r[13] || '') + ' pelo portal.\n\n' + r[6] +
+          (r[4] ? '\nProcesso: ' + r[4] : '') + (r[7] ? '\nPrazo: ' + dataBr_(r[7]) : ''));
+        return { ok: true, avisado: avisado };
+      }
+      const lista = String(r[18] || '').split(';').map(function (s) { return s.trim(); }).filter(String);
+      if (lista.indexOf(alvo) >= 0) return { erro: alvo + ' já está como apoio.' };
+      lista.push(alvo);
+      aba.getRange(linha, 19).setValue(lista.join('; '));
+      aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
+      hist.appendRow([p.id, agora, p.por || '', 'apoio', alvo]);
+      const avisado = avisarProv_(alvo, 'Você entrou como apoio' + (r[4] ? ' – ' + r[4] : ''),
+        (p.por || 'O juiz') + ' vinculou você como APOIO numa providência' + (r[3] ? ' de ' + r[3] : (r[13] ? ' do setor ' + r[13] : '')) +
+        ': você acompanha tudo e pode comentar no portal; a conclusão segue com o responsável.\n\n' + r[6] + (r[4] ? '\nProcesso: ' + r[4] : ''));
+      return { ok: true, avisado: avisado };
+    }
     if (p.op === 'situacao') {
       const sit = String(p.situacao || '');
       if (PROV_SIT.indexOf(sit) < 0) return { erro: 'Situação inválida.' };
