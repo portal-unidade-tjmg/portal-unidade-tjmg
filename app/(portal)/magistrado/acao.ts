@@ -31,7 +31,8 @@ export async function incluirSemPresencial(f: FormData): Promise<void> {
   const data = t(f, "data", 10);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || demoMode) return;
   const { marcarSemPresencial } = await import("@/lib/despachos");
-  await marcarSemPresencial({ op: "incluir", data, ate: t(f, "ate", 10), motivo: t(f, "motivo", 120), por: u.name || u.email || "" });
+  const alcance = t(f, "alcance", 10) === "nada" ? "nada" as const : "video" as const;
+  await marcarSemPresencial({ op: "incluir", data, ate: t(f, "ate", 10), motivo: t(f, "motivo", 120), por: u.name || u.email || "", alcance });
   for (const p of ["/magistrado", "/oab/despacho"]) revalidatePath(p);
 }
 
