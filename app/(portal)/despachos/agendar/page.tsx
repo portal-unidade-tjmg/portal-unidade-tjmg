@@ -10,8 +10,12 @@ export const dynamic = "force-dynamic";
 
 export default async function AgendarDespachoInterno() {
   await requireUser();
-  const horarios = demoMode ? horariosExemplo() : await horariosLivres();
-  const semPresencial = (await diasSemPresencial()).map((d) => d.data);
+  const horariosTodos = demoMode ? horariosExemplo() : await horariosLivres();
+  const restricoes = await diasSemPresencial();
+  const semPresencial = restricoes.filter((d) => d.alcance === "video").map((d) => d.data);
+  const semAtendimento = new Set(restricoes.filter((d) => d.alcance === "nada").map((d) => d.data));
+  const fDia = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const horarios = horariosTodos === null ? null : horariosTodos.filter((h) => !semAtendimento.has(fDia(h)));
   return (
     <main className="pagina">
       <div>
