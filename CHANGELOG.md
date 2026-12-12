@@ -2,6 +2,12 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-12 — versão 2.9
+
+- **Movimento do portal na Produtividade:** aba nova (juiz, chefias e assessor) com os números da OAB e das interações entre os servidores, a partir dos históricos que o portal já grava — cartões de resumo com tendência; **movimento por mês** (indicações da OAB, pedidos avulsos, despachos marcados, assinaturas pedidas/assinadas, audiências prontas, providências criadas/cumpridas); **advocacia** (quem mais pediu, o que mais pede, tempo médio do pedido à conclusão das prioridades, cancelamentos); **por servidor** (assinaturas pedidas, audiências preparadas, providências pedidas/cumpridas, prioridades finalizadas).
+- **Histórico permanente dos despachos:** cada agendamento de despacho vira uma linha na aba nova **"Despachos marcados"**.
+- **O que a unidade precisa fazer:** colar `apps-script/Despachos.gs` no editor, publicar **nova versão** do app da Web e rodar **uma vez** `migrarDespachosMarcados` (leva ao histórico os despachos que já estão na agenda). Apps Script: **sim**.
+
 ## 2026-12-12 — versão 2.8
 
 - **Atribuir em todas as assunções:** o botão **"Atribuir a um servidor"** (só o juiz) chegou às **Prioridades da OAB** (mensais e avulsas — o escolhido passa a responsável, situação "Em andamento", aviso por e-mail; finalizado pede reabertura) e ao **Preparo de audiências** (na audiência sem responsável — a conferência vai para o escolhido, com e-mail e movimento "Atribuída a X pelo juiz" no histórico). Com as providências (2.6–2.7), toda assunção de competência tem o atribuir do juiz.
