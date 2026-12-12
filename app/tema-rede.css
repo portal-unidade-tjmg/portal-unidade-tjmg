@@ -173,6 +173,8 @@ h2.sec { background: var(--azul-fundo); color: #163E70; padding: 10px 16px; bord
 .pagina section > h2.sec:first-child, .pagina section > .sec-topo:first-child { margin: -2px -22px 16px; border-radius: 20px 20px 0 0; padding: 12px 22px; }
 /* Cartões que já são <section> (Início, aniversários etc.): a caixa é o próprio painel — sem o acolchoado de seção, a faixa azul vai de ponta a ponta. */
 .pagina section.painel, .pagina section.prod-sec { padding: 0; }
+/* Produtividade: as seções do painel (pv-sec) são caixas com título dentro — mantêm o acolchoado. */
+.pagina section.painel.pv-sec { padding: 16px 20px 18px; }
 .parab-adm .painel > .painel-topo, .prod-sec > .painel-topo { margin-left: 0; margin-right: 0; }
 .parab-adm .painel { padding-bottom: 14px; }
 .prod-sec { padding-bottom: 16px !important; }
