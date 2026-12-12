@@ -73,15 +73,16 @@ export async function agendarDespachoInterno(p: PedidoDespacho & { porServidor: 
   return chamar<{ ok?: boolean; erro?: string; inicio?: string; link?: string; modalidade?: string }>({ acao: "agendarInterno", ...p });
 }
 
-/** Dias (aaaa-mm-dd) em que o despacho é só por videoconferência (aba "Sem presencial" da planilha do mural). */
-export type DiaSemPresencial = { data: string; motivo: string };
+/** Dias (aaaa-mm-dd) com restrição de despacho (aba "Sem presencial" da planilha do mural):
+ *  alcance "video" = só videoconferência; "nada" = sem atendimento (o dia some das opções da advocacia). */
+export type DiaSemPresencial = { data: string; motivo: string; alcance: "video" | "nada" };
 
 export async function diasSemPresencial(): Promise<DiaSemPresencial[]> {
   if (!googleConfigured || !config.sheetMuralId) return [];
   try {
-    const rows = await readSheet(config.sheetMuralId, "'Sem presencial'!A2:B500", 60);
+    const rows = await readSheet(config.sheetMuralId, "'Sem presencial'!A2:E500", 60);
     return rows
-      .map((r) => ({ data: (r[0] || "").trim(), motivo: (r[1] || "").trim() }))
+      .map((r) => ({ data: (r[0] || "").trim(), motivo: (r[1] || "").trim(), alcance: (/nada|nenhum|sem atendimento/i.test((r[4] || "").trim()) ? "nada" : "video") as "video" | "nada" }))
       .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d.data))
       .sort((a, b) => a.data.localeCompare(b.data));
   } catch {
@@ -89,7 +90,7 @@ export async function diasSemPresencial(): Promise<DiaSemPresencial[]> {
   }
 }
 
-export async function marcarSemPresencial(p: { op: "incluir" | "remover"; data: string; ate?: string; motivo?: string; por?: string }) {
+export async function marcarSemPresencial(p: { op: "incluir" | "remover"; data: string; ate?: string; motivo?: string; por?: string; alcance?: "video" | "nada" }) {
   return chamar<{ ok?: boolean; erro?: string }>({ acao: "semPresencial", ...p });
 }
 
@@ -163,3 +164,4 @@ export function horariosExemplo(): string[] {
   }
   return out;
 }
+
