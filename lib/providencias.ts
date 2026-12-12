@@ -46,9 +46,9 @@ export type Providencia = {
   historico: Movimento[];
 };
 
-export type MovimentoExtra = "editada" | "assumida" | "comentário" | "devolvida";
+export type MovimentoExtra = "editada" | "assumida" | "comentário" | "devolvida" | "atribuída" | "apoio";
 export type Movimento = { em: string; por: string; situacao: SituacaoProv | MovimentoExtra; nota: string };
-const MOV_EXTRA = ["editada", "assumida", "comentário", "devolvida"];
+const MOV_EXTRA = ["editada", "assumida", "comentário", "devolvida", "atribuída", "apoio"];
 
 const memoria: Providencia[] = [];
 let semeado = false;
@@ -154,8 +154,8 @@ export function ordenarProv(l: Providencia[]) {
 }
 
 export async function gravarProvidencia(
-  op: "criar" | "situacao" | "editar" | "assumir" | "comentar" | "devolver",
-  d: Partial<Omit<Providencia, "em" | "alteradoPor" | "alteradoEm" | "historico">> & { por: string; nota?: string; anterior?: string; setor?: string },
+  op: "criar" | "situacao" | "editar" | "assumir" | "comentar" | "devolver" | "atribuir" | "apoio",
+  d: Partial<Omit<Providencia, "em" | "alteradoPor" | "alteradoEm" | "historico">> & { por: string; nota?: string; anterior?: string; setor?: string; alvo?: string },
 ): Promise<{ ok?: boolean; erro?: string; avisado?: number }> {
   if (demoMode || !googleConfigured || !config.sheetMuralId) {
     const lista = exemplo();
@@ -177,6 +177,20 @@ export async function gravarProvidencia(
       p.responsavel = d.por;
       p.situacao = "andamento";
       p.historico.push({ em: agora, por: d.por, situacao: "assumida", nota: d.nota || "" });
+      p.alteradoPor = d.por;
+      p.alteradoEm = agora;
+      return { ok: true };
+    }
+    if (op === "atribuir") {
+      p.responsavel = d.alvo || "";
+      p.historico.push({ em: agora, por: d.por, situacao: "atribuída", nota: d.alvo || "" });
+      p.alteradoPor = d.por;
+      p.alteradoEm = agora;
+      return { ok: true };
+    }
+    if (op === "apoio") {
+      if (d.alvo && !p.apoios.includes(d.alvo)) p.apoios.push(d.alvo);
+      p.historico.push({ em: agora, por: d.por, situacao: "apoio", nota: d.alvo || "" });
       p.alteradoPor = d.por;
       p.alteradoEm = agora;
       return { ok: true };
