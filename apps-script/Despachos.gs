@@ -169,6 +169,18 @@ function agendar_(p) {
     ev.setTag('email', email);
     ev.setTag('processo', String(p.processo || ''));
 
+    // Histórico permanente (alimenta a aba Produtividade › Movimento do portal).
+    try {
+      abaDespachosMarcados_().appendRow([
+        Utilities.formatDate(new Date(), DESP.TZ, 'dd/MM/yyyy HH:mm'),
+        Utilities.formatDate(ini, DESP.TZ, 'dd/MM/yyyy HH:mm'),
+        String(p.nome || ''), String(p.oab || ''), email,
+        presencial ? 'presencial' : 'videoconferência',
+        String(p.processo || ''),
+        p.interno ? 'secretaria' + (p.porServidor ? ' (' + p.porServidor + ')' : '') : 'advocacia',
+      ]);
+    } catch (err) { console.log('Histórico do despacho não gravado: ' + err); }
+
     // Também na agenda do gabinete (pedido do juiz, 11/12/2026). O espelho leva a tag
     // espelhoDespacho, que o copiarPauta usa para não listar o mesmo despacho duas vezes.
     try {
@@ -760,6 +772,39 @@ function migrarProvidencias2026() {
 
 
 
+
+/** Histórico permanente dos despachos com advogados (aba "Despachos marcados"; serve à Produtividade). */
+function abaDespachosMarcados_() {
+  const ss = planilhaMural_();
+  let aba = ss.getSheetByName('Despachos marcados');
+  if (!aba) {
+    aba = ss.insertSheet('Despachos marcados');
+    aba.appendRow(['Marcado em', 'Dia do despacho', 'Advogado(a)', 'OAB', 'E-mail', 'Modalidade', 'Processo', 'Origem']);
+    aba.setFrozenRows(1);
+    aba.getRange('A:B').setNumberFormat('@');
+  }
+  return aba;
+}
+
+/** Uma só vez: puxa para o histórico os despachos que já estavam na agenda (passado e futuros marcados). */
+function migrarDespachosMarcados() {
+  const aba = abaDespachosMarcados_();
+  const existentes = {};
+  const n = aba.getLastRow() - 1;
+  if (n > 0) aba.getRange(2, 2, n, 1).getDisplayValues().forEach(function (r) { existentes[r[0]] = true; });
+  const evs = calDespachos_().getEvents(new Date(2026, 9, 1), new Date(Date.now() + 90 * 86400000));
+  let novos = 0;
+  evs.forEach(function (ev) {
+    const dia = Utilities.formatDate(ev.getStartTime(), DESP.TZ, 'dd/MM/yyyy HH:mm');
+    if (existentes[dia]) return;
+    const t = ev.getTitle();
+    const m = t.match(/^Despacho( presencial)? – (.*) \(OAB (.*)\)$/) || [];
+    aba.appendRow([dia, dia, m[2] || t, m[3] || '', ev.getTag('email') || '', m[1] ? 'presencial' : 'videoconferência', ev.getTag('processo') || '', 'agenda (migração)']);
+    existentes[dia] = true;
+    novos++;
+  });
+  Logger.log('Despachos levados ao histórico: ' + novos);
+}
 
 /* ---------------- DESPACHOS: listar e cancelar (portal) ---------------- */
 function listaDespachos_(p) {
