@@ -652,3 +652,26 @@ h1[class], h2[class], h3[class], .porta h2, .cartao h2 { font-weight: 500; }
 .rx-frame { display: block; width: 100%; border: 0; background: transparent; margin-top: 8px; }
 .rx-toast { position: fixed; left: 50%; bottom: 20px; transform: translate(-50%, 40px); opacity: 0; background: #1f2b26; color: #fff; padding: 12px 18px; font-size: 15px; max-width: min(92vw, 520px); transition: .25s; pointer-events: none; z-index: 60; }
 .rx-toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* Movimento do portal: números clicáveis, busca por processo e lista detalhada (12/12/2026). */
+.mv-n { color: var(--ink); text-decoration: underline; text-decoration-color: #C9C1B3; text-underline-offset: 3px; border-radius: 6px; padding: 1px 4px; }
+.mv-n:hover { background: #EEF3FB; text-decoration-color: #5B7FD1; }
+.mv-n.ativo { background: #DCE6F7; text-decoration: none; }
+.mv-zero { color: var(--slate); }
+.mv-busca { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin: 0 0 18px; min-width: 0; }
+.mv-busca-campo { display: flex; flex-direction: column; gap: 4px; flex: 1 1 300px; min-width: 0; max-width: 440px; }
+.mv-busca-campo .ent { padding: 9px 12px; }
+.mv-lista { border-top: 3px solid #5B7FD1 !important; scroll-margin-top: 90px; }
+.mv-fechar { font-size: 14px; color: var(--slate); }
+.mv-tab td { vertical-align: top; }
+.mv-tab th, .mv-tab td { white-space: normal; }
+.mv-resumo { display: block; font-size: 12px; color: var(--slate); margin-top: 2px; max-width: 320px; }
+.mv-tipo { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: #EEF3FB; color: #163E70; white-space: nowrap; }
+.mv-tipo.t-assinatura { background: #F3EDE3; color: #6B4A1F; }
+.mv-tipo.t-audiencia { background: #E8F2EC; color: #1F5A3D; }
+.mv-tipo.t-providencia { background: #F6E8E1; color: #8A3B1A; }
+.mv-sit { font-size: 13px; white-space: nowrap; }
+.mv-sit.s-ok { color: #1F6A49; }
+.mv-sit.s-fora { color: var(--slate); text-decoration: line-through; }
+.mv-sit.s-aberto { color: #8A5A14; }
+.mv-tab td.tn { white-space: nowrap; }
