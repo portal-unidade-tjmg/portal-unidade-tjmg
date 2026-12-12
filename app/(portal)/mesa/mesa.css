@@ -139,6 +139,10 @@
 .pv-evento-btn:hover { background: #102c50; }
 .pv-evento-btn .tn { font-weight: 500; opacity: 0.85; }
 .pv-sis { background: var(--azul-tint); color: #163E70; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; margin-left: 6px; white-space: nowrap; }
+.pv-apoio { background: #EDF3EE; color: #2F5D4C; border: 1px solid #CBDDD0; border-radius: 999px; padding: 1px 8px; font-size: 11px; font-weight: 700; margin-left: 6px; white-space: nowrap; }
+.ent-multi { min-height: 96px; padding: 6px; }
+.ent-multi option { padding: 3px 6px; border-radius: 6px; }
+.prov-apoios { margin-top: -4px; }
 .pv-evento-btn.ativo { background: #fff; color: #163E70; box-shadow: inset 0 0 0 2px #163E70; }
 .pv-evento-btn.ativo:hover { background: #F2F6FB; }
 .pv-evento-btn.pedir { background: #fff; border: 1.5px dashed #163E70; color: #163E70; font-weight: 600; }
