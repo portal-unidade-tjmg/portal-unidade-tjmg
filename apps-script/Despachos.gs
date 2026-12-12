@@ -111,6 +111,7 @@ function horariosLivres_() {
     }
   });
   const limite = agora.getTime() + DESP.ANTECEDENCIA_HORAS * 3600000;
+  diasSemAtendimento_().forEach(function (d) { diasBloqueados[d] = true; }); // v31: dia sem atendimento some das opções
   const lista = [];
   for (let i = 0; i <= DESP.DIAS_A_FRENTE; i++) {
     const dia = new Date(ini.getTime() + i * 86400000 + 12 * 3600000); // meio-dia, evita erro de fuso
@@ -518,7 +519,7 @@ function assinado_(p) {
  * Aba "Providências" (situação atual) + "Providências – histórico" (cada movimento).
  * Instalações antigas: rodar migrarProvidencias2026() UMA vez.
  * ===================================================================== */
-const PROV_COLS = ['ID', 'Criada em', 'Pedida por', 'Para', 'Processo', 'Origem', 'Providência', 'Prazo', 'Urgente', 'Situação', 'Última observação', 'Alterado por', 'Alterado em', 'Setor destino', 'Responsável', 'Comando', 'Evento', 'Sistema'];
+const PROV_COLS = ['ID', 'Criada em', 'Pedida por', 'Para', 'Processo', 'Origem', 'Providência', 'Prazo', 'Urgente', 'Situação', 'Última observação', 'Alterado por', 'Alterado em', 'Setor destino', 'Responsável', 'Comando', 'Evento', 'Sistema', 'Apoios'];
 const EVENTOS_COLS = ['ID', 'Nome', 'Processo', 'Data', 'Criado por', 'Criada em', 'Grande', 'Equipe', 'Pedidos', 'Situação'];
 const COMANDOS_COLS = ['Comando', 'Situação', 'Incluído por', 'Em'];
 const PROV_HIST_COLS = ['ID', 'Quando', 'Quem', 'Situação', 'Observação'];
@@ -604,7 +605,7 @@ function providencia_(p) {
     if (p.op === 'criar') {
       if ((!p.para && !p.setor) || !p.descricao) return { erro: 'Dados incompletos.' };
       const id = Utilities.getUuid().slice(0, 8);
-      aba.appendRow([id, agora, p.por || '', p.setor ? '' : p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO', 'pendente', '', '', '', p.setor || '', '', p.comando || '', p.evento || '', p.sistema || '']);
+      aba.appendRow([id, agora, p.por || '', p.setor ? '' : p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO', 'pendente', '', '', '', p.setor || '', '', p.comando || '', p.evento || '', p.sistema || '', String(p.apoios || '')]);
       if (p.evento) { equipeEventoInclui_(p.evento, p.por || ''); if (p.para) equipeEventoInclui_(p.evento, p.para); }
       hist.appendRow([id, agora, p.por || '', 'pendente', p.setor ? 'Pedido criado para o setor ' + p.setor : 'Pedido criado']);
       const assunto = (p.urgente ? 'URGENTE – ' : '') + (p.comando ? p.comando + ' – pedido por ' : 'Providência pedida por ') + (p.por || 'o juiz') + (p.processo ? ' – ' + p.processo : '');
@@ -613,6 +614,10 @@ function providencia_(p) {
         (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : '') +
         (p.origem ? '\nOrigem: ' + p.origem : '');
       const avisado = p.setor ? avisarSetor_(p.setor, assunto, corpo) : avisarProv_(p.para, assunto, corpo);
+      // Apoios (um responsável + apoios): avisa cada apoio; eles veem tudo e comentam, a conclusão é do responsável.
+      String(p.apoios || '').split(';').map(function (s) { return s.trim(); }).filter(String).forEach(function (nome) {
+        avisarProv_(nome, assunto + ' — você é apoio', (p.por || 'O juiz') + ' pediu uma providência a ' + (p.para || '') + ' e colocou você como APOIO: você acompanha tudo e pode comentar no portal; a conclusão é do responsável.\n\n' + p.descricao + (p.processo ? '\nProcesso: ' + p.processo : '') + (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : ''));
+      });
       return { ok: true, id: id, avisado: avisado };
     }
     if (p.op === 'situacao') {
@@ -642,6 +647,7 @@ function providencia_(p) {
       const linha = i + 2;
       if (!p.para || !p.descricao) return { erro: 'Dados incompletos.' };
       aba.getRange(linha, 4, 1, 6).setValues([[p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO']]);
+      aba.getRange(linha, 19).setValue(String(p.apoios || ''));
       aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
       hist.appendRow([p.id, agora, p.por || '', 'editada', p.nota || '']);
       const corpo = 'Uma providência do portal foi alterada (' + (p.nota || '') + ').\n\n' + p.descricao +
@@ -1048,18 +1054,32 @@ function abaSemPresencial_() {
   let aba = ss.getSheetByName('Sem presencial');
   if (!aba) {
     aba = ss.insertSheet('Sem presencial');
-    aba.getRange(1, 1, 1, 4).setValues([['Data (aaaa-mm-dd)', 'Motivo', 'Incluído por', 'Em']]).setFontWeight('bold');
+    aba.getRange(1, 1, 1, 5).setValues([['Data (aaaa-mm-dd)', 'Motivo', 'Incluído por', 'Em', 'Alcance']]).setFontWeight('bold');
     aba.setFrozenRows(1);
     aba.getRange('A:A').setNumberFormat('@');
   }
+  // v31: coluna E "Alcance" ('só vídeo' ou 'nada'); garante o cabeçalho nas planilhas antigas.
+  if (String(aba.getRange(1, 5).getDisplayValue() || '') === '') aba.getRange(1, 5).setValue('Alcance').setFontWeight('bold');
   return aba;
+}
+
+function restricoesDespacho_() {
+  const aba = abaSemPresencial_();
+  if (aba.getLastRow() < 2) return [];
+  return aba.getRange(2, 1, aba.getLastRow() - 1, 5).getDisplayValues()
+    .map(function (r) { return { data: String(r[0]).trim(), nada: /nada|nenhum|sem atendimento/i.test(String(r[4] || '')) }; })
+    .filter(function (x) { return /^\d{4}-\d{2}-\d{2}$/.test(x.data); });
 }
 
 /** Datas (aaaa-mm-dd) em que o despacho é só por videoconferência. */
 function diasSemPresencial_() {
-  const aba = abaSemPresencial_();
-  if (aba.getLastRow() < 2) return [];
-  return aba.getRange(2, 1, aba.getLastRow() - 1, 1).getDisplayValues().map(function (r) { return String(r[0]).trim(); }).filter(function (s) { return /^\d{4}-\d{2}-\d{2}$/.test(s); });
+  return restricoesDespacho_().filter(function (x) { return !x.nada; }).map(function (x) { return x.data; });
+}
+
+/** Datas (aaaa-mm-dd) sem atendimento nenhum (nem videoconferência): somem dos horários livres,
+ *  então para a advocacia o dia simplesmente não aparece — sem mensagem de indisponibilidade. */
+function diasSemAtendimento_() {
+  return restricoesDespacho_().filter(function (x) { return x.nada; }).map(function (x) { return x.data; });
 }
 
 /** op: incluir | remover. Com p.ate (aaaa-mm-dd), inclui todos os dias úteis do período. */
@@ -1073,7 +1093,7 @@ function semPresencial_(p) {
     for (let d = d0; d <= d1 && n < 120; d = new Date(d.getTime() + 86400000), n++) {
       const dow = d.getUTCDay();
       if (dow === 0 || dow === 6) continue;
-      semPresencial_({ op: 'incluir', data: d.toISOString().slice(0, 10), motivo: p.motivo, por: p.por });
+      semPresencial_({ op: 'incluir', data: d.toISOString().slice(0, 10), motivo: p.motivo, por: p.por, alcance: p.alcance });
     }
     return { ok: true };
   }
@@ -1085,11 +1105,13 @@ function semPresencial_(p) {
     if (idx >= 0) aba.deleteRow(idx + 2);
     return { ok: true };
   }
+  const alcance = p.alcance === 'nada' ? 'nada' : 'só vídeo';
   if (idx >= 0) {
     aba.getRange(idx + 2, 2).setValue(String(p.motivo || ''));
+    aba.getRange(idx + 2, 5).setValue(alcance);
     return { ok: true };
   }
-  aba.appendRow([data, String(p.motivo || ''), String(p.por || ''), Utilities.formatDate(new Date(), DESP.TZ, 'dd/MM/yyyy HH:mm')]);
+  aba.appendRow([data, String(p.motivo || ''), String(p.por || ''), Utilities.formatDate(new Date(), DESP.TZ, 'dd/MM/yyyy HH:mm'), alcance]);
   return { ok: true };
 }
 
@@ -1798,10 +1820,10 @@ function migrarProvidencias3() {
   const cm = abaProv_('Comandos', COMANDOS_COLS);
   if (cm.getLastRow() < 2) {
     const agora = agoraTxt_();
-    ['Expedir ofício', 'Requisitar réu preso', 'Intimar', 'Expedir mandado', 'Certificar', 'Juntar documento',
+    ['Expedir ofício', 'Requisitar réu preso', 'Intimar', 'Expedir mandado', 'Cumprir mandado', 'Certificar', 'Juntar documento',
      'Elaborar minuta', 'Agendar / reservar', 'Contatar por telefone', 'Expedir alvará', 'Preparar audiência', 'Elaborar cálculo']
       .forEach(function (c) { cm.appendRow([c, 'ativo', 'migração 11/12', agora]); });
-    log.push('Comandos: catálogo inicial com 12 comandos.');
+    log.push('Comandos: catálogo inicial com 13 comandos.');
   }
   Logger.log(log.join('\n') || 'Nada a mudar.');
   return log;
@@ -1819,4 +1841,34 @@ function migrarSistemaProvidencias() {
   if (onde >= 0) prov.getRange(1, onde + 1).clearContent();
   prov.getRange(1, 18).setValue('Sistema').setFontWeight('bold');
   Logger.log('Providências: cabeçalho Sistema fixado na coluna R (18).');
+}
+/** Migração (rodar UMA vez no editor): cria o cabeçalho "Apoios" (coluna S) na aba
+ *  Providências — servidores de apoio da providência (lista separada por "; ").
+ *  Ancora na coluna S (19); se uma rodada anterior o deixou em outra coluna, corrige. */
+function migrarApoiosProvidencias() {
+  const prov = planilhaMural_().getSheetByName('Providências');
+  if (!prov) { Logger.log('Aba Providências não encontrada.'); return; }
+  const head = prov.getRange(1, 1, 1, Math.max(prov.getLastColumn(), 19)).getDisplayValues()[0];
+  const onde = head.indexOf('Apoios');
+  if (onde === 18) { Logger.log('Coluna Apoios já está na coluna S.'); return; }
+  if (onde >= 0) prov.getRange(1, onde + 1).clearContent();
+  prov.getRange(1, 19).setValue('Apoios').setFontWeight('bold');
+  Logger.log('Providências: cabeçalho Apoios fixado na coluna S (19).');
+}
+/** Ajuste 12/12/2026 (rodar UMA vez no editor): inclui "Cumprir mandado" no catálogo
+ *  de comandos (aba Comandos), a pedido do juiz. Pode rodar de novo: não duplica. */
+function incluirComandoCumprirMandado() {
+  const ss = planilhaMural_();
+  const cm = ss.getSheetByName('Comandos');
+  if (!cm) { Logger.log('Aba Comandos não encontrada.'); return; }
+  const n = Math.max(cm.getLastRow() - 1, 0);
+  const vals = n ? cm.getRange(2, 1, n, 2).getDisplayValues() : [];
+  const i = vals.findIndex(function (r) { return String(r[0]).trim().toLowerCase() === 'cumprir mandado'; });
+  if (i >= 0) {
+    if (!/^ativo$/i.test(String(vals[i][1]).trim())) { cm.getRange(i + 2, 2).setValue('ativo'); Logger.log('"Cumprir mandado" reativado.'); }
+    else Logger.log('"Cumprir mandado" já está no catálogo.');
+    return;
+  }
+  cm.appendRow(['Cumprir mandado', 'ativo', 'pedido do juiz 12/12', agoraTxt_()]);
+  Logger.log('Comando "Cumprir mandado" incluído no catálogo.');
 }
