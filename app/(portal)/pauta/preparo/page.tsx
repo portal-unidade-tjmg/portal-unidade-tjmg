@@ -6,6 +6,7 @@ import { seguro } from "@/lib/seguro";
 import { hm, longDate } from "@/lib/datas";
 import { DIAS_ALERTA, DIAS_ANTES, getAudienciasPreparo, resumoPreparo } from "@/lib/preparo";
 import { CartaoPreparo } from "@/components/CartaoPreparo";
+import { nomesEquipe } from "@/lib/tarefas";
 import { Vazio } from "@/components/Vazio";
 
 export const metadata: Metadata = { title: "Preparo das audiências" };
@@ -16,7 +17,13 @@ type Filtro = keyof typeof FILTROS;
 
 export default async function Preparo({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   const user = await requireUser();
-  const [eu, dados, sp] = await Promise.all([perfil(user), seguro(getAudienciasPreparo()), searchParams]);
+  const eu = await perfil(user);
+  const [dados, sp, equipeT] = await Promise.all([
+    seguro(getAudienciasPreparo()),
+    searchParams,
+    eu.magistrado ? seguro(nomesEquipe()) : Promise.resolve(null),
+  ]);
+  const equipe = equipeT || [];
   const filtro: Filtro = sp.ver && sp.ver in FILTROS ? (sp.ver as Filtro) : "abertas";
   const lista = dados?.lista || [];
   const r = resumoPreparo(lista);
@@ -73,6 +80,8 @@ export default async function Preparo({ searchParams }: { searchParams: Promise<
                 prep={x.prep}
                 eu={eu.nome}
                 podeForcar={eu.magistrado || eu.chefia}
+                magistrado={eu.magistrado}
+                equipe={equipe}
               />
             ))}
           </div>
