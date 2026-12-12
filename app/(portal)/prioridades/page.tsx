@@ -8,6 +8,7 @@ import { Vazio } from "@/components/Vazio";
 import { separarHipotese } from "@/lib/hipoteses";
 import { TarefaControle } from "@/components/TarefaControle";
 import { nomeCadastrado } from "@/lib/acessos";
+import { perfil } from "@/lib/papel";
 import { chaveAvulsa, chaveMensal, getTarefas, nomesEquipe, SETORES, tarefaDe, type Tarefa } from "@/lib/tarefas";
 
 export const dynamic = "force-dynamic";
@@ -44,12 +45,13 @@ export default async function Prioridades({
   const mes = /^\d{4}-\d{2}$/.test(sp.mes || "") ? sp.mes! : atual;
   const filtro: Filtro = sp.ver && sp.ver in FILTROS ? (sp.ver as Filtro) : "abertas";
   const setorSel = sp.setor === "sem" || (SETORES as readonly string[]).includes(sp.setor || "") ? sp.setor! : "";
-  const [{ itens: todosItens, exemplo, meses }, todosAvulsos, tarefas, equipe, eu] = await Promise.all([
+  const [{ itens: todosItens, exemplo, meses }, todosAvulsos, tarefas, equipe, eu, pf] = await Promise.all([
     getPrioridades(mes),
     pedidosAvulsos(mes),
     getTarefas(),
     nomesEquipe(),
     nomeCadastrado(u.email),
+    perfil(u),
   ]);
   const meuNome = eu || u.name;
   const mensais = todosItens.map((p) => {
@@ -85,6 +87,7 @@ export default async function Prioridades({
       em={t.em}
       equipe={equipe}
       eu={meuNome}
+      magistrado={pf.magistrado}
     />
   );
 
@@ -206,3 +209,4 @@ export default async function Prioridades({
     </main>
   );
 }
+
