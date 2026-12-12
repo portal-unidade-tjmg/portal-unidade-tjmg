@@ -1,7 +1,7 @@
 "use client";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { assumirPreparo, liberarPreparo, salvarPreparo } from "@/app/(portal)/pauta/preparo/acao";
+import { assumirPreparo, atribuirPreparo, liberarPreparo, salvarPreparo } from "@/app/(portal)/pauta/preparo/acao";
 import { FORMAS, INTIMACAO, ITENS, PAPEIS, SITUACOES, type EstadoItem, type Intimacao, type Participante, type Preparo, type Situacao } from "@/lib/preparo-tipos";
 
 type Base = { id: string; data: string; titulo: string; processo: string };
@@ -22,6 +22,8 @@ export function CartaoPreparo({
   prep,
   eu,
   podeForcar,
+  magistrado = false,
+  equipe = [],
 }: {
   base: Base;
   quando: string;
@@ -30,8 +32,12 @@ export function CartaoPreparo({
   prep: Preparo;
   eu: string;
   podeForcar: boolean;
+  magistrado?: boolean;
+  equipe?: string[];
 }) {
   const [aberto, setAberto] = useState(false);
+  const [atribuindo, setAtribuindo] = useState(false);
+  const [alvo, setAlvo] = useState("");
   const [sit, setSit] = useState<Situacao>(prep.situacao === "pendente" ? "conferencia" : prep.situacao);
   const [itens, setItens] = useState<Preparo["itens"]>(prep.itens || {});
   const [parts, setParts] = useState<Participante[]>(prep.participantes || []);
@@ -83,6 +89,11 @@ export function CartaoPreparo({
               Assumir conferência
             </button>
           )}
+          {!prep.responsavel && magistrado && equipe.length > 0 && (
+            <button type="button" className="btn-texto" aria-expanded={atribuindo} disabled={enviando} onClick={() => { setAlvo(""); setAtribuindo((v) => !v); }}>
+              Atribuir a um servidor
+            </button>
+          )}
           {deOutro && podeForcar && (
             <button type="button" className="btn-texto" disabled={enviando} onClick={() => rodar(() => assumirPreparo(base, true))}>
               Assumir no lugar
@@ -98,6 +109,23 @@ export function CartaoPreparo({
           </button>
         </span>
       </div>
+      {atribuindo && !prep.responsavel && (
+        <div className="escolher-alvo">
+          <select className="ent" aria-label="Atribuir a" value={alvo} onChange={(e) => setAlvo(e.target.value)}>
+            <option value="">Atribuir a...</option>
+            {equipe.map((n) => <option key={n}>{n}</option>)}
+          </select>
+          <button
+            type="button"
+            className="btn btn-principal btn-p"
+            disabled={enviando || !alvo}
+            onClick={() => { setAtribuindo(false); rodar(() => atribuirPreparo(base, alvo)); }}
+          >
+            Atribuir
+          </button>
+          <span className="dica">A conferência vai para o servidor escolhido, com aviso por e-mail.</span>
+        </div>
+      )}
       {msg?.erro && <p className="prep-erro" role="alert">{msg.erro}</p>}
       {msg?.ok && !aberto && <p className="prep-ok" role="status">Salvo.</p>}
 
@@ -184,3 +212,4 @@ export function CartaoPreparo({
     </article>
   );
 }
+
