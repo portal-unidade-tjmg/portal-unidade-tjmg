@@ -42,6 +42,7 @@ export type Providencia = {
   comando: string; // do catálogo (aba Comandos); "" nas antigas e no "Outro"
   eventoId: string; // id do evento (aba Eventos) a que a providência pertence, ou ""
   sistema: string; // em qual justiça/sistema o processo está (eproc, PJe, SEEU…), como no pedido de assinatura
+  apoios: string[]; // servidores de apoio: veem tudo e comentam; a conclusão é de quem está em "para"
   historico: Movimento[];
 };
 
@@ -55,9 +56,9 @@ function exemplo() {
   if (!semeado) {
     semeado = true;
     const h = ymd();
-    const base = { por: "Juiz(a) da unidade", resposta: "", alteradoPor: "", alteradoEm: "", setorDestino: "", responsavel: "", comando: "", eventoId: "", sistema: "", historico: [] as Movimento[] };
+    const base = { por: "Juiz(a) da unidade", resposta: "", alteradoPor: "", alteradoEm: "", setorDestino: "", responsavel: "", comando: "", eventoId: "", sistema: "", apoios: [] as string[], historico: [] as Movimento[] };
     memoria.push(
-      { ...base, id: "p1", em: "05/12/2026 14:20", para: "Chefe de Secretaria (exemplo)", processo: "5000123-45.2026.8.13.0000", origem: "Despacho com advogado", comando: "Certificar", descricao: "Certificar se houve resposta do ofício ao INSS e, se não houve, reiterar com prazo de 10 dias.", prazo: addDays(h, 2), urgente: true, situacao: "pendente" },
+      { ...base, id: "p1", em: "05/12/2026 14:20", para: "Chefe de Secretaria (exemplo)", apoios: ["Servidor B (exemplo)", "Servidora C (exemplo)"], processo: "5000123-45.2026.8.13.0000", origem: "Despacho com advogado", comando: "Certificar", descricao: "Certificar se houve resposta do ofício ao INSS e, se não houve, reiterar com prazo de 10 dias.", prazo: addDays(h, 2), urgente: true, situacao: "pendente" },
       { ...base, id: "p9", em: "08/12/2026 08:30", por: "Chefe de Secretaria (exemplo)", para: "", setorDestino: "Secretaria/Criminal", processo: "0001234-56.2026.8.13.0000", origem: "Audiência", comando: "Requisitar réu preso", eventoId: "ev1", sistema: "PJe", descricao: "Requisitar ao presídio a apresentação do réu para o júri, às 8h, com escolta reforçada.", prazo: addDays(h, 1), urgente: true, situacao: "pendente",
         historico: [{ em: "08/12/2026 08:30", por: "Chefe de Secretaria (exemplo)", situacao: "pendente", nota: "Pedido criado para o setor Secretaria/Criminal" }] },
       { ...base, id: "p10", em: "08/12/2026 08:40", por: "Chefe de Secretaria (exemplo)", para: "Servidor B (exemplo)", processo: "0001234-56.2026.8.13.0000", origem: "Audiência", comando: "Intimar", eventoId: "ev1", sistema: "PJe", descricao: "Intimar as 8 testemunhas arroladas (2 por precatória).", prazo: addDays(h, 0), urgente: false, situacao: "andamento", alteradoPor: "Servidor B (exemplo)", alteradoEm: "08/12/2026 10:02",
@@ -98,7 +99,7 @@ export async function getProvidencias(): Promise<Providencia[]> {
   let hist: string[][] = [];
   try {
     [rows, hist] = await Promise.all([
-      readSheet(config.sheetMuralId, "'Providências'!A2:R3000", 0),
+      readSheet(config.sheetMuralId, "'Providências'!A2:S3000", 0),
       readSheet(config.sheetMuralId, "'Providências – histórico'!A2:E20000", 0).catch(() => []),
     ]);
   } catch {
@@ -132,6 +133,7 @@ export async function getProvidencias(): Promise<Providencia[]> {
       comando: (r[15] || "").trim(),
       eventoId: (r[16] || "").trim(),
       sistema: (r[17] || "").trim(),
+      apoios: (r[18] || "").split(";").map((x) => x.trim()).filter(Boolean),
       historico: porId.get(r[0].trim()) || [],
     }));
 }
@@ -163,7 +165,7 @@ export async function gravarProvidencia(
         id: Math.random().toString(36).slice(2, 10), em: agora, por: d.por, para: d.para || "", processo: d.processo || "",
         origem: d.origem || "", descricao: d.descricao || "", prazo: d.prazo || "", urgente: Boolean(d.urgente),
         situacao: "pendente", resposta: "", alteradoPor: "", alteradoEm: "", setorDestino: d.setor || "", responsavel: "",
-        comando: d.comando || "", eventoId: d.eventoId || "", sistema: d.sistema || "",
+        comando: d.comando || "", eventoId: d.eventoId || "", sistema: d.sistema || "", apoios: d.apoios || [],
         historico: [{ em: agora, por: d.por, situacao: "pendente", nota: d.setor ? `Pedido criado para o setor ${d.setor}` : "Pedido criado" }],
       });
       return { ok: true, avisado: 1 };
@@ -196,7 +198,7 @@ export async function gravarProvidencia(
       return { ok: true };
     }
     if (op === "editar") {
-      Object.assign(p, { para: d.para, processo: d.processo || "", origem: d.origem || "", descricao: d.descricao || "", prazo: d.prazo || "", urgente: Boolean(d.urgente) });
+      Object.assign(p, { para: d.para, processo: d.processo || "", origem: d.origem || "", descricao: d.descricao || "", prazo: d.prazo || "", urgente: Boolean(d.urgente), apoios: d.apoios || [] });
       p.historico.push({ em: agora, por: d.por, situacao: "editada", nota: d.nota || "" });
       p.alteradoPor = d.por;
       p.alteradoEm = agora;
@@ -209,7 +211,7 @@ export async function gravarProvidencia(
     p.alteradoEm = agora;
     return { ok: true };
   }
-  const r = await chamar<{ ok?: boolean; erro?: string; avisado?: number }>({ acao: "providencia", op, ...d, evento: d.eventoId || "" });
+  const r = await chamar<{ ok?: boolean; erro?: string; avisado?: number }>({ acao: "providencia", op, ...d, evento: d.eventoId || "", apoios: (d.apoios || []).join("; ") });
   return r || { erro: "Não foi possível salvar agora. Tente de novo em alguns minutos." };
 }
 
