@@ -36,7 +36,7 @@ function exemplo() {
       { id: "ev1", nome: "Júri 15/12", processo: "0001234-56.2026.8.13.0000", data: "2026-12-15", criadoPor: "Chefe de Secretaria (exemplo)", criadaEm: "08/12/2026 08:25", grande: true, equipe: ["Chefe de Secretaria (exemplo)", "Servidor B (exemplo)", "Servidora A (exemplo)"], pedidos: ["Servidor C (exemplo)"], situacao: "aberta" },
       { id: "ev2", nome: "Correição 20/01", processo: "", data: "2027-01-20", criadoPor: "Chefe de Secretaria (exemplo)", criadaEm: "09/12/2026 15:00", grande: true, equipe: ["Chefe de Secretaria (exemplo)"], pedidos: [], situacao: "aberta" },
     );
-    for (const c of ["Expedir ofício", "Requisitar réu preso", "Intimar", "Expedir mandado", "Certificar", "Juntar documento", "Elaborar minuta", "Agendar / reservar", "Contatar por telefone", "Expedir alvará", "Preparar audiência", "Elaborar cálculo"])
+    for (const c of ["Expedir ofício", "Requisitar réu preso", "Intimar", "Expedir mandado", "Cumprir mandado", "Certificar", "Juntar documento", "Elaborar minuta", "Agendar / reservar", "Contatar por telefone", "Expedir alvará", "Preparar audiência", "Elaborar cálculo"])
       memComandos.push({ nome: c, ativo: true });
   }
 }
