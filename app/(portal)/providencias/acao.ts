@@ -146,9 +146,26 @@ export async function interagirProvidencia(antes: EstadoProv, f: FormData): Prom
   const id = t(f, "id", 40);
   const op = t(f, "op", 20);
   const nota = t(f, "nota", 1000);
+  const alvo = t(f, "alvo", 120);
   const atual = (await getProvidencias()).find((p) => p.id === id);
   if (!atual) return { erro: "Providência não encontrada. Recarregue a página." };
-  if (op === "assumir") {
+  const emAberto = ["pendente", "andamento", "aguardando", "ajuste"].includes(atual.situacao);
+  if (op === "atribuir") {
+    // Pedido do juiz (12/12): na providência de setor, além do assumir espontâneo,
+    // o juiz atribui a um servidor determinado.
+    if (!eu.magistrado) return { erro: "Só o juiz atribui a providência a um servidor." };
+    if (!atual.setorDestino) return { erro: "Esta providência já tem destinatário certo." };
+    if (atual.responsavel) return { erro: `Já está com ${atual.responsavel}. Peça a devolução ao setor antes de atribuir.` };
+    if (!emAberto) return { erro: "Esta providência já foi cumprida ou encerrada." };
+    if (!alvo || !(await nomesEquipe()).includes(alvo)) return { erro: "Escolha um servidor da equipe." };
+  } else if (op === "apoio") {
+    // Pedido do juiz (12/12): vincular alguém a uma tarefa já comunicada entre os servidores.
+    if (!eu.magistrado) return { erro: "Só o juiz vincula apoio por aqui; quem pediu usa o Editar." };
+    if (!emAberto) return { erro: "Esta providência já foi cumprida ou encerrada." };
+    if (!alvo || !(await nomesEquipe()).includes(alvo)) return { erro: "Escolha um servidor da equipe." };
+    if (alvo === atual.para || alvo === atual.responsavel) return { erro: `${alvo} já é o responsável por esta providência.` };
+    if (atual.apoios.includes(alvo)) return { erro: `${alvo} já está como apoio.` };
+  } else if (op === "assumir") {
     if (!atual.setorDestino) return { erro: "Esta providência já tem destinatário certo." };
     if (atual.responsavel && atual.responsavel !== eu.nome) return { erro: `Já assumida por ${atual.responsavel}.` };
     if (!["pendente", "andamento", "ajuste"].includes(atual.situacao)) return { erro: "Esta providência já foi cumprida ou encerrada." };
@@ -160,7 +177,7 @@ export async function interagirProvidencia(antes: EstadoProv, f: FormData): Prom
   } else {
     return { erro: "Ação inválida." };
   }
-  const r = await gravarProvidencia(op as "assumir" | "comentar" | "devolver", { id, nota: nota || undefined, por: eu.nome });
+  const r = await gravarProvidencia(op as "assumir" | "comentar" | "devolver" | "atribuir" | "apoio", { id, nota: nota || undefined, alvo: alvo || undefined, por: eu.nome });
   if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
   revalidar();
   return { ok: true, vez: (antes.vez || 0) + 1 };
