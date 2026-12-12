@@ -51,6 +51,8 @@ const VERBO: Record<string, string> = {
   assumida: "assumiu",
   "comentário": "comentou",
   devolvida: "devolveu ao setor",
+  "atribuída": "atribuiu a",
+  apoio: "vinculou como apoio",
 };
 const br = (ymd: string) => (ymd ? ymd.split("-").reverse().join("/") : "");
 
@@ -226,6 +228,8 @@ const tomFio = (s: string) => (s === "cumprida" || s === "finalizada" ? "verde" 
 export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = true, equipe = [], euNome = "", podeAssumir = false, conversa = false }: { p: ProvView; hoje: string; podeMover: boolean; magistrado: boolean; mostrarPara?: boolean; equipe?: string[]; euNome?: string; podeAssumir?: boolean; conversa?: boolean }) {
   const [estado, acao, enviando] = useActionState<EstadoProv, FormData>(mudarProvidencia, {});
   const [estadoI, acaoI, enviandoI] = useActionState<EstadoProv, FormData>(interagirProvidencia, {});
+  const [escolher, setEscolher] = useState<"" | "atribuir" | "apoio">("");
+  const [alvoSel, setAlvoSel] = useState("");
   const [editando, setEditando] = useState(false);
   const [nota, setNota] = useState<"" | "cumprida" | "ajuste" | "comentar" | "aguardando">("");
   const campo = useRef<HTMLInputElement>(null);
@@ -236,10 +240,11 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
     if (comNota && campo.current?.value) f.set("nota", campo.current.value);
     startTransition(() => acao(f));
   };
-  const interagir = (op: string, comNota = false) => {
+  const interagir = (op: string, comNota = false, alvo = "") => {
     const f = new FormData();
     f.set("id", p.id);
     f.set("op", op);
+    if (alvo) f.set("alvo", alvo);
     if (comNota && campo.current?.value) f.set("nota", campo.current.value);
     startTransition(() => acaoI(f));
   };
@@ -323,6 +328,12 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
           {magistrado && comServidor && (
             <button type="button" className="btn-texto" disabled={ocupado} onClick={() => mudar("finalizada")}>Finalizar</button>
           )}
+          {magistrado && comServidor && p.setorDestino && semResponsavel && equipe.length > 0 && (
+            <button type="button" className="btn-texto" disabled={ocupado} onClick={() => { setAlvoSel(""); setEscolher((v) => (v === "atribuir" ? "" : "atribuir")); }}>Atribuir a um servidor</button>
+          )}
+          {magistrado && comServidor && equipe.length > 0 && (
+            <button type="button" className="btn-texto" disabled={ocupado} onClick={() => { setAlvoSel(""); setEscolher((v) => (v === "apoio" ? "" : "apoio")); }}>Vincular apoio</button>
+          )}
           {magistrado && aberta && !p.setorDestino && equipe.length > 0 && (
             <button type="button" className="btn-texto" onClick={() => setEditando((v) => !v)} aria-expanded={editando}>{editando ? "Fechar edição" : "Editar"}</button>
           )}
@@ -332,6 +343,18 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
           <span aria-live="polite" className="comp-msg-in">
             {ocupado ? "Salvando…" : estado.erro || estadoI.erro ? <span className="erro">{estado.erro || estadoI.erro}</span> : null}
           </span>
+        </div>
+      )}
+      {escolher && !feito && (
+        <div className="aviso-recusa prov-escolher">
+          <select className="ent" value={alvoSel} onChange={(e) => setAlvoSel(e.target.value)} aria-label={escolher === "atribuir" ? "Servidor que recebe a providência" : "Servidor que entra como apoio"}>
+            <option value="">{escolher === "atribuir" ? "Atribuir a…" : "Vincular como apoio…"}</option>
+            {equipe.filter((n) => n !== p.para && n !== p.responsavel && !p.apoios.includes(n)).map((n) => <option key={n}>{n}</option>)}
+          </select>
+          <button type="button" className="btn btn-principal btn-p" disabled={ocupado || !alvoSel} onClick={() => { interagir(escolher, false, alvoSel); setEscolher(""); }}>
+            {escolher === "atribuir" ? "Atribuir" : "Vincular"}
+          </button>
+          <span className="muted tn">{escolher === "atribuir" ? "A providência sai da fila do setor e vai para a mesa do servidor, com aviso por e-mail." : "O apoio vê tudo e comenta; a conclusão segue com o responsável. Aviso por e-mail."}</span>
         </div>
       )}
       {nota && !feito && (
