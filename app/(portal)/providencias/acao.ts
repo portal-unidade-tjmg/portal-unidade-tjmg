@@ -21,8 +21,11 @@ function podeConferir(eu: { nome: string; magistrado: boolean }, p: { por: strin
 }
 
 function lerCampos(f: FormData) {
+  const para = t(f, "para", 120);
+  const apoios = [...new Set(f.getAll("apoios").map((x) => String(x).trim().slice(0, 120)).filter(Boolean))].filter((n) => n !== para).slice(0, 10);
   return {
-    para: t(f, "para", 120),
+    apoios,
+    para,
     setor: t(f, "setor", 120),
     processo: t(f, "processo", 40),
     origem: t(f, "origem", 40),
@@ -44,6 +47,11 @@ async function validar(d: ReturnType<typeof lerCampos>) {
   if (d.prazo && !/^\d{4}-\d{2}-\d{2}$/.test(d.prazo)) return "Prazo inválido.";
   if (d.comando && !(await getComandos()).includes(d.comando)) return "Comando fora do catálogo. Recarregue a página.";
   if (d.sistema && !["eproc", "PJe", "SEEU", "SEI", "BNMP", "Depox"].includes(d.sistema)) return "Justiça/sistema inválido.";
+  if (d.apoios.length && !d.para) return "Apoios valem só quando o destino é uma pessoa.";
+  if (d.apoios.length) {
+    const nomes = await nomesEquipe();
+    for (const a of d.apoios) if (!nomes.includes(a)) return `Apoio não encontrado na equipe: ${a}.`;
+  }
   return "";
 }
 
@@ -69,6 +77,7 @@ export async function pedirProvidencia(antes: EstadoProv, f: FormData): Promise<
     if ((atual.prazo || "") !== d.prazo) mudou.push("prazo");
     if (atual.urgente !== d.urgente) mudou.push(d.urgente ? "marcada urgente" : "urgência retirada");
     if ((atual.origem || "") !== d.origem) mudou.push("origem");
+    if (atual.apoios.join("; ") !== d.apoios.join("; ")) mudou.push(d.apoios.length ? `apoios: ${d.apoios.join(" · ")}` : "apoios retirados");
     if (!mudou.length) return { erro: "Nada foi alterado." };
     const r = await gravarProvidencia("editar", { id, ...d, nota: "Alterado: " + mudou.join(", "), anterior: atual.para, por: eu.nome });
     if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
