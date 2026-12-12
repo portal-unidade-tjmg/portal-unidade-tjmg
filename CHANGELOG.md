@@ -2,6 +2,11 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-12 — versão 2.8
+
+- **Atribuir em todas as assunções:** o botão **"Atribuir a um servidor"** (só o juiz) chegou às **Prioridades da OAB** (mensais e avulsas — o escolhido passa a responsável, situação "Em andamento", aviso por e-mail; finalizado pede reabertura) e ao **Preparo de audiências** (na audiência sem responsável — a conferência vai para o escolhido, com e-mail e movimento "Atribuída a X pelo juiz" no histórico). Com as providências (2.6–2.7), toda assunção de competência tem o atribuir do juiz.
+- **O que a unidade precisa fazer:** colar `apps-script/Despachos.gs` no editor e publicar **nova versão** do app da Web. Sem migração. Apps Script: **sim**.
+
 ## 2026-12-12 — versão 2.7
 
 - **Conserto — atribuir e vincular na Minha mesa:** os botões **"Atribuir a um servidor"** e **"Vincular apoio"** (versão 2.6) apareciam só na página Providências; no painel consolidado da Minha mesa e na caixa do evento, a lista de servidores não chegava ao cartão e os botões não nasciam. Agora a mesa do juiz também mostra os dois.
