@@ -15,10 +15,15 @@ export const dynamic = "force-dynamic";
 export default async function Despacho() {
   const { email, nome } = await sessaoOAB();
   if (!email) redirect("/oab");
-  const [horarios, meus] = demoMode
+  const [horariosTodos, meus] = demoMode
     ? [horariosExemplo(), [] as DespachoMarcado[]]
     : await Promise.all([horariosLivres(), listarDespachos(email.toLowerCase()).then((l) => l || [])]);
-  const semPresencial = (await diasSemPresencial()).map((d) => d.data);
+  const restricoes = await diasSemPresencial();
+  const semPresencial = restricoes.filter((d) => d.alcance === "video").map((d) => d.data);
+  // Dia "sem atendimento" (nem videoconferência): some das opções — o advogado vê só o que está disponível.
+  const semAtendimento = new Set(restricoes.filter((d) => d.alcance === "nada").map((d) => d.data));
+  const fDia = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" });
+  const horarios = horariosTodos === null ? null : horariosTodos.filter((h) => !semAtendimento.has(fDia(h)));
   const u = await getUnidade();
   const quando = (iso: string) =>
     new Date(iso).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", weekday: "long", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
