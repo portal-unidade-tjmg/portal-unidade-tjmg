@@ -16,12 +16,15 @@ type Props = {
   em: string;
   equipe: string[];
   eu: string;
+  magistrado?: boolean;
 };
 
 export function TarefaControle(p: Props) {
   const [estado, acao] = useActionState<EstadoTarefa, FormData>(moverTarefa, {});
   const [enviando, iniciar] = useTransition();
   const [editando, setEditando] = useState(false);
+  const [atribuindo, setAtribuindo] = useState(false);
+  const [alvo, setAlvo] = useState("");
   const [setor, setSetor] = useState(p.setor);
   const [resp, setResp] = useState(p.responsavel);
   const [sit, setSit] = useState(p.situacao);
@@ -52,11 +55,34 @@ export function TarefaControle(p: Props) {
           {p.situacao === "finalizado" && (
             <button type="button" className="btn-texto" disabled={enviando} onClick={() => atalho("reabrir")}>Reabrir</button>
           )}
-          <button type="button" className="btn-texto" onClick={() => setEditando((v) => !v)} aria-expanded={editando}>
+          {p.magistrado && p.situacao !== "finalizado" && p.equipe.length > 0 && (
+            <button type="button" className="btn-texto" aria-expanded={atribuindo} onClick={() => { setAlvo(""); setEditando(false); setAtribuindo((v) => !v); }}>
+              Atribuir a um servidor
+            </button>
+          )}
+          <button type="button" className="btn-texto" onClick={() => { setAtribuindo(false); setEditando((v) => !v); }} aria-expanded={editando}>
             {editando ? "Fechar" : "Alterar"}
           </button>
         </span>
       </div>
+
+      {atribuindo && (
+        <div className="escolher-alvo">
+          <select className="ent" aria-label="Atribuir a" value={alvo} onChange={(e) => setAlvo(e.target.value)}>
+            <option value="">Atribuir a...</option>
+            {p.equipe.filter((n) => n !== p.responsavel).map((n) => <option key={n}>{n}</option>)}
+          </select>
+          <button
+            type="button"
+            className="btn btn-principal btn-p"
+            disabled={enviando || !alvo}
+            onClick={() => { enviar({ atalho: "atribuir", alvo, setor: p.setor, responsavel: p.responsavel, situacao: p.situacao }); setAtribuindo(false); }}
+          >
+            Atribuir
+          </button>
+          <span className="dica">O servidor passa a responsável, a situação vai para Em andamento e ele recebe aviso por e-mail.</span>
+        </div>
+      )}
 
       {editando && (
         <form className="tarefa-form" onSubmit={salvar}>
