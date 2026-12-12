@@ -680,6 +680,11 @@ a.oab-voltar:hover { color: #fff; }
 .tarefa-form label { display: flex; flex-direction: column; gap: 4px; }
 .tarefa-form .ent { padding: 8px 10px; }
 .tarefa-rodape { margin: 8px 0 0; font-size: 12.5px; }
+
+/* Atribuir a um servidor (prioridades da OAB e preparo de audiências): seletor + confirmação. */
+.escolher-alvo { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; min-width: 0; }
+.escolher-alvo .ent { max-width: 320px; padding: 8px 10px; }
+.escolher-alvo .dica { flex-basis: 100%; font-size: 13px; color: var(--slate); }
 .prior.s-finalizado { opacity: .78; }
 .prior.s-finalizado .prior-urg { background: #dfeadf !important; color: #2f5a35 !important; }
 .prior.s-finalizado .prior-urg b { color: #2f5a35 !important; }
@@ -860,3 +865,4 @@ fieldset.desp-hip legend { padding: 0; margin-bottom: 8px; }
 .reacao span[aria-hidden] { font-size: 14px; }
 .reacoes-alcance { font-size: 12.5px; margin-left: 4px; }
 .aviso-alcance { margin: 6px 0 0; font-size: 13.5px; color: var(--petrol); }
+
