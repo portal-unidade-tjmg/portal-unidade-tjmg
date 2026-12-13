@@ -11,6 +11,7 @@ import { PAINEL_HTML } from "@/lib/raiox-painel";
 import { RAIOX_REDE } from "@/lib/raiox-rede";
 import { ehAdmin, perfil } from "@/lib/papel";
 import { atribuicoesDa, feitosDa, rodadaAtual, visaoDe } from "@/lib/raiox";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Raio-X da comarca" };
 export const dynamic = "force-dynamic";
@@ -27,7 +28,7 @@ export default async function RaioXPagina() {
   if (!v) {
     return (
       <main className="pagina">
-        <div><h1 className="titulo-sm">Raio-X da comarca</h1></div>
+        <div><TituloPagina etq="Raio-X" a="Em que focar" b="para a saúde da comarca." /></div>
         <Vazio>O Raio-X é restrito aos juízes, ao assessor do juiz e à Chefe de Secretaria.</Vazio>
       </main>
     );
@@ -35,7 +36,7 @@ export default async function RaioXPagina() {
 
   const cabeca = (
     <div>
-      <h1 className="titulo-sm">Raio-X da Comarca</h1>
+      <TituloPagina etq="Raio-X" a="Em que focar" b="para a saúde da comarca." />
       <p className="sub">
         Em que a equipe deve focar: as frentes de trabalho da semana, de quem é cada uma e os processos que as compõem, a partir da conferência feita nos autos.
       </p>

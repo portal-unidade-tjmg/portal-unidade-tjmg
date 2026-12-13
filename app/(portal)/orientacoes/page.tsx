@@ -4,6 +4,7 @@ import Link from "next/link";
 import { CIVEL, CRIMINAL, ORIENTACOES_VALIDADAS, REGRAS_GERAIS } from "@/lib/conteudo";
 import { Diretrizes } from "@/components/Diretrizes";
 import { recente } from "@/components/Cartoes";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Orientações" };
 
@@ -24,7 +25,7 @@ export default async function Orientacoes({ searchParams }: { searchParams: Prom
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Como o juízo trabalha</h1>
+        <TituloPagina etq="Orientações" a="Como fazemos" b="na unidade." />
         <p className="sub">O que a Secretaria faz por conta própria, por ato ordinatório, e o que deve ir concluso ao juiz.</p>
       </div>
       {!ORIENTACOES_VALIDADAS && (

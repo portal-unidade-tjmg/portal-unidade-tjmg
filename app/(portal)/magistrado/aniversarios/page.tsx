@@ -7,6 +7,7 @@ import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
 import { deHoje, getAniversariantes, getModo, getParabens, msgPadrao, proximos, recebeFaixa, textoDe, type Aniversariante } from "@/lib/aniversarios";
 import { BotaoDecidir, BotaoMarcar, SeletorModo } from "@/components/Parabens";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Aniversários" };
 
@@ -46,7 +47,7 @@ export default async function Aniversarios() {
   if (!ehAdmin(u)) {
     return (
       <main className="pagina">
-        <h1 className="titulo-sm">Aniversários</h1>
+        <TituloPagina etq="Administração" a="Aniversários" b="do mês." />
         <Vazio>Esta área é só do administrador.</Vazio>
       </main>
     );
@@ -64,7 +65,7 @@ export default async function Aniversarios() {
     <main className="pagina">
       <div>
         <p className="sub"><Link href="/magistrado">Área do magistrado</Link> › Aniversários</p>
-        <h1 className="titulo-sm">Aniversários e mensagens</h1>
+        <TituloPagina etq="Administração" a="Aniversários" b="e mensagens." />
         <p className="sub">
           Só você vê esta página e os e-mails. A faixa de parabéns aparece apenas para quem tem e-mail na ficha e foi confirmado. Data, e-mail e texto se editam em <Link href="/pessoas">Pessoas</Link>.{" "}
           {lista ? <span className="tn">{todos.length} aniversariantes · {comEmail} com e-mail · {confirmados} confirmados.</span> : <span className="erro">Não foi possível ler a aba Aniversariantes agora.</span>}

@@ -1,6 +1,7 @@
 import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import { getContatos } from "@/lib/unidade";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Contatos" };
 
@@ -12,7 +13,7 @@ export default async function Contatos() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Contatos</h1>
+        <TituloPagina etq="Contatos" a="Contatos" b="úteis." />
         <p className="sub">Telefones e e-mails usados no dia a dia da Vara.</p>
       </div>
       {contatos.map((g) => (

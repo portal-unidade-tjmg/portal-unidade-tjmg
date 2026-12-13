@@ -6,6 +6,7 @@ import { Grafico } from "@/components/Grafico";
 import { Vazio } from "@/components/Vazio";
 import { IconeExterno } from "@/components/icones";
 import { getUnidade } from "@/lib/unidade";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Números da comarca" };
 
@@ -45,7 +46,7 @@ export default async function Numeros() {
   if (!meses.length) {
     return (
       <main className="pagina">
-        <h1 className="titulo-sm">Números da comarca</h1>
+        <TituloPagina etq="Números" a="Números" b="do TJMG." />
         <Vazio tom="neutro">Os números do TJMG ainda não foram carregados.</Vazio>
       </main>
     );
@@ -67,7 +68,7 @@ export default async function Numeros() {
     <main className="pagina">
       <div className="sec-topo">
         <div>
-          <h1 className="titulo-sm">Números da comarca</h1>
+          <TituloPagina etq="Números" a="Números" b="do TJMG." />
           <p className="sub">
             Comarca de {un.comarca || "—"} no painel “Estatísticas da 1ª Instância” do TJMG. Mês de referência:{" "}
             <b>{rotuloMes(u.mes, true)}</b>. A coleta é automática, uma vez por semana.

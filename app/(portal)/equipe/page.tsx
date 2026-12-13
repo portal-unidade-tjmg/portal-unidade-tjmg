@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import { getEquipe, type Pessoa } from "@/lib/equipe";
 import { getUnidade } from "@/lib/unidade";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Equipe" };
 
@@ -42,7 +43,7 @@ export default async function Equipe() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Equipe</h1>
+        <TituloPagina etq="Equipe" a="Quem é quem" b="na unidade." />
         <p className="sub">Quem é quem na {u.nomeCurto}: {total} pessoas em {setores.length} setores. Toque em uma pessoa para ver o que ela faz.</p>
       </div>
       {exemplo && <p className="org-aviso">Composição a partir de 07/01/2027. A página passa a ler a aba <b>Equipe</b> da planilha assim que ela for preenchida.</p>}

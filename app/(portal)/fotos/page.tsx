@@ -6,6 +6,7 @@ import { seguro } from "@/lib/seguro";
 import { EnviarFoto, DecisaoFoto } from "@/components/Fotos";
 import { Vazio } from "@/components/Vazio";
 import { getUnidade } from "@/lib/unidade";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Fotos da comarca" };
 export const dynamic = "force-dynamic";
@@ -20,7 +21,7 @@ export default async function Fotos() {
     <main className="pagina">
       <div className="cabeca">
         <div>
-          <h1 className="titulo-sm">Fotos da comarca</h1>
+          <TituloPagina etq="Fotos" a="Fotos" b="da comarca." />
           <p className="sub">As fotos aparecem no quadro da página inicial. Envie fotos do fórum, da cidade e de momentos da equipe.</p>
         </div>
         {eu.magistrado && u.pastaFotos && <a href={u.pastaFotos} target="_blank" rel="noreferrer" className="btn btn-linha">Abrir a pasta no Drive</a>}

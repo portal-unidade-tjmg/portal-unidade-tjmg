@@ -10,6 +10,7 @@ import { Vazio } from "@/components/Vazio";
 import { ProvidenciasPedidas, ProvidenciasRecebidas } from "@/components/PainelProvidencias";
 import { aguardando, listarConferencia, rotuloAto, rotuloSistema, rotuloUrgencia } from "@/lib/conferencia";
 import { ListaConferencia } from "@/components/Conferencia";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Chefia da Secretaria" };
 
@@ -19,7 +20,7 @@ export default async function Chefia({ searchParams }: { searchParams: Promise<{
   if (!eu.chefia && !eu.magistrado) {
     return (
       <main className="pagina">
-        <h1 className="titulo-sm">Chefia da Secretaria</h1>
+        <TituloPagina etq="Chefia" a="Conferência" b="antes da assinatura." />
         <Vazio>Esta área é da chefia da secretaria.</Vazio>
       </main>
     );
@@ -37,7 +38,7 @@ export default async function Chefia({ searchParams }: { searchParams: Promise<{
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Chefia da Secretaria</h1>
+        <TituloPagina etq="Chefia" a="Conferência" b="antes da assinatura." />
         <p className="sub">
           Confira os documentos antes da assinatura do juiz, peça providências à equipe e acompanhe o andamento.
           O juiz vê todas as providências.

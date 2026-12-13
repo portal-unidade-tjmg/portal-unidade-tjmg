@@ -10,6 +10,7 @@ import { TarefaControle } from "@/components/TarefaControle";
 import { nomeCadastrado } from "@/lib/acessos";
 import { perfil } from "@/lib/papel";
 import { chaveAvulsa, chaveMensal, getTarefas, nomesEquipe, SETORES, tarefaDe, type Tarefa } from "@/lib/tarefas";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +96,7 @@ export default async function Prioridades({
     <main className="pagina">
       <div className="sec-topo">
         <div>
-          <h1 className="titulo-sm">Prioridades da OAB</h1>
+          <TituloPagina etq="OAB" a="Pedidos" b="da advocacia." />
           <p className="sub">
             Processos indicados pela advocacia em {nomeMes(mes)}, do mais urgente para o menos urgente.{" "}
             {mes === atual && (j.aberto ? `Envio aberto até ${j.fechaEm}.` : `Envio encerrado em ${j.fechaEm}.`)}

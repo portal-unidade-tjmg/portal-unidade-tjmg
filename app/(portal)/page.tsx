@@ -23,19 +23,28 @@ import { ItemPedido } from "@/components/ItemPedido";
 import { Noticias, NoticiasCarregando } from "@/components/Noticias";
 import { Vazio } from "@/components/Vazio";
 import { deHoje, getAniversariantes, getModo, getParabens, msgPadrao, recebeFaixa, textoDe } from "@/lib/aniversarios";
-import { CartaoAniversario, FaixaParabens } from "@/components/Parabens";
-import { IconeCaneta, IconeExterno, IconeSeta, IconeEscudo, IconeMonitor, IconeDocumento, IconePessoa, IconePredio } from "@/components/icones";
 import { getUnidade } from "@/lib/unidade";
+import { CartaoAniversario, FaixaParabens } from "@/components/Parabens";
+import { IconeExterno, IconeSeta, IconeEscudo, IconeMonitor, IconeDocumento, IconePessoa, IconePredio } from "@/components/icones";
+import { HeroInicio, type Parte } from "@/components/inicio/HeroInicio";
+import { Camadas } from "@/components/inicio/Camadas";
 
-function Resumo({ n, proxima, rotulos }: { n: number; proxima?: Date; rotulos: string[] }) {
-  const pauta = rotulos.length ? ` Pauta ${rotulos.join(", ").toLowerCase()}.` : "";
-  if (n === 0) return <>Nenhuma audiência hoje.{pauta}</>;
-  const qtd = <b>{n === 1 ? "1 compromisso" : `${n} compromissos`}</b>;
-  if (!proxima) return <>{qtd} hoje, {n === 1 ? "já encerrado" : "todos encerrados"}.{pauta}</>;
+/** Terceira linha do topo (apagada): quantos compromissos hoje e o próximo. */
+function linhaHoje(n: number | undefined, proxima?: Date) {
+  if (n === undefined) return "A pauta não pôde ser carregada agora.";
+  if (n === 0) return "Nenhuma audiência hoje.";
+  const qtd = n === 1 ? "1 compromisso hoje" : `${n} compromissos hoje`;
+  return proxima ? `${qtd}, o próximo às ${hm(proxima)}.` : `${qtd}, ${n === 1 ? "já encerrado" : "todos encerrados"}.`;
+}
+
+/** Cabeçalho de cada seção do Início: etiqueta, título em duas linhas e o número em contorno atrás. */
+function CabSecao({ n, etq, a, b, id }: { n: string; etq: string; a: string; b: string; id: string }) {
   return (
-    <>
-      {qtd} hoje. O próximo é às <b className="tn">{hm(proxima)}</b>.{pauta}
-    </>
+    <div className="rh-bl-h">
+      <svg className="rh-md" viewBox="0 0 400 260" aria-hidden="true"><text x="200" y="215" textAnchor="middle">{n}</text></svg>
+      <span className="etq-pg">{etq}</span>
+      <h2 className="rh-tt" id={id}><span><span>{a}</span></span> <span><span>{b}</span></span></h2>
+    </div>
   );
 }
 
@@ -73,9 +82,9 @@ export default async function Inicio() {
   const anivHoje = deHoje((await seguro(getAniversariantes())) || [], hoje).filter(recebeFaixa);
   const [parabens, modoParab] = anivHoje.length ? await Promise.all([getParabens().catch(() => []), getModo().catch(() => "na hora" as const)]) : [[], "na hora" as const];
   const souAniv = anivHoje.find((a) => a.email === meuEmail);
+  const padraoParab = souAniv ? await msgPadrao() : "";
   const paraMim = souAniv ? parabens.filter((p) => p.data === hoje && p.para === meuEmail && p.situacao === "visivel") : [];
   const colegasAniv = anivHoje.filter((a) => a.email !== meuEmail);
-  const padraoParab = souAniv ? await msgPadrao() : "";
   const iniciais = (n: string) => { const w = n.replace(/\(.*?\)/g, "").trim().split(/\s+/).filter(Boolean); return ((w[0]?.[0] || "") + (w.length > 1 ? w[w.length - 1][0] : "")).toUpperCase(); };
   const urgentes = fila?.pedidos.filter((p) => p.cor === "urgente").length || 0;
   const agoraMs = Date.now();
@@ -103,60 +112,51 @@ export default async function Inicio() {
   const descSis = (l: { sigla?: string; desc: string }) =>
     l.sigla === "PDPJ" ? "SISBAJUD, RENAJUD e outros" : l.sigla === "2º grau" ? "Recursos no TJMG" : l.sigla === "eproc" ? "Processos eletrônicos" : l.sigla === "PJe" ? "Processos antigos" : l.sigla === "BNMP" ? "Mandados de prisão" : l.desc;
 
+  const nomeCurto = eu.nome ? eu.nome.split(" ")[0] : user.firstName || "";
+  const partes: Parte[] = [
+    { id: "hoje", nome: "Hoje", frase: "Pauta de hoje, assinaturas e providências: o que pede você hoje.", num: nFila === undefined ? "–" : String(nFila), texto: urgentes ? `pedidos de assinatura · ${urgentes} urgente${urgentes === 1 ? "" : "s"}` : "pedidos de assinatura" },
+    { id: "agenda", nome: "Agenda", frase: "Compromissos do juiz em sete dias e o calendário de feriados, plantões e férias.", num: proxima ? hm(proxima.start) : String(semana.length), texto: proxima ? "próximo compromisso de hoje" : "compromissos do juiz em 7 dias" },
+    { id: "gabinete", nome: "Gabinete", frase: "Avisos do gabinete, fotos da comarca e quem está na unidade.", num: mural ? String(mural.avisos.length) : "–", texto: `avisos do gabinete${nFora ? ` · ${nFora} de férias` : ""}` },
+    { id: "noticias", nome: "Notícias", frase: "O que saiu no TJMG, no STJ e no STF.", num: "3", texto: "tribunais acompanhados" },
+  ];
+
   return (
-    <main className="pagina inicio c-inicio">
-      <div className="c-cabeca">
-        <div>
-          <h1 className="c-titulo">
-            {saudacao()}
-            {eu.nome ? `, ${eu.nome.split(" ")[0]}` : user.firstName ? `, ${user.firstName}` : ""}.
-          </h1>
-          <p className="c-sub">
-            <span className="c-data">{longDate(hoje)}.</span>{" "}
-            {dia ? <Resumo n={dia.audiencias.length} proxima={proxima?.start} rotulos={dia.rotulos} /> : "A pauta não pôde ser carregada agora."}
-          </p>
-        </div>
-        <div className="c-acoes">
-          <Link href="/avisos" className="btn btn-linha">Aviso</Link>
-          <Link href="/assinaturas/pedir" className="btn btn-urgente">
-            <IconeCaneta size={16} />
-            Assinatura
-          </Link>
-          <Link href="/providencias" className="btn btn-linha">Providência</Link>
-          <Link href="/compromissos" className="btn btn-linha">Compromisso</Link>
-          <Link href="/despachos/agendar" className="btn btn-linha">Despacho</Link>
-          <Link href="/fotos" className="btn btn-linha">Foto da comarca</Link>
-        </div>
-      </div>
+    <main className="pagina inicio c-inicio rh-inicio">
+      <Camadas>
+        <HeroInicio saudacao={saudacao()} nome={nomeCurto || "bem-vindo"} linha3={linhaHoje(nPauta, proxima?.start)} data={longDate(hoje)} partes={partes} />
+        <div className="folga" aria-hidden="true" />
 
+        <section className="cam rh-bl" id="hoje" aria-labelledby="t-hoje">
+          <div className="rh-wrap">
+            <CabSecao n="01" etq="Hoje" a="O que pede você" b="hoje." id="t-hoje" />
       {souAniv && (
-        <FaixaParabens
-          nome={(eu.nome || souAniv.nome).split(" ")[0]}
-          dia={String(diaAtual).padStart(2, "0")}
-          mes={monthName(mesAtual).toUpperCase()}
-          texto={textoDe(souAniv, padraoParab)}
-          mensagens={paraMim.filter((p) => p.texto).map((p) => ({ id: p.id, de: p.de, texto: p.texto, quando: p.quando.slice(-5) }))}
-          semTexto={paraMim.filter((p) => !p.texto).map((p) => p.de.split(" ")[0])}
-          chave={`parabens-${hoje}`}
-        />
-      )}
-      {colegasAniv.map((a) => {
-        const meu = parabens.find((p) => p.data === hoje && p.para === a.email && p.deEmail === meuEmail);
-        return (
-          <CartaoAniversario
-            key={a.linha}
-            linha={a.linha}
-            nome={a.nome}
-            setor={a.setor}
-            iniciais={iniciais(a.nome)}
-            enviado={Boolean(meu)}
-            pendente={meu?.situacao === "pendente"}
-            modoAprovar={modoParab === "aprovar"}
-          />
-        );
-      })}
+              <FaixaParabens
+                nome={(eu.nome || souAniv.nome).split(" ")[0]}
+                dia={String(diaAtual).padStart(2, "0")}
+                mes={monthName(mesAtual).toUpperCase()}
+                texto={textoDe(souAniv, padraoParab)}
+                mensagens={paraMim.filter((p) => p.texto).map((p) => ({ id: p.id, de: p.de, texto: p.texto, quando: p.quando.slice(-5) }))}
+                semTexto={paraMim.filter((p) => !p.texto).map((p) => p.de.split(" ")[0])}
+                chave={`parabens-${hoje}`}
+              />
+            )}
+            {colegasAniv.map((a) => {
+              const meu = parabens.find((p) => p.data === hoje && p.para === a.email && p.deEmail === meuEmail);
+              return (
+                <CartaoAniversario
+                  key={a.linha}
+                  linha={a.linha}
+                  nome={a.nome}
+                  setor={a.setor}
+                  iniciais={iniciais(a.nome)}
+                  enviado={Boolean(meu)}
+                  pendente={meu?.situacao === "pendente"}
+                  modoAprovar={modoParab === "aprovar"}
+                />
+              );
+            })}
 
-      <ul className="c-kpis">
+      <ul className="c-kpis rh-rv">
         <li>
           <Link href="/pauta" className="c-kpi">
             <span className="c-kpi-r">Compromissos hoje</span>
@@ -187,9 +187,9 @@ export default async function Inicio() {
         </li>
       </ul>
 
-      <div className="c-grade">
-        <div className="c-principal">
-          <section aria-labelledby="pauta" className="painel">
+            <div className="c-grade">
+              <div className="c-principal">
+          <section aria-labelledby="pauta" className="rh-rv painel">
             <div className="painel-topo">
               <h2 id="pauta">Pauta de hoje</h2>
               <Link href="/pauta">Próximas duas semanas</Link>
@@ -231,7 +231,104 @@ export default async function Inicio() {
             </div>
           </section>
 
-          {semana.length > 0 && (
+          <div className="c-dupla">
+            <section aria-labelledby="fila" className="rh-rv painel">
+              <div className="painel-topo">
+                <h2 id="fila">Fila de assinaturas</h2>
+                <Link href="/assinaturas">Ver fila</Link>
+              </div>
+              <div className="painel-corpo">
+                {!fila && <Vazio tom="erro">Não foi possível ler a fila agora.</Vazio>}
+                {fila?.pedidos.length === 0 && <Vazio tom="ok">Nenhum pedido pendente. Tudo assinado.</Vazio>}
+                {fila?.pedidos.slice(0, 4).map((p, i) => <ItemPedido key={i} p={p} />)}
+                {fila && fila.pedidos.length > 4 && <p className="muted mais-n">E mais {fila.pedidos.length - 4} na fila.</p>}
+              </div>
+            </section>
+
+            <section aria-labelledby="provs" className="rh-rv painel">
+              <div className="painel-topo">
+                <h2 id="provs">{minhasProv.length ? "Providências para você" : "Providências em aberto"}</h2>
+                <Link href={minhasProv.length || !eu.chefia || eu.magistrado ? "/providencias" : "/chefia"}>Acompanhar</Link>
+              </div>
+              <div className="painel-corpo">
+                {!provs && <Vazio tom="erro">Não foi possível ler as providências agora.</Vazio>}
+                {provs && provsVer.length === 0 && <Vazio tom="ok">Nenhuma providência em aberto.</Vazio>}
+                {provsVer.slice(0, 5).map((p) => {
+                  const forte = p.situacao === "cumprida" || p.urgente || p.situacao === "ajuste";
+                  return (
+                    <div className="item" key={p.id}>
+                      <div className="item-t">
+                        <span className={`prov-sit ${forte ? "forte" : p.situacao === "andamento" ? "and" : ""}`}>
+                          {p.urgente && p.situacao === "pendente" ? "Urgente" : SIT_CURTA[p.situacao] || p.situacao}
+                        </span>{" "}
+                        {!minhasProv.length && <b>{p.para ? p.para.split(" ")[0] : p.setorDestino || "Setor"}</b>}
+                        {!minhasProv.length && " · "}
+                        {/* Só o tíquete do catálogo (pedido de 13/12/2026); o texto da mensagem fica nas telas de detalhe. */}
+                        {p.comando || "Outro"}
+                      </div>
+                      <div className="item-m tn">
+                        {[p.prazo ? `prazo ${ddmm(p.prazo)}` : "", p.processo].filter(Boolean).join(" · ") || `pedido em ${p.em.slice(0, 5)}`}
+                      </div>
+                    </div>
+                  );
+                })}
+                {provsVer.length > 5 && <p className="muted mais-n">E mais {provsVer.length - 5}.</p>}
+                {nConferir > 0 && !minhasProv.length && <p className="muted mais-n">{nConferir} cumprida{nConferir === 1 ? "" : "s"} para conferir.</p>}
+              </div>
+            </section>
+          </div>
+              </div>
+              <aside className="c-lateral" aria-label="Consulta rápida">
+          {rp && rp.total > 0 && (
+            <Link href="/pauta/preparo" className="rh-rv painel c-anel" aria-label={`Preparo das audiências: ${rp.prontas} de ${rp.total} prontas`}>
+              <svg width="84" height="84" viewBox="0 0 36 36" aria-hidden="true">
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#EDEDED" strokeWidth="3.5" />
+                <circle cx="18" cy="18" r="15.9" fill="none" stroke={rp.alerta ? "#C2180A" : "#1351B4"} strokeWidth="3.5" strokeDasharray={`${Math.round((rp.prontas / rp.total) * 100)} 100`} transform="rotate(-90 18 18)" />
+                <text x="18" y="20.5" textAnchor="middle" fontSize="8" fontWeight="700" fill="#071D41">{rp.prontas}/{rp.total}</text>
+              </svg>
+              <span>
+                <b>Preparo das audiências</b>
+                <small>{rp.total === rp.prontas ? "Todas prontas" : `${rp.prontas} de ${rp.total} prontas`}{rp.alerta ? ` · ${rp.alerta} em até 7 dias` : ""}</small>
+                <em>Conferir →</em>
+              </span>
+            </Link>
+          )}
+
+          <section aria-labelledby="sistemas" className="rh-rv painel">
+            <div className="painel-topo">
+              <h2 id="sistemas">Sistemas</h2>
+              <span className="muted c-nota">Abrem em nova aba</span>
+            </div>
+            <div className="c-sis">
+              {atalhos.map((l) => {
+                const [sig, cor, fundo] = SELOS[l.sigla || ""] || [String(l.sigla || l.nome).slice(0, 2), "#3B3934", "#ECE9E2"];
+                return (
+                  <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="c-sis-item">
+                    <span className="c-sis-topo">
+                      <span className="c-selo" style={{ color: cor, background: fundo, borderColor: cor + "33" }} aria-hidden="true">{sig}</span>
+                      <IconeExterno size={13} />
+                    </span>
+                    <b>{l.sigla === "2º grau" ? "eproc 2º grau" : l.sigla}</b>
+                    <span>{descSis(l)}</span>
+                  </a>
+                );
+              })}
+            </div>
+            <Link href="/sistemas" className="painel-pe">Todos os sistemas e serviços <IconeSeta size={14} /></Link>
+          </section>
+
+              </aside>
+            </div>
+          </div>
+        </section>
+        <div className="folga" aria-hidden="true" />
+
+        <section className="cam rh-bl esc" id="agenda" aria-labelledby="t-agenda">
+          <div className="rh-wrap">
+            <CabSecao n="02" etq="Agenda" a="Compromissos," b="feriados e plantões." id="t-agenda" />
+            <div className="rh-duas">
+              <div className="c-principal">
+          {semana.length > 0 ? (
             <section aria-labelledby="comps" className="painel comps-home">
               <div className="painel-topo">
                 <h2 id="comps">Compromissos do juiz em 7 dias</h2>
@@ -252,55 +349,41 @@ export default async function Inicio() {
                 ))}
               </ul>
             </section>
+          ) : (
+            <section aria-labelledby="comps" className="rh-rv painel comps-home">
+              <div className="painel-topo"><h2 id="comps">Compromissos do juiz em 7 dias</h2><Link href="/compromissos">Ver e registrar</Link></div>
+              <div className="painel-corpo"><Vazio tom="ok">Nenhum compromisso do juiz nos próximos 7 dias.</Vazio></div>
+            </section>
           )}
 
-          <div className="c-dupla">
-            <section aria-labelledby="fila" className="painel">
-              <div className="painel-topo">
-                <h2 id="fila">Fila de assinaturas</h2>
-                <Link href="/assinaturas">Ver fila</Link>
               </div>
-              <div className="painel-corpo">
-                {!fila && <Vazio tom="erro">Não foi possível ler a fila agora.</Vazio>}
-                {fila?.pedidos.length === 0 && <Vazio tom="ok">Nenhum pedido pendente. Tudo assinado.</Vazio>}
-                {fila?.pedidos.slice(0, 4).map((p, i) => <ItemPedido key={i} p={p} />)}
-                {fila && fila.pedidos.length > 4 && <p className="muted mais-n">E mais {fila.pedidos.length - 4} na fila.</p>}
-              </div>
-            </section>
+              <div>
+          <section aria-labelledby="calendario" className="rh-rv painel cal-home">
+            <div className="painel-topo">
+              <h2 id="calendario">Feriados, plantões e férias</h2>
+            </div>
+            <div className="painel-corpo">
+              <Calendario
+                hoje={hoje}
+                extras={unidade.eventos}
+                ferias={(mural?.ferias || []).map((f) => ({ nome: f.nome, inicio: f.inicio, fim: f.fim, substituto: f.substituto }))}
+                aniversarios={(mural?.aniversarios || []).map((a) => ({ nome: a.nome, dia: a.dia, mes: a.mes }))}
+              />
+            </div>
+          </section>
 
-            <section aria-labelledby="provs" className="painel">
-              <div className="painel-topo">
-                <h2 id="provs">{minhasProv.length ? "Providências para você" : "Providências em aberto"}</h2>
-                <Link href={minhasProv.length || !eu.chefia || eu.magistrado ? "/providencias" : "/chefia"}>Acompanhar</Link>
               </div>
-              <div className="painel-corpo">
-                {!provs && <Vazio tom="erro">Não foi possível ler as providências agora.</Vazio>}
-                {provs && provsVer.length === 0 && <Vazio tom="ok">Nenhuma providência em aberto.</Vazio>}
-                {provsVer.slice(0, 5).map((p) => {
-                  const forte = p.situacao === "cumprida" || p.urgente || p.situacao === "ajuste";
-                  return (
-                    <div className="item" key={p.id}>
-                      <div className="item-t">
-                        <span className={`prov-sit ${forte ? "forte" : p.situacao === "andamento" ? "and" : ""}`}>
-                          {p.urgente && p.situacao === "pendente" ? "Urgente" : SIT_CURTA[p.situacao] || p.situacao}
-                        </span>{" "}
-                        {!minhasProv.length && <b>{p.para.split(" ")[0]}</b>}
-                        {!minhasProv.length && " · "}
-                        {p.descricao}
-                      </div>
-                      <div className="item-m tn">
-                        {[p.prazo ? `prazo ${ddmm(p.prazo)}` : "", p.processo].filter(Boolean).join(" · ") || `pedido em ${p.em.slice(0, 5)}`}
-                      </div>
-                    </div>
-                  );
-                })}
-                {provsVer.length > 5 && <p className="muted mais-n">E mais {provsVer.length - 5}.</p>}
-                {nConferir > 0 && !minhasProv.length && <p className="muted mais-n">{nConferir} cumprida{nConferir === 1 ? "" : "s"} para conferir.</p>}
-              </div>
-            </section>
+            </div>
           </div>
+        </section>
+        <div className="folga" aria-hidden="true" />
 
-          <section aria-labelledby="avisos" className="painel avisos-home">
+        <section className="cam rh-bl" id="gabinete" aria-labelledby="t-gab">
+          <div className="rh-wrap">
+            <CabSecao n="03" etq="Gabinete" a="Avisos, fotos" b="e quem está na Vara." id="t-gab" />
+            <div className="c-grade">
+              <div className="c-principal">
+          <section aria-labelledby="avisos" className="rh-rv painel avisos-home">
             <div className="painel-topo">
               <h2 id="avisos">Avisos do gabinete</h2>
               <Link href="/avisos">Enviar aviso</Link>
@@ -328,7 +411,7 @@ export default async function Inicio() {
             </div>
           </section>
 
-          <section aria-labelledby="fotos" className="painel fotos-home">
+          <section aria-labelledby="fotos" className="rh-rv painel fotos-home">
             <div className="painel-topo">
               <h2 id="fotos">Fotos da comarca</h2>
               <Link href="/fotos">Enviar foto</Link>
@@ -342,61 +425,9 @@ export default async function Inicio() {
             </div>
           </section>
 
-        </div>
-
-        <aside className="c-lateral" aria-label="Consulta rápida">
-          {rp && rp.total > 0 && (
-            <Link href="/pauta/preparo" className="painel c-anel" aria-label={`Preparo das audiências: ${rp.prontas} de ${rp.total} prontas`}>
-              <svg width="84" height="84" viewBox="0 0 36 36" aria-hidden="true">
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#EDEDED" strokeWidth="3.5" />
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke={rp.alerta ? "#C2180A" : "#1351B4"} strokeWidth="3.5" strokeDasharray={`${Math.round((rp.prontas / rp.total) * 100)} 100`} transform="rotate(-90 18 18)" />
-                <text x="18" y="20.5" textAnchor="middle" fontSize="8" fontWeight="700" fill="#071D41">{rp.prontas}/{rp.total}</text>
-              </svg>
-              <span>
-                <b>Preparo das audiências</b>
-                <small>{rp.total === rp.prontas ? "Todas prontas" : `${rp.prontas} de ${rp.total} prontas`}{rp.alerta ? ` · ${rp.alerta} em até 7 dias` : ""}</small>
-                <em>Conferir →</em>
-              </span>
-            </Link>
-          )}
-          <section aria-labelledby="sistemas" className="painel">
-            <div className="painel-topo">
-              <h2 id="sistemas">Sistemas</h2>
-              <span className="muted c-nota">Abrem em nova aba</span>
-            </div>
-            <div className="c-sis">
-              {atalhos.map((l) => {
-                const [sig, cor, fundo] = SELOS[l.sigla || ""] || [String(l.sigla || l.nome).slice(0, 2), "#3B3934", "#ECE9E2"];
-                return (
-                  <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="c-sis-item">
-                    <span className="c-sis-topo">
-                      <span className="c-selo" style={{ color: cor, background: fundo, borderColor: cor + "33" }} aria-hidden="true">{sig}</span>
-                      <IconeExterno size={13} />
-                    </span>
-                    <b>{l.sigla === "2º grau" ? "eproc 2º grau" : l.sigla}</b>
-                    <span>{descSis(l)}</span>
-                  </a>
-                );
-              })}
-            </div>
-            <Link href="/sistemas" className="painel-pe">Todos os sistemas e serviços <IconeSeta size={14} /></Link>
-          </section>
-
-          <section aria-labelledby="calendario" className="painel cal-home">
-            <div className="painel-topo">
-              <h2 id="calendario">Feriados, plantões e férias</h2>
-            </div>
-            <div className="painel-corpo">
-              <Calendario
-                hoje={hoje}
-                ferias={(mural?.ferias || []).map((f) => ({ nome: f.nome, inicio: f.inicio, fim: f.fim, substituto: f.substituto }))}
-                aniversarios={(mural?.aniversarios || []).map((a) => ({ nome: a.nome, dia: a.dia, mes: a.mes }))}
-                extras={unidade.eventos}
-              />
-            </div>
-          </section>
-
-          <section aria-labelledby="fora" className="painel equipe">
+              </div>
+              <aside className="c-lateral" aria-label="Equipe">
+          <section aria-labelledby="fora" className="rh-rv painel equipe">
             <div className="painel-topo">
               <h2 id="fora">Equipe</h2>
               <Link href="/equipe">Organograma</Link>
@@ -449,11 +480,16 @@ export default async function Inicio() {
             </div>
           </section>
 
+              </aside>
+            </div>
+          </div>
+        </section>
+        <div className="folga" aria-hidden="true" />
 
-        </aside>
-      </div>
-
-      <section aria-labelledby="noticias" className="painel noticias-home noticias-largo">
+        <section className="cam rh-bl" id="noticias" aria-labelledby="t-not">
+          <div className="rh-wrap">
+            <CabSecao n="04" etq="Notícias" a="O que saiu" b="nos tribunais." id="t-not" />
+      <section aria-labelledby="noticias" className="rh-rv painel noticias-home noticias-largo">
             <div className="painel-topo">
               <h2 id="noticias">Notícias dos tribunais</h2>
             </div>
@@ -463,6 +499,26 @@ export default async function Inicio() {
               </Suspense>
             </div>
           </section>
+
+          </div>
+        </section>
+      </Camadas>
+
+      <footer className="rh-fim" aria-label="Rodapé do Início">
+        <div className="rh-wrap rh-fim-l">
+          <div><small>{unidade.tribunal}</small>{unidade.nome}</div>
+          <nav aria-label="Atalhos">
+            <Link href="/pauta">Pauta</Link>
+            <Link href="/assinaturas">Assinaturas</Link>
+            <Link href="/orientacoes">Orientações</Link>
+            <Link href="/contatos">Contatos</Link>
+            {SISTEMAS[0].links.map((l) => <a key={l.url} href={l.url} target="_blank" rel="noreferrer">{l.sigla || l.nome}</a>)}
+            <Link href="/privacidade">Privacidade</Link>
+          </nav>
+        </div>
+        <p className="rh-fim-aviso rh-wrap">Não publique peças processuais nem dados de partes neste portal.</p>
+        <div className="rh-gig" aria-hidden="true" style={{ fontSize: `min(17vw, ${(165 / Math.max(6, (unidade.comarca || unidade.nomeCurto).length)).toFixed(1)}vw)` }}>{(unidade.comarca || unidade.nomeCurto).split("").map((c, k) => <span key={k} style={{ ["--k" as string]: k }}>{c === " " ? "\u00a0" : c}</span>)}</div>
+      </footer>
     </main>
   );
 }

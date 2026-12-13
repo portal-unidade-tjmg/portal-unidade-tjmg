@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { authConfigured, demoMode } from "@/lib/config";
-import { entrar } from "@/app/acoes";
-import { IconeGoogle, IconeFila, IconeCalendario, IconeSeta } from "@/components/icones";
-import { Marca } from "@/components/Marca";
 import { getUnidade } from "@/lib/unidade";
+import { entrar } from "@/app/acoes";
+import { IconeGoogle, IconeSeta } from "@/components/icones";
 
 export const metadata: Metadata = { title: "Entrar" };
 export const dynamic = "force-dynamic";
@@ -16,64 +15,58 @@ const ERROS: Record<string, string> = {
 };
 
 export default async function Entrar({ searchParams }: { searchParams: Promise<{ error?: string; erro?: string }> }) {
-  const u = await getUnidade();
   if (demoMode) redirect("/");
   const sp = await searchParams;
   const codigo = sp.erro || sp.error;
+  const u = await getUnidade();
   const msg = codigo ? ERROS[codigo] || "Não foi possível entrar. Tente de novo." : null;
 
+  // Entrada enxuta (aprovada em 13/12/2026): só as duas portas, sem excesso de informação.
+  const acessar = (
+    <>
+      <span className="g-ic"><IconeGoogle /></span>
+      <span>Acessar</span>
+      <i aria-hidden="true"><IconeSeta size={15} /></i>
+    </>
+  );
   return (
-    <div className="login-wrap">
-      <header className="topo">
-        <div className="topo-in">
-          <Marca />
+    <div className="login-wrap rh-entrada">
+      <header className="topo topo-d">
+        <div className="topo-d-in" style={{ justifyContent: "flex-end" }}>
+          <span className="id-d"><span className="marca-d"><b>TJMG</b><i aria-hidden="true">·</i>{u.comarca || u.nomeCurto}</span></span>
         </div>
       </header>
 
-      <div className="faixa-hero">
-        <div className="hero entrada-hero">
-          <div className="hero-txt">
-            <p className="saudacao">{u.tribunal}</p>
-            <h1 className="titulo-md">{u.comarca ? `Comarca de ${u.comarca}/${u.uf}` : u.nome}</h1>
-            <p className="frase">Escolha a sua área para continuar.</p>
+      <main className="rh-portas">
+        <section className="rh-porta" aria-labelledby="porta-equipe">
+          <div>
+            <span className="etq-pg">Equipe</span>
+            <h1 id="porta-equipe">Painel da equipe</h1>
+            <p>Para magistrado, servidores e estagiários da Vara.</p>
           </div>
-        </div>
-      </div>
-
-      <main className="portas">
-        <section className="porta" aria-labelledby="porta-equipe">
-          <span className="porta-ic"><IconeFila size={22} /></span>
-          <h2 id="porta-equipe">Portal dos Servidores</h2>
-          <p>Pauta, pedidos de assinatura, orientações do juízo e avisos do gabinete.</p>
           {msg && <div className="erro" role="alert">{msg}</div>}
           {authConfigured ? (
             <form action={entrar}>
-              <button className="btn btn-principal" type="submit">
-                <IconeGoogle />
-                Entrar com Google
-              </button>
+              <button className="btn-cristal" type="submit" aria-label="Acessar o painel da equipe com o Google">{acessar}</button>
             </form>
           ) : (
-            <button className="btn btn-principal" type="button" disabled style={{ opacity: 0.5 }}>Entrar com Google</button>
+            <button className="btn-cristal" type="button" disabled aria-label="Acessar o painel da equipe com o Google">{acessar}</button>
           )}
-          <p className="nota">Acesso com a conta Google cadastrada pelo gabinete. Dúvidas de acesso: fale com o gabinete.</p>
         </section>
 
-        <section className="porta" aria-labelledby="porta-oab">
-          <span className="porta-ic"><IconeCalendario size={22} /></span>
-          <h2 id="porta-oab">Advocacia</h2>
-          <p>Indique processos prioritários do mês ou agende despacho com o Juízo por videoconferência.</p>
-          <Link href="/oab" className="btn btn-principal">
-            Entrar na área da advocacia
-            <IconeSeta size={15} />
-          </Link>
-          <p className="nota">Com sua conta Google. Prioridades: do dia 1º ao dia 9 de cada mês.</p>
+        <section className="rh-porta" aria-labelledby="porta-oab">
+          <div>
+            <span className="etq-pg">Advocacia</span>
+            <h2 id="porta-oab">Painel da advocacia</h2>
+            <p>Para advogados e advogadas com processo na Vara.</p>
+          </div>
+          <Link href="/oab" className="btn-cristal" aria-label="Acessar o painel da advocacia com o Google">{acessar}</Link>
         </section>
       </main>
 
       <footer className="rodape-simples">
         <div>
-          <span>{u.nome} · {u.tribunal}</span>
+          <span>Acesso restrito a usuários cadastrados</span>
           <span><a href="/privacidade">Privacidade</a></span>
         </div>
       </footer>

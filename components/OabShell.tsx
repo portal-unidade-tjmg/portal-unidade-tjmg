@@ -1,9 +1,17 @@
 import Link from "next/link";
 import { demoMode } from "@/lib/config";
 import { sairOAB } from "@/app/acoes";
-import { Marca } from "@/components/Marca";
+import { MenuCircular, type ItemMenu } from "@/components/MenuCircular";
 import { getUnidade } from "@/lib/unidade";
-import { IconeSeta } from "@/components/icones";
+
+/** Menu da área da advocacia (13/12/2026): o mesmo menu circular do portal, com as páginas da advocacia. */
+const ITENS_OAB: ItemMenu[] = [
+  { href: "/oab", nome: "Início", ic: "casa", desc: "Sua inscrição e o que dá para fazer" },
+  { href: "/oab/despacho", nome: "Despacho", ic: "telefone", desc: "Despacho com o juiz em horário livre" },
+  { href: "/oab/prioridades", nome: "Prioridade", ic: "balanca", desc: "Indicar prioridade de tramitação (dia 1º ao 9)" },
+  { href: "/entrar", nome: "Entrada", ic: "volta", desc: "Página de entrada do portal" },
+  { href: "/privacidade", nome: "Privacidade", ic: "escudo", desc: "Como o portal trata os dados" },
+];
 
 /** Moldura das páginas da advocacia: topo, faixa verde, conteúdo e rodapé. */
 export async function OabShell({
@@ -24,20 +32,21 @@ export async function OabShell({
   const u = await getUnidade();
   return (
     <div className="oab">
-      <header className="topo">
-        <div className="topo-in">
-          <Marca />
-          <Link href="/entrar" className="oab-inicio">
-            <IconeSeta size={16} />
-            <span className="so-desktop">Página inicial</span>
-            <span className="so-celular">Início</span>
-          </Link>
-          {email && !demoMode && (
-            <form action={sairOAB} className="oab-conta">
-              <span className="muted">{email}</span>
-              <button type="submit" className="btn-texto">Sair</button>
-            </form>
-          )}
+      <header className="topo topo-d">
+        <div className="topo-d-in">
+          <MenuCircular itens={ITENS_OAB} aoSair={email && !demoMode ? sairOAB : undefined} podeSair={Boolean(email && !demoMode)} />
+          <div className="id-d">
+            <Link href="/oab" className="marca-d" aria-label={`Início da área da advocacia — TJMG, ${u.nome}`}><b>TJMG</b><i aria-hidden="true">·</i>{u.comarca || u.nomeCurto}</Link>
+            <span className="eu-d" title={email || undefined}>
+              Painel do Advogado
+              {email && !demoMode && (
+                <form action={sairOAB} className="sair-d">
+                  <span aria-hidden="true">·</span>
+                  <button type="submit">Sair</button>
+                </form>
+              )}
+            </span>
+          </div>
         </div>
       </header>
 

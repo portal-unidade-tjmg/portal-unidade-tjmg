@@ -27,6 +27,7 @@ import { FilaAssinaturas } from "@/components/FilaAssinaturas";
 import { AvisoItem, FormAviso, type AvisoView } from "@/components/Avisos";
 import { CompromissoItem, FormCompromisso, type CompView } from "@/components/Compromissos";
 import "../assinaturas/fila.css";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Magistrado" };
 
@@ -36,7 +37,7 @@ export default async function Magistrado() {
   if (!eu.magistrado) {
     return (
       <main className="pagina">
-        <h1 className="titulo-sm">Área do magistrado</h1>
+        <TituloPagina etq="Magistrado" a="Área" b="do magistrado." />
         <Vazio>Esta área é só do juiz.</Vazio>
       </main>
     );
@@ -82,7 +83,7 @@ export default async function Magistrado() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Área do magistrado</h1>
+        <TituloPagina etq="Magistrado" a="Área" b="do magistrado." />
         <p className="sub">Só você vê esta página. Aqui você marca assinaturas, valida avisos e cuida dos compromissos.</p>
       </div>
 

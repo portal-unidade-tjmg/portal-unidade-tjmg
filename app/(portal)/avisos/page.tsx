@@ -6,6 +6,7 @@ import { getAvisos } from "@/lib/avisos";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
 import { AvisoItem, FormAviso, type AvisoView } from "@/components/Avisos";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Enviar aviso" };
 
@@ -19,7 +20,7 @@ export default async function Avisos() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Enviar aviso para o painel</h1>
+        <TituloPagina etq="Avisos" a="Avisos" b="do gabinete e da equipe." />
         <p className="sub">
           {eu.publicaDireto
             ? "Seus avisos aparecem no painel da página inicial assim que você publica. O juiz pode editar ou retirar qualquer aviso."

@@ -5,6 +5,7 @@ import { ehAdmin } from "@/lib/papel";
 import { listarUsuarios } from "@/lib/usuarios";
 import { Vazio } from "@/components/Vazio";
 import { LinhaUsuario, NovoUsuario } from "@/components/Usuarios";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Usuários" };
 export const dynamic = "force-dynamic";
@@ -14,7 +15,7 @@ export default async function Usuarios() {
   if (!ehAdmin(u)) {
     return (
       <main className="pagina">
-        <h1 className="titulo-sm">Usuários</h1>
+        <TituloPagina etq="Administração" a="Usuários" b="e acessos." />
         <Vazio>Esta área é só do administrador do portal.</Vazio>
       </main>
     );
@@ -24,7 +25,7 @@ export default async function Usuarios() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Usuários</h1>
+        <TituloPagina etq="Administração" a="Usuários" b="e acessos." />
         <p className="sub">Quem pode entrar no portal. Cadastre com o e-mail da conta Google da pessoa; o acesso vale em até 2 minutos.</p>
         <p className="sub">Prefira a tela <Link href="/pessoas">Pessoas</Link>: ela reúne acesso, aniversário, equipe e advogados, e mantém esta lista em sincronia.</p>
       </div>

@@ -6,6 +6,7 @@ import { addDays, longDate, startOfDay, ymd } from "@/lib/datas";
 import { AgendaDia, Legenda } from "@/components/LinhaDoTempo";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Pauta" };
 
@@ -21,7 +22,7 @@ export default async function Pauta() {
     <main className="pagina">
       <div className="cabeca">
         <div>
-        <h1 className="titulo-sm">Pauta das próximas duas semanas</h1>
+        <TituloPagina etq="Pauta" a="Audiências" b="das próximas duas semanas." />
         <p className="sub">
           Audiências da agenda do gabinete, de hoje até {longDate(addDays(hoje, 13)).toLowerCase()}. Alterações feitas na agenda aparecem aqui em até 20 minutos.
         </p>

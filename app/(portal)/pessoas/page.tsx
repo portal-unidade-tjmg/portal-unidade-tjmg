@@ -8,6 +8,7 @@ import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
 import { feriasDe, getAdvogados, getFichas, semAcento, type Ficha } from "@/lib/pessoas";
 import { FormAdvogado, FormFicha, RemoverAdvogado, RemoverPessoa, type FichaView } from "@/components/Pessoas";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Pessoas" };
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
   if (!ehAdmin(u)) {
     return (
       <main className="pagina">
-        <h1 className="titulo-sm">Pessoas</h1>
+        <TituloPagina etq="Pessoas" a="Fichas" b="da equipe." />
         <Vazio>Esta área é só do administrador do portal.</Vazio>
       </main>
     );
@@ -53,7 +54,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Pessoas</h1>
+        <TituloPagina etq="Pessoas" a="Fichas" b="da equipe." />
         <p className="sub">
           Um lugar só para quem entra no portal, os aniversários, a equipe e os advogados cadastrados. O que você muda aqui vai direto para a planilha:
           a ficha fica na aba Equipe e o acesso na aba Acessos (mantida em sincronia).

@@ -8,6 +8,7 @@ import { DIAS_ALERTA, DIAS_ANTES, getAudienciasPreparo, resumoPreparo } from "@/
 import { CartaoPreparo } from "@/components/CartaoPreparo";
 import { nomesEquipe } from "@/lib/tarefas";
 import { Vazio } from "@/components/Vazio";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Preparo das audiências" };
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export default async function Preparo({ searchParams }: { searchParams: Promise<
     <main className="pagina">
       <div className="cabeca">
         <div>
-          <h1 className="titulo-sm">Preparo das audiências</h1>
+          <TituloPagina etq="Pauta" a="Preparo" b="das audiências." />
           <p className="sub">
             As audiências dos próximos {DIAS_ANTES} dias entram aqui sozinhas. Quem vai conferir assume, marca o checklist e cadastra os participantes.
             A {DIAS_ALERTA} dias da data, a que não estiver pronta fica em vermelho e a chefia recebe um e-mail.

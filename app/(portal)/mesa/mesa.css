@@ -170,3 +170,70 @@
 .pv-unidade .pessoa { border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12.5px; margin-bottom: 6px; }
 .pv-unidade .pessoa .tn { display: block; color: var(--slate); font-size: 11.5px; margin-top: 2px; }
 .pv-unidade .livre { color: var(--c-verde); font-weight: 600; }
+
+/* =====================================================================
+   Mesa do juiz em abas (visual Red Hat, aprovado em 13/12/2026)
+   ===================================================================== */
+.mesa-chips li:has(a) { padding: 0; }
+.mesa-chips li a { display: block; padding: 9px 16px; color: inherit; text-decoration: none; }
+.mesa-chips li:has(a) { cursor: pointer; transition: transform .2s cubic-bezier(.16, 1, .3, 1); }
+.mesa-chips li:has(a):hover { transform: translateY(-2px); }
+.mesa-abas { display: flex; flex-direction: column; gap: 16px; }
+.mesa-abas-l { position: relative; display: flex; gap: 2px; align-self: flex-start; max-width: 100%; overflow-x: auto; scrollbar-width: none; padding: 5px; border-radius: 99px; background: #fff; box-shadow: 0 4px 18px rgba(42, 33, 27, .06); }
+.mesa-abas-l button { position: relative; z-index: 1; display: inline-flex; align-items: center; gap: 7px; border: 0; background: none; padding: 10px 18px; border-radius: 99px; font: 600 15px var(--sans); color: var(--slate); white-space: nowrap; cursor: pointer; transition: color .35s; }
+.mesa-abas-l button[aria-selected="true"] { color: #FFF7EC; }
+.mesa-abas-ind { position: absolute; z-index: 0; top: 5px; bottom: 5px; left: 0; border-radius: 99px; background: #2A211B; transition: transform .5s cubic-bezier(.16, 1, .3, 1), width .5s cubic-bezier(.16, 1, .3, 1); }
+.mesa-abas-n { font-style: normal; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; display: inline-grid; place-items: center; font-size: 11.5px; font-weight: 700; background: var(--line-soft, #F0E8DC); color: var(--ink); }
+.mesa-abas-n.urg { background: var(--terra); color: #fff; }
+.mesa-painel:focus-visible { outline-offset: 6px; }
+.mesa-painel > * + * { margin-top: 14px; }
+.mesa-painel.vem-d > * { animation: mesa-d .55s cubic-bezier(.16, 1, .3, 1) both; }
+.mesa-painel.vem-e > * { animation: mesa-e .55s cubic-bezier(.16, 1, .3, 1) both; }
+.mesa-painel > :nth-child(2) { animation-delay: .05s; }
+.mesa-painel > :nth-child(n+3) { animation-delay: .1s; }
+@keyframes mesa-d { from { opacity: 0; transform: translateX(22px); } }
+@keyframes mesa-e { from { opacity: 0; transform: translateX(-22px); } }
+.mesa-painel-sub { margin: 0; }
+
+/* deslizar para marcar assinado (Cristal, 50 px) */
+.desliza { position: relative; width: 210px; height: 50px; border-radius: 99px; background: #2A211B; overflow: hidden; flex: none; touch-action: none; user-select: none; }
+.desliza::before { content: ""; position: absolute; inset: 0; width: calc(40px + (100% - 40px) * var(--p, 0)); background: var(--rede-verde, #2F5D4C); border-radius: 99px; transition: width .45s cubic-bezier(.34, 1.4, .64, 1); }
+.desliza.arrasta::before { transition: none; }
+.desliza-txt { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 40px; color: #FFF7EC; font: 600 13.5px var(--sans); opacity: calc(1 - var(--p, 0) * 1.4); pointer-events: none; }
+.desliza-bola { position: absolute; top: 5px; left: 5px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--terra); color: #fff; font-size: 17px; cursor: grab; transition: transform .45s cubic-bezier(.34, 1.4, .64, 1); touch-action: none; }
+.desliza.arrasta .desliza-bola { transition: none; cursor: grabbing; }
+.desliza.envia .desliza-bola { animation: desliza-pulsa .9s ease-in-out infinite; }
+@keyframes desliza-pulsa { 50% { opacity: .6; } }
+.desliza-ok { display: inline-flex; align-items: center; height: 50px; padding: 0 18px; border-radius: 99px; background: var(--rede-verde-tint, #E7EFEA); color: var(--rede-verde, #2F5D4C); font-weight: 700; animation: mesa-d .4s cubic-bezier(.16, 1, .3, 1); }
+@media (max-width: 600px) { .mesa-fila li { flex-wrap: wrap; } .mesa-fila li .assin-acao { display: block; flex: 1 1 100%; } .desliza { width: 100%; } }
+.mesa-fila .mono { white-space: nowrap; }
+
+/* números (Indicator Chart) */
+.gm { display: flex; flex-direction: column; gap: 10px; }
+.gm-topo { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; align-items: flex-start; }
+.gm-topo > div:first-child { display: grid; gap: 2px; }
+.gm-rot { font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--slate); }
+.gm-val { font: 800 40px/1.05 var(--serifa); letter-spacing: -.03em; color: var(--ink); }
+.gm-var { font-size: 13px; font-weight: 700; }
+.gm-var.bom { color: var(--rede-verde, #2F5D4C); }
+.gm-var.ruim { color: var(--terra); }
+.gm-desc { font-size: 13px; color: var(--slate); }
+.gm-sel { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; }
+.gm-pil { display: inline-flex; gap: 2px; padding: 4px; border-radius: 99px; background: var(--line-soft, #F0E8DC); }
+.gm-pil button { border: 0; background: none; padding: 6px 12px; border-radius: 99px; font: 600 13px var(--sans); color: var(--slate); cursor: pointer; transition: background .3s, color .3s; }
+.gm-pil button[aria-pressed="true"] { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(42, 33, 27, .12); }
+.gm-svg { width: 100%; height: auto; display: block; touch-action: pan-y; }
+.gm-grade { stroke: #EDE4D6; stroke-width: 1; }
+.gm-eixo { font: 500 11px var(--mono); fill: var(--slate); }
+.gm-linha { fill: none; stroke: var(--terra); stroke-width: 2.5; stroke-linecap: round; stroke-dasharray: 1; animation: gm-desenha 1.1s cubic-bezier(.16, 1, .3, 1) both; }
+.gm-area { animation: gm-fade .9s ease .2s both; }
+@keyframes gm-desenha { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes gm-fade { from { opacity: 0; } }
+.gm-mira { stroke: var(--ink); stroke-width: 1; stroke-dasharray: 3 4; opacity: .35; }
+.gm-ponto { fill: #fff; stroke: var(--terra); stroke-width: 3; transition: cx .25s cubic-bezier(.16, 1, .3, 1), cy .25s cubic-bezier(.16, 1, .3, 1); }
+@media (max-width: 600px) { .gm-sel { align-items: flex-start; } .gm-pil { flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) {
+  .mesa-painel.vem-d > *, .mesa-painel.vem-e > *, .gm-linha, .gm-area, .desliza-ok { animation: none; }
+  .mesa-abas-ind, .desliza::before, .desliza-bola { transition: none; }
+}
+.mesa-main, .mesa-abas, .mesa-painel { min-width: 0; }

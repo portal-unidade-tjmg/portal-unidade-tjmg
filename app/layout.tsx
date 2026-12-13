@@ -1,10 +1,15 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/public-sans";
+import "@fontsource-variable/red-hat-display";
+import "@fontsource-variable/red-hat-text";
+import "@fontsource/red-hat-mono/400.css";
+import "@fontsource/red-hat-mono/500.css";
 import "./globals.css";
 import "./inicio.css";
 import "./tema.css";
 import "./tema-gov.css";
 import "./tema-rede.css";
+import "./tema-redhat.css";
 import { getUnidade } from "@/lib/unidade";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -25,7 +30,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         {/* eslint-disable-next-line @next/next/no-page-custom-font */}
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@400..800&family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Raleway:wght@400..800&display=swap" />
       </head>
       <body>{children}</body>
     </html>
