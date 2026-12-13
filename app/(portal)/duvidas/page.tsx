@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DUVIDAS } from "@/lib/conteudo";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Dúvidas" };
 
@@ -10,7 +11,7 @@ export default async function Duvidas() {
   return (
     <main className="pagina estreita">
       <div>
-        <h1 className="titulo-sm">Dúvidas frequentes</h1>
+        <TituloPagina etq="Dúvidas" a="Perguntas" b="de todo dia." />
         <p className="sub">
           Respostas curtas para as perguntas que mais aparecem. Os detalhes estão em <Link href="/orientacoes">Orientações</Link>.
         </p>

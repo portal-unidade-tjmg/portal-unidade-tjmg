@@ -9,6 +9,7 @@ import { Vazio } from "@/components/Vazio";
 import { FilaAssinaturas } from "@/components/FilaAssinaturas";
 import { aguardando, listarConferencia } from "@/lib/conferencia";
 import "./fila.css";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Assinaturas" };
 
@@ -20,7 +21,7 @@ export default async function Assinaturas() {
     <main className="pagina">
       <div className="cabeca">
         <div>
-          <h1 className="titulo-sm">Fila de assinaturas</h1>
+          <TituloPagina etq="Assinaturas" a="Fila" b="de assinaturas." />
           <p className="sub">Pedidos ainda não assinados, na ordem de prioridade. Quando o juiz assina, o pedido sai desta lista.</p>
         </div>
         <Link href="/assinaturas/pedir" className="btn btn-urgente">

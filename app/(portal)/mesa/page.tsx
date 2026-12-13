@@ -25,6 +25,11 @@ import { eventoAtivo, getEventos, participaDoEvento, type Evento } from "@/lib/e
 import { agruparProv, CRITERIOS, type Criterio } from "@/lib/agruparProv";
 import { ListaConferencia } from "@/components/Conferencia";
 import { BotaoAssinado } from "@/components/BotaoAssinado";
+import { TituloPagina } from "@/components/TituloPagina";
+import { AbasMesa } from "@/components/mesa/AbasMesa";
+import { DeslizarAssinado } from "@/components/mesa/DeslizarAssinado";
+import { GraficoMesa } from "@/components/mesa/GraficoMesa";
+import { getNumeros, rotuloMes } from "@/lib/numeros";
 
 export const metadata: Metadata = { title: "Minha mesa" };
 export const dynamic = "force-dynamic";
@@ -213,7 +218,7 @@ function CaixaEvento({ e, provs, hoje, euNome, magistrado, podeMover, meusSetore
 }
 
 /** Painel da unidade inteira (só o juiz — e o visitante, em leitura): quem está com o quê, por setor. */
-function CargaUnidade({ provs, fichas, hoje }: { provs: Providencia[]; fichas: Ficha[]; hoje: string }) {
+function CargaUnidade({ provs, fichas, hoje, aberto = false }: { provs: Providencia[]; fichas: Ficha[]; hoje: string; aberto?: boolean }) {
   const ordem = ["Gabinete", "Secretaria", "Secretaria Cível", "Secretaria Criminal", "Contadoria", "CEJUSC", "Apoio", "Administrativo"];
   const setoresExistentes = [...new Set(fichas.map((f) => f.setor))].filter((s) => s && !/^ju[ií]z$/i.test(s));
   const setores = [...ordem.filter((s) => setoresExistentes.includes(s)), ...setoresExistentes.filter((s) => !ordem.includes(s))];
@@ -221,7 +226,7 @@ function CargaUnidade({ provs, fichas, hoje }: { provs: Providencia[]; fichas: F
   if (!setores.length) return null;
   return (
     <section aria-labelledby="ms-unidade">
-      <details className="pv-caixa">
+      <details className="pv-caixa" open={aberto}>
         <summary className="pv-caixa-topo" id="ms-unidade" style={{ cursor: "pointer" }}>
           Unidade — quem está com o quê
           <span className="sub-azul">· {abertas.length} em aberto · só você vê a unidade inteira</span>
@@ -352,7 +357,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const chefeContadoria = !eu.magistrado && !eu.chefia && /chefe de contadoria/i.test(`${fichaMinha?.cargo || ""} ${fichaMinha?.perfil || ""}`);
   const cab = (sub: string) => (
     <div>
-      <h1 className="titulo-sm">Minha mesa</h1>
+      <TituloPagina etq="Minha mesa" a="Tudo o que pede você," b="numa tela só." />
       <p className="sub">{saudacao()}, {eu.nome.split(" ")[0]} — {diaLongo(hoje)}. {sub}</p>
     </div>
   );
@@ -361,7 +366,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   /* ---------------- Mesa do magistrado (o juiz visitante vê a mesma mesa, em leitura) ---------------- */
   if (eu.magistrado || eu.visitante) {
     const leitor = eu.visitante;
-    const [filaT, avisosT, pautaT] = await Promise.all([seguro(getFila(0)), seguro(getAvisos()), seguro(getPauta(hoje, 1))]);
+    const [filaT, avisosT, pautaT, numerosT] = await Promise.all([seguro(getFila(0)), seguro(getAvisos()), seguro(getPauta(hoje, 1)), seguro(getNumeros())]);
     const fila = filaT?.pedidos || [];
     const urgentes = fila.filter((p) => p.cor === "urgente");
     const conferir = ordenarProv(provs.filter((p) => p.situacao === "cumprida"));
@@ -392,28 +397,21 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
     // Ordem do dia: a caixa da fila de assinaturas entra na posição do pedido mais urgente (réu preso = 1);
     // despacho de hoje (3); avisos por último (6). A conferência das cumpridas fica no painel consolidado do canal.
     const agora: ItemAgora[] = [];
-    if (fila.length) {
-      const pedidos = fila.slice(0, 20) as Pedido[];
+    // A fila inteira fica na aba "Assinar" (com o botão de deslizar); no "Agora", só o primeiro da fila.
+    const pedidos = fila.slice(0, 40) as Pedido[];
+    if (pedidos.length) {
+      const p0 = pedidos[0];
       agora.push({
-        k: `${pedidos[0].prioridade}|1|a`,
+        k: `${p0.prioridade}|1|a`,
         el: (
-          <div key="fila" className={`mesa-cartao ${urgentes.length ? "terra" : ""}`}>
-            <ul className="mesa-fila">
-              {pedidos.map((p) => (
-                <li key={`${p.recebido}-${p.processo}`}>
-                  <div className="mesa-fila-info">
-                    <div className="comp-topo">
-                      <span className={`comp-sit ${p.cor === "urgente" ? "s-atrasado" : p.cor === "hoje" ? "s-pendente" : ""}`}>{p.urgencia || "Normal"}</span>
-                      <span className="comp-sit">{p.sistema}</span>
-                    </div>
-                    <div className="prov-desc" style={{ fontSize: 15 }}>Assinar: {p.ato}</div>
-                    <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · {p.processo} · {p.recebido}</div>
-                  </div>
-                  {!leitor && <BotaoAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
-                </li>
-              ))}
-            </ul>
-          </div>
+          <Tarefa
+            key="fila"
+            tom={urgentes.length ? "terra" : "ink"}
+            badges={[{ txt: "1 · Assinar primeiro", tom: p0.cor === "urgente" ? "urgente" : undefined }, { txt: p0.urgencia || "Normal" }, { txt: p0.sistema }]}
+            titulo={p0.ato}
+            meta={`Pedido por ${p0.servidor} · ${p0.processo} · ${p0.recebido}${pedidos.length > 1 ? ` · e mais ${pedidos.length - 1} na fila` : ""}`}
+            acao={<a href="#assinar" className="btn btn-principal btn-p">Ir assinar</a>}
+          />
         ),
       });
     }
@@ -441,9 +439,9 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
         <div className="mesa-topo">
           {cab(leitor ? "Visão de leitura do juiz visitante — você acompanha a unidade, sem alterar nada." : "Tudo o que espera a sua decisão, na ordem.")}
           <ul className="mesa-chips">
-            <li className={urgentes.length ? "terra" : ""}><b>{fila.length}</b>assinatura{fila.length === 1 ? "" : "s"}{urgentes.length ? ` (${urgentes.length} urgente${urgentes.length === 1 ? "" : "s"})` : ""}</li>
-            <li className={conferir.length ? "verde" : ""}><b>{conferir.length}</b>para conferir</li>
-            {minhasJuiz.length > 0 && <li className="terra"><b>{minhasJuiz.length}</b>comigo</li>}
+            <li className={urgentes.length ? "terra" : ""}><a href="#assinar"><b>{fila.length}</b>assinatura{fila.length === 1 ? "" : "s"}{urgentes.length ? ` (${urgentes.length} urgente${urgentes.length === 1 ? "" : "s"})` : ""}</a></li>
+            <li className={conferir.length ? "verde" : ""}><a href="#canal"><b>{conferir.length}</b>para conferir</a></li>
+            {minhasJuiz.length > 0 && <li className="terra"><a href="#agora"><b>{minhasJuiz.length}</b>comigo</a></li>}
             <li><b>{avisosPend.length}</b>aviso{avisosPend.length === 1 ? "" : "s"} a validar</li>
             <li className="azul"><b>{despHoje.length}</b>despacho{despHoje.length === 1 ? "" : "s"} hoje</li>
           </ul>
@@ -453,13 +451,91 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
         <div className="mesa-grid">
           <div className="mesa-main">
             {evSel && <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado podeMover={!leitor} meusSetores={meusSetores} equipe={equipe} />}
-            <section aria-labelledby="ms-agora">
-              <h2 id="ms-agora" className="sec">Agora — na ordem</h2>
-              {agora.length === 0 && <Vazio tom="ok">Nada esperando a sua decisão. Bom sinal.</Vazio>}
-              {agora.map((i) => i.el)}
-            </section>
-            <CanalConsolidado provs={provs} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} leitor={leitor} ag={ag} equipe={equipe} />
-            <CargaUnidade provs={provs} fichas={fichas} hoje={hoje} />
+            <AbasMesa
+              abas={[
+                {
+                  id: "agora",
+                  rotulo: "Agora",
+                  conteudo: (
+                    <section aria-labelledby="ms-agora">
+                      <h2 id="ms-agora" className="sr-only">Agora — na ordem</h2>
+                      <p className="sub mesa-painel-sub">Tudo o que espera a sua decisão, na ordem: réu preso e urgência primeiro.</p>
+                      {agora.length === 0 && <Vazio tom="ok">Nada esperando a sua decisão. Bom sinal.</Vazio>}
+                      {agora.map((i) => i.el)}
+                    </section>
+                  ),
+                },
+                {
+                  id: "assinar",
+                  rotulo: "Assinar",
+                  n: fila.length,
+                  urg: urgentes.length > 0,
+                  conteudo: (
+                    <section aria-labelledby="ms-assinar">
+                      <h2 id="ms-assinar" className="sr-only">Fila de assinaturas</h2>
+                      <p className="sub mesa-painel-sub">Na ordem de prioridade. {leitor ? "Visão de leitura." : "Assinou no sistema? Deslize o círculo até o fim para tirar da fila."}</p>
+                      {!filaT && <Vazio tom="erro">Não foi possível ler a fila agora.</Vazio>}
+                      {filaT && pedidos.length === 0 && <Vazio tom="ok">Nenhum pedido pendente. Tudo assinado.</Vazio>}
+                      {pedidos.length > 0 && (
+                        <div className={`mesa-cartao ${urgentes.length ? "terra" : ""}`}>
+                          <ul className="mesa-fila">
+                            {pedidos.map((p) => (
+                              <li key={`${p.recebido}-${p.processo}`}>
+                                <div className="mesa-fila-info">
+                                  <div className="comp-topo">
+                                    <span className={`comp-sit ${p.cor === "urgente" ? "s-atrasado" : p.cor === "hoje" ? "s-pendente" : ""}`}>{p.urgencia || "Normal"}</span>
+                                    <span className="comp-sit">{p.sistema}</span>
+                                  </div>
+                                  <div className="prov-desc" style={{ fontSize: 15 }}>{p.ato}</div>
+                                  <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · <span className="mono">{p.processo}</span> · {p.recebido}</div>
+                                </div>
+                                {!leitor && <DeslizarAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </section>
+                  ),
+                },
+                {
+                  id: "canal",
+                  rotulo: "Canal",
+                  n: conferir.length,
+                  conteudo: (
+                    <>
+                      <p className="sub mesa-painel-sub">Cada pedido entre servidores e setores, com a conversa; as cumpridas esperam a sua conferência.</p>
+                      <CanalConsolidado provs={provs} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} leitor={leitor} ag={ag} equipe={equipe} />
+                    </>
+                  ),
+                },
+                {
+                  id: "unidade",
+                  rotulo: "Unidade",
+                  conteudo: (
+                    <>
+                      <p className="sub mesa-painel-sub">Quem está com o quê, por setor. Só você vê a unidade inteira.</p>
+                      <CargaUnidade provs={provs} fichas={fichas} hoje={hoje} aberto />
+                    </>
+                  ),
+                },
+                {
+                  id: "numeros",
+                  rotulo: "Números",
+                  conteudo: (
+                    <section aria-labelledby="ms-num">
+                      <h2 id="ms-num" className="sr-only">Números do TJMG</h2>
+                      <p className="sub mesa-painel-sub">Do painel do TJMG, coletados toda semana. <Link href="/numeros">Todos os números</Link></p>
+                      <div className="mesa-cartao">
+                        <GraficoMesa
+                          meses={(numerosT?.meses || []).map((m) => ({ mes: m.mes, rot: rotuloMes(m.mes), pendentes: m.pendentes, conclusos: m.conclusosDecisao + m.conclusosJulgamento, baixados: m.baixados, casosNovos: m.casosNovos }))}
+                        />
+                      </div>
+                    </section>
+                  ),
+                },
+              ]}
+            />
           </div>
           <aside className="mesa-lado">
             {pautaHoje.length > 0 && (

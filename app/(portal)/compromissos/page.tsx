@@ -6,6 +6,7 @@ import { addDays, ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
 import { CompromissoItem, FormCompromisso, type CompView } from "@/components/Compromissos";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Compromissos" };
 
@@ -26,7 +27,7 @@ export default async function Compromissos() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Compromissos institucionais</h1>
+        <TituloPagina etq="Compromissos" a="Agenda" b="do juiz." />
         <p className="sub">
           Para lembrar o juiz de sessões da Turma Recursal, despachos marcados por telefone, visitas e compromissos externos.
           O que tem horário entra na agenda do juiz e na Pauta.

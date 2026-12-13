@@ -22,14 +22,14 @@ export function Monograma({ size = 38, claro = false, sigla = "TJ" }: { size?: n
   );
 }
 
+/** Marca do portal (visual Red Hat, 13/12/2026): só texto, com filete terracota à esquerda, sem o selo. */
 export async function Marca({ subtitulo = true, claro = false }: { subtitulo?: boolean; claro?: boolean }) {
   const u = await getUnidade();
   return (
-    <span className={`marca ${claro ? "marca-clara" : ""}`}>
-      <Monograma claro={claro} sigla={u.sigla} />
+    <span className={`marca marca-rh ${claro ? "marca-clara" : ""}`}>
       <span className="marca-txt">
-        <span className="marca-nome">{u.nomeCurto}</span>
-        {subtitulo && <span className="marca-sub">Portal dos Servidores</span>}
+        {subtitulo && <span className="marca-tj">{u.tribunal}</span>}
+        <span className="marca-nome">{u.nome}</span>
       </span>
     </span>
   );

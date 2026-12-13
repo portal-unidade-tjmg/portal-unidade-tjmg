@@ -7,6 +7,7 @@ import { Vazio } from "@/components/Vazio";
 import { getProdutividadeGabinete, planilhaGabinete, TIPOS, type Mes } from "@/lib/produtividade";
 import { getMovimento, recortar, type ColMes, type Item as ItemMov, type Movimento as Mov } from "@/lib/movimento";
 import { curto, getFichas, semAcento } from "@/lib/pessoas";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Produtividade" };
 export const dynamic = "force-dynamic";
@@ -508,7 +509,7 @@ export default async function Produtividade({ searchParams }: { searchParams: Pr
   if (!permitidos.length) {
     return (
       <main className="pagina">
-        <h1 className="titulo-sm">Produtividade</h1>
+        <TituloPagina etq="Produtividade" a="Minutas" b="e produtividade." />
         <Vazio>Os painéis de produtividade são restritos ao juiz e às chefias.</Vazio>
       </main>
     );
@@ -534,7 +535,7 @@ export default async function Produtividade({ searchParams }: { searchParams: Pr
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Produtividade</h1>
+        <TituloPagina etq="Produtividade" a="Minutas" b="e produtividade." />
         <p className="sub">Painel de {NOMES[painel].toLowerCase()}: só {QUEM[painel]} veem esta página.</p>
       </div>
       {permitidos.length > 1 && (

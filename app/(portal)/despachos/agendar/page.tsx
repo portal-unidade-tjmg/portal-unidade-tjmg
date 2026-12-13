@@ -4,6 +4,7 @@ import { demoMode } from "@/lib/config";
 import { DESPACHO_MINUTOS, diasSemPresencial, horariosExemplo, horariosLivres } from "@/lib/despachos";
 import { Vazio } from "@/components/Vazio";
 import { FormAgendarInterno } from "./Form";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Agendar despacho para advogado" };
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ export default async function AgendarDespachoInterno() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Agendar despacho para um advogado</h1>
+        <TituloPagina etq="Despachos" a="Agendar" b="para um advogado." />
         <p className="sub">
           Para quando o advogado pede o despacho pelo balcão, telefone ou e-mail: a equipe escolhe um horário livre na
           agenda do Juízo e informa os dados dele. O advogado recebe a confirmação por e-mail — são {DESPACHO_MINUTOS} minutos

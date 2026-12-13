@@ -14,6 +14,7 @@ import { ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
 import { FormProvidencia } from "@/components/Providencias";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Providências" };
 
@@ -196,7 +197,7 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
     <main className="pagina">
       <div className="mesa-topo">
         <div>
-          <h1 className="titulo-sm">Providências</h1>
+          <TituloPagina etq="Providências" a="Pedidos" b="entre os setores." />
           <p className="sub">
             {veTudo
               ? "O canal de providências da comarca: cada pedido numa linha, com o comando, o processo, o evento e de quem para quem — e você vê tudo por aqui."

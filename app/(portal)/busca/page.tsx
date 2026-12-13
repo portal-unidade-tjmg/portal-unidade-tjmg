@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CIVEL, CONTATOS, CRIMINAL, DUVIDAS, MODELOS, SISTEMAS, URGENCIAS } from "@/lib/conteudo";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Busca" };
 
@@ -42,7 +43,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<{ 
   return (
     <main className="pagina estreita">
       <div>
-        <h1 className="titulo-sm">Busca</h1>
+        <TituloPagina etq="Busca" a="Buscar" b="no portal." />
         <form action="/busca" role="search" style={{ marginTop: 16, display: "flex", gap: 10 }}>
           <label className="busca" style={{ width: "100%", height: 44 }}>
             <span className="sr-only">Buscar no portal</span>

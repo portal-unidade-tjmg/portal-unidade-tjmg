@@ -6,6 +6,7 @@ import { lerFormulario } from "@/lib/formulario";
 import { nomeCadastrado } from "@/lib/acessos";
 import { requireUser } from "@/lib/user";
 import { FormPedido, type OpcaoUrgencia } from "./FormPedido";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Pedir assinatura" };
 
@@ -43,7 +44,7 @@ export default async function Pedir() {
   return (
     <main className="pagina estreita">
       <div>
-        <h1 className="titulo-sm">Pedir assinatura</h1>
+        <TituloPagina etq="Assinaturas" a="Pedir" b="uma assinatura." />
         <p className="sub">
           Deixe o documento pronto na tarefa de assinatura do sistema e faça o pedido aqui. Escolha se ele vai direto ao juiz
           ou passa antes pela conferência da Chefe de Secretaria. Pedidos por mensagem ou pessoalmente não entram na fila.

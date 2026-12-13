@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import { getModelos } from "@/lib/unidade";
 import { Cartoes } from "@/components/Cartoes";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Modelos" };
 
@@ -11,7 +12,7 @@ export default async function Modelos() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Modelos</h1>
+        <TituloPagina etq="Modelos" a="Modelos" b="de documentos." />
         <p className="sub">
           Use sempre o modelo desta página. Os arquivos ficam no Google Drive do gabinete: quando um modelo é atualizado, a versão nova já vale.
         </p>

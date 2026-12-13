@@ -2,6 +2,7 @@ import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import { SISTEMAS } from "@/lib/conteudo";
 import { Cartoes } from "@/components/Cartoes";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Sistemas" };
 
@@ -10,7 +11,7 @@ export default async function Sistemas() {
   return (
     <main className="pagina">
       <div>
-        <h1 className="titulo-sm">Sistemas e links</h1>
+        <TituloPagina etq="Sistemas" a="Sistemas" b="que usamos." />
         <p className="sub">Todos abrem em outra aba.</p>
       </div>
       {SISTEMAS.map((g) => (

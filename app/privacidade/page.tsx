@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getUnidade } from "@/lib/unidade";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Privacidade" };
 
@@ -9,7 +10,7 @@ export default async function Privacidade() {
   return (
     <main className="pagina estreita">
       <div>
-        <h1 className="titulo-sm">Privacidade</h1>
+        <TituloPagina etq="Privacidade" a="Privacidade" b="e proteção de dados." />
         <p className="sub">Portal interno dos servidores da {u.nome}.</p>
       </div>
       <div className="prosa">

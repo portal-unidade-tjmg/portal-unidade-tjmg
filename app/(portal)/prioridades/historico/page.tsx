@@ -6,6 +6,7 @@ import { pedidosAvulsos } from "@/lib/despachos";
 import { monthName } from "@/lib/datas";
 import { Vazio } from "@/components/Vazio";
 import { chaveAvulsa, chaveMensal, getTarefas, SITUACOES, tarefaDe, type Tarefa } from "@/lib/tarefas";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Histórico das prioridades da OAB" };
 export const dynamic = "force-dynamic";
@@ -79,7 +80,7 @@ export default async function Historico({ searchParams }: { searchParams: Promis
     <main className="pagina">
       <div className="sec-topo">
         <div>
-          <h1 className="titulo-sm">Histórico das prioridades da OAB</h1>
+          <TituloPagina etq="OAB" a="Histórico" b="dos pedidos." />
           <p className="sub">Situação de cada processo indicado em {nomeMes(mes)}: o que foi finalizado e o que ainda está pendente.</p>
         </div>
         <Link href={`/prioridades${mes !== atual ? `?mes=${mes}` : ""}`} className="btn btn-linha">Voltar ao painel</Link>

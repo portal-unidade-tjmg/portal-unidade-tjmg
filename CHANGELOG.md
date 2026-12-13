@@ -2,6 +2,16 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-13 — versão 2.11
+
+- **Visual novo (Red Hat):** fontes Red Hat Display (títulos), Red Hat Text (texto) e Red Hat Mono (números) em todo o site, inclusive no painel do Raio-X. Títulos de página com etiqueta e duas linhas (a segunda apagada), botões em pílula escura.
+- **Cabeçalho discreto e menu circular:** a barra de menu sai. Fica uma linha só: **Menu** à esquerda; à direita "TJMG · comarca" e o nome (cargo) com **Sair**. O menu abre pelo botão ou pela tecla **M**: um círculo com as seções, "Mais" com o que o papel da pessoa permite, e a **busca ao vivo** (processos da fila e das providências, pessoas, avisos, páginas e orientações aparecem enquanto se digita; nova rota `/api/busca`). A área da advocacia ganhou o mesmo cabeçalho ("Painel do Advogado") e a entrada mostra só "TJMG · comarca".
+- **Início em camadas:** topo escuro em tela cheia com a saudação, as ações rápidas e as escolhas Hoje · Agenda · Gabinete · Notícias (cartão que passa sozinho); cada seção sobe por cima da anterior, com uma folga entre elas; no fim, o nome da comarca gigante no rodapé. O fundo do topo é um desenho neutro (`public/inicio-serra.svg`): troque por uma foto da comarca, deitada e escura, se quiser. Nas providências em aberto, só o tíquete do catálogo.
+- **Minha mesa do juiz em abas:** Agora · Assinar · Canal · Unidade · Números. Na aba Assinar, **deslizar até o fim** marca o pedido como assinado; na aba Números, gráfico do painel do TJMG com métrica e período.
+- **Entrada com duas portas:** só "Painel da equipe" e "Painel da advocacia", botão "G Acessar".
+- **Celular:** números de processo longos não cortam mais os cartões.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-12 — versão 2.10
 
 - **Movimento do portal auditável:** todo número do painel abre, no topo, a lista exata dos pedidos que o compõem (pedido em · tipo · processo · quem pediu · quem atendeu · situação · concluído em · dias). **Busca por processo** mostra a linha do tempo do processo em todas as frentes do portal. **Baixar planilha** (CSV para o Excel) do recorte aberto ou do ano.

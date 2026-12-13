@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/user";
 import { FormNumeros } from "./Form";
+import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Registrar números do TJMG" };
 
@@ -12,7 +13,7 @@ export default async function Registrar({ searchParams }: { searchParams: Promis
     <main className="pagina">
       <div className="sec-topo">
         <div>
-          <h1 className="titulo-sm">Registrar números do TJMG</h1>
+          <TituloPagina etq="Números" a="Registrar" b="o mês." />
           <p className="sub">Usado pela coleta automática semanal. Se o mês já existir, os números são atualizados.</p>
         </div>
         <Link href="/numeros" className="btn btn-linha">Voltar aos números</Link>
