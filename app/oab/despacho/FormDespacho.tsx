@@ -23,16 +23,19 @@ export function FormDespacho(p: Props) {
     }
     return [...m.entries()];
   }, [p.horarios]);
-  const [dia, setDia] = useState(dias[0]?.[0] || "");
+  const [dia, setDia] = useState("");
   const [inicio, setInicio] = useState("");
-  const [prioridade, setPrioridade] = useState(false);
-  const [querDespacho, setQuerDespacho] = useState(false);
-  const comDespacho = !prioridade || querDespacho;
+  // Passo a passo (14/12/2026): cada etapa aparece quando a anterior foi respondida.
+  const [objetivo, setObjetivo] = useState<"" | "despacho" | "prioridade">("");
+  const prioridade = objetivo === "prioridade";
+  const setPrioridade = (v: boolean) => setObjetivo(v ? "prioridade" : "despacho");
+  const [querDespacho, setQuerDespacho] = useState<"" | "sim" | "nao">("");
+  const comDespacho = objetivo === "despacho" || querDespacho === "sim";
   const [hipotese, setHipotese] = useState("");
   const [dispositivo, setDispositivo] = useState("");
-  const hipoteseOk = !prioridade || (hipotese && (hipotese !== "outra" || dispositivo.trim().length >= 4));
+  const hipoteseOk = !prioridade || Boolean(hipotese && (hipotese !== "outra" || dispositivo.trim().length >= 4));
   const [copiado, setCopiado] = useState(false);
-  const [modalidade, setModalidade] = useState<"video" | "presencial">("video");
+  const [modalidade, setModalidade] = useState<"" | "video" | "presencial">("");
 
   if (estado.ok && !estado.inicio) {
     return (
@@ -121,11 +124,16 @@ export function FormDespacho(p: Props) {
 
   const bloqueados = new Set(p.semPresencial || []);
   const soVideo = (k: string) => modalidade === "presencial" && bloqueados.has(k);
-  const horasDoDia = soVideo(dia) ? [] : dias.find(([k]) => k === dia)?.[1] || [];
+  const horasDoDia = !dia || soVideo(dia) ? [] : dias.find(([k]) => k === dia)?.[1] || [];
+  const hipSel = HIPOTESES.find((h) => h.id === hipotese);
+  // Quando os dados aparecem: despacho com horário escolhido, ou prioridade decidida sem despacho.
+  const prontoDados = (comDespacho && Boolean(inicio)) || (prioridade && hipoteseOk && querDespacho === "nao");
+  let n = 0;
+  const passo = () => ++n;
 
   return (
     <form
-      className="pedido"
+      className="pedido desp-passos"
       noValidate
       onSubmit={(e) => {
         e.preventDefault();
@@ -133,195 +141,160 @@ export function FormDespacho(p: Props) {
         startTransition(() => acao(dados));
       }}
     >
-      <div className="desp-prior">
-        <label className="desp-check">
-          <input
-            type="checkbox"
-            name="prioridade"
-            value="1"
-            checked={prioridade}
-            onChange={(e) => { setPrioridade(e.target.checked); setQuerDespacho(false); }}
-          />
-          <span>
-            <b>O pedido é de prioridade para um processo</b>
-            <span className="muted">Só quando houver prioridade prevista em lei que justifique não aguardar a ordem cronológica.</span>
-          </span>
-        </label>
-        {prioridade && (
-          <div className="desp-prior-aviso" aria-live="polite">
-            <fieldset className="desp-hip">
-              <legend className="rot">Hipótese legal de prioridade <span className="obrig">obrigatória</span></legend>
-              <div className="hip-opcoes">
-                {HIPOTESES.map((h) => (
-                  <label key={h.id} className="hip-opcao">
-                    <input
-                      type="radio"
-                      name="hipotese"
-                      value={h.id}
-                      checked={hipotese === h.id}
-                      onChange={() => setHipotese(h.id)}
-                      required
-                    />
-                    <span>
-                      <b>{h.rotulo}</b>
-                      {h.base && <span className="muted">{h.base}</span>}
-                    </span>
-                  </label>
-                ))}
-              </div>
-            </fieldset>
-            {hipotese === "outra" && (
-              <label className="desp-hip">
-                <span className="rot">Dispositivo legal</span>
-                <input
-                  name="dispositivo"
-                  className="ent"
-                  value={dispositivo}
-                  onChange={(e) => setDispositivo(e.target.value)}
-                  placeholder="Ex.: art. 1.048, IV, do CPC"
-                  required
-                />
+      {prioridade && <input type="hidden" name="prioridade" value="1" />}
+      {prioridade && <input type="hidden" name="quer_despacho" value={querDespacho === "sim" ? "sim" : "nao"} />}
+
+      <fieldset className="dp-etapa">
+        <legend><i className="tn">{passo()}</i>O que você precisa?</legend>
+        <div className="dp-escolhas">
+          <button type="button" className="dp-escolha" aria-pressed={objetivo === "despacho"} disabled={!dias.length}
+            onClick={() => { setObjetivo("despacho"); setQuerDespacho(""); }}>
+            <b>Despachar com o juiz</b>
+            <span>{dias.length ? "Por videoconferência ou no Fórum, em horário livre." : "Sem horários livres nas próximas duas semanas."}</span>
+          </button>
+          <button type="button" className="dp-escolha" aria-pressed={prioridade}
+            onClick={() => { setObjetivo("prioridade"); setQuerDespacho(""); }}>
+            <b>Pedir prioridade legal</b>
+            <span>Vai direto ao gabinete; se quiser, você despacha também.</span>
+          </button>
+        </div>
+      </fieldset>
+
+      {prioridade && (
+        <fieldset className="dp-etapa dp-entra">
+          <legend><i className="tn">{passo()}</i>Qual a hipótese legal?</legend>
+          <div className="dp-chips">
+            {HIPOTESES.map((h) => (
+              <label key={h.id} className="dp-chip">
+                <input type="radio" name="hipotese" value={h.id} checked={hipotese === h.id} onChange={() => setHipotese(h.id)} />
+                <span>{h.rotulo}</span>
               </label>
-            )}
-            <p className="muted desp-hip-nota">
-              Sem uma dessas hipóteses, o processo segue a ordem cronológica de conclusão (art. 12 do CPC).
-            </p>
-            <p>
-              Pedidos de prioridade são <b>encaminhados direto ao gabinete</b>, que os analisa sem necessidade de
-              despacho. Ainda assim você quer marcar um despacho?
-            </p>
-            <div className="pilulas">
-              <label className="pilula">
-                <input type="radio" name="quer_despacho" value="nao" checked={!querDespacho} onChange={() => setQuerDespacho(false)} />
-                <span>Não, só encaminhar o pedido</span>
-              </label>
-              <label className="pilula">
-                <input type="radio" name="quer_despacho" value="sim" checked={querDespacho} onChange={() => setQuerDespacho(true)} disabled={!dias.length} />
-                <span>Sim, quero também o despacho</span>
-              </label>
-            </div>
-            {!dias.length && <p className="muted">Não há horários livres nas próximas duas semanas.</p>}
+            ))}
           </div>
-        )}
-      </div>
-
-      {comDespacho && (<>
-      <fieldset className="campo">
-        <legend>1. Como prefere o despacho</legend>
-        <div className="resp-ops">
-          <label className="resp-op">
-            <input type="radio" name="modalidade" value="video" checked={modalidade === "video"} onChange={() => setModalidade("video")} />
-            <span><b>Videoconferência</b>Com o link enviado na confirmação</span>
-          </label>
-          <label className="resp-op">
-            <input
-              type="radio"
-              name="modalidade"
-              value="presencial"
-              checked={modalidade === "presencial"}
-              onChange={() => {
-                setModalidade("presencial");
-                if (bloqueados.has(dia)) { setDia(dias.find(([k]) => !bloqueados.has(k))?.[0] || ""); setInicio(""); }
-              }}
-            />
-            <span><b>Presencial</b>No gabinete do juiz, no fórum</span>
-          </label>
-        </div>
-        {modalidade === "presencial" && dias.some(([k]) => bloqueados.has(k)) && (
-          <p className="muted desp-so-video">Nos dias marcados “só vídeo”, o Juízo atende apenas por videoconferência.</p>
-        )}
-      </fieldset>
-
-      <fieldset className="campo">
-        <legend>2. Escolha o dia</legend>
-        <div className="desp-dias">
-          {dias.map(([k, hs]) => {
-            const d = new Date(hs[0]);
-            const [semana, data] = fDia.format(d).split(", ");
-            return (
-              <button
-                type="button"
-                key={k}
-                className={`desp-dia ${k === dia ? "ativo" : ""} ${soVideo(k) ? "so-video" : ""}`}
-                aria-pressed={k === dia}
-                disabled={soVideo(k)}
-                title={soVideo(k) ? "Neste dia, só por videoconferência" : undefined}
-                onClick={() => { setDia(k); setInicio(""); }}
-              >
-                <span className="desp-semana">{semana.replace("-feira", "")}</span>
-                <b>{data}</b>
-                <span className="desp-qtd">{soVideo(k) ? "só vídeo" : `${hs.length} livre${hs.length === 1 ? "" : "s"}`}</span>
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
-
-      <fieldset className="campo">
-        <legend>3. Escolha o horário</legend>
-        <div className="pilulas desp-horas">
-          {horasDoDia.map((h) => (
-            <label key={h} className="pilula">
-              <input type="radio" name="inicio" value={h} checked={inicio === h} onChange={() => setInicio(h)} />
-              <span className="tn">{fHora.format(new Date(h))}</span>
+          {hipSel?.base && <p className="dp-base">{hipSel.base}</p>}
+          {hipotese === "outra" && (
+            <label className="campo dp-disp">
+              <span className="rot">Dispositivo legal</span>
+              <input name="dispositivo" className="ent" value={dispositivo} onChange={(e) => setDispositivo(e.target.value)} placeholder="Ex.: art. 1.048, IV, do CPC" />
             </label>
-          ))}
-        </div>
-      </fieldset>
-      </>)}
+          )}
+          <p className="dp-nota">Sem uma dessas hipóteses, o processo segue a ordem cronológica de conclusão (art. 12 do CPC).</p>
+        </fieldset>
+      )}
 
-      <fieldset className="campo">
-        <legend>{comDespacho ? "4. " : ""}Seus dados</legend>
-        <div className="campo-duplo">
-          <label className="campo">
-            <span className="rot">Nome completo</span>
-            <input name="nome" className="ent" autoComplete="name" defaultValue={p.nomeInicial} />
-          </label>
-          <label className="campo">
-            <span className="rot">OAB (seccional e número)</span>
-            <input name="oab" className="ent" placeholder="Ex.: MG 123.456" />
-          </label>
-          <label className="campo">
-            <span className="rot">Número do processo</span>
-            <input name="processo" className="ent proc-ent" inputMode="numeric" autoComplete="off" placeholder="0000000-00.0000.8.13.0000" />
-          </label>
-          <label className="campo">
-            <span className="rot">Telefone <span className="opc">opcional</span></span>
-            <input name="telefone" className="ent" inputMode="tel" autoComplete="tel" placeholder="(31) 90000-0000" />
-          </label>
-        </div>
-        <label className="campo">
-          <span className="rot">{prioridade ? "Por que o processo precisa de prioridade?" : "Assunto do despacho"}</span>
-          <textarea
-            name="assunto"
-            className="ent"
-            rows={3}
-            placeholder={prioridade ? "Em poucas linhas, o motivo da urgência." : "Em poucas linhas, o que será tratado."}
-          />
-        </label>
-      </fieldset>
+      {prioridade && hipoteseOk && (
+        <fieldset className="dp-etapa dp-entra">
+          <legend><i className="tn">{passo()}</i>Quer também despachar?</legend>
+          <p className="dp-texto">O pedido de prioridade é <b>encaminhado direto ao gabinete</b>, que o analisa sem necessidade de despacho.</p>
+          <div className="dp-escolhas dp-curtas">
+            <button type="button" className="dp-escolha" aria-pressed={querDespacho === "nao"} onClick={() => { setQuerDespacho("nao"); setInicio(""); }}>
+              <b>Não, só encaminhar o pedido</b>
+            </button>
+            <button type="button" className="dp-escolha" aria-pressed={querDespacho === "sim"} disabled={!dias.length} onClick={() => setQuerDespacho("sim")}>
+              <b>Sim, quero também o despacho</b>
+              {!dias.length && <span>Sem horários livres nas próximas duas semanas.</span>}
+            </button>
+          </div>
+        </fieldset>
+      )}
 
-      {estado.erro && <div className="erro" role="alert">{estado.erro}</div>}
+      {comDespacho && (
+        <fieldset className="dp-etapa dp-entra">
+          <legend><i className="tn">{passo()}</i>Como prefere o despacho?</legend>
+          <div className="dp-escolhas dp-curtas">
+            <label className={`dp-escolha${modalidade === "video" ? " on" : ""}`}>
+              <input type="radio" name="modalidade" value="video" checked={modalidade === "video"} onChange={() => setModalidade("video")} className="sr-only" />
+              <b>Videoconferência</b><span>Com o link enviado na confirmação</span>
+            </label>
+            <label className={`dp-escolha${modalidade === "presencial" ? " on" : ""}`}>
+              <input type="radio" name="modalidade" value="presencial" checked={modalidade === "presencial"} className="sr-only"
+                onChange={() => { setModalidade("presencial"); if (bloqueados.has(dia)) { setDia(""); setInicio(""); } }} />
+              <b>Presencial</b><span>No gabinete do juiz, no Fórum</span>
+            </label>
+          </div>
+          {modalidade === "presencial" && dias.some(([k]) => bloqueados.has(k)) && (
+            <p className="dp-nota">Nos dias marcados “só vídeo”, o Juízo atende apenas por videoconferência.</p>
+          )}
+        </fieldset>
+      )}
 
-      <div className="pedido-enviar">
-        <span className="muted">
-          {!hipoteseOk
-            ? "Indique a hipótese legal de prioridade para continuar."
-            : !comDespacho
-            ? "O pedido vai para o gabinete, sem despacho."
-            : inicio ? `Selecionado: ${fLongo.format(new Date(inicio))}` : "Escolha um horário para continuar."}
-        </span>
-        <button type="submit" className="btn btn-principal" disabled={enviando || (comDespacho && !inicio) || !hipoteseOk}>
-          {enviando ? "Enviando…" : !comDespacho ? "Encaminhar ao gabinete" : prioridade ? "Encaminhar e marcar despacho" : "Confirmar despacho"}
-        </button>
-      </div>
-      <p className="muted desp-nota">
-        {comDespacho
-          ? modalidade === "presencial"
-            ? "Ao confirmar, a data e o local aparecem nesta tela e chegam também no seu e-mail."
-            : "Ao confirmar, a data e o link da videoconferência aparecem nesta tela e chegam também no seu e-mail."
-          : "Ao enviar, a confirmação aparece nesta tela."}
-      </p>
+      {comDespacho && modalidade && (
+        <fieldset className="dp-etapa dp-entra">
+          <legend><i className="tn">{passo()}</i>Escolha o dia</legend>
+          <div className="desp-dias">
+            {dias.map(([k, hs]) => {
+              const d = new Date(hs[0]);
+              const [semana, data] = fDia.format(d).split(", ");
+              return (
+                <button type="button" key={k} className={`desp-dia ${k === dia ? "ativo" : ""} ${soVideo(k) ? "so-video" : ""}`} aria-pressed={k === dia}
+                  disabled={soVideo(k)} title={soVideo(k) ? "Neste dia, só por videoconferência" : undefined} onClick={() => { setDia(k); setInicio(""); }}>
+                  <span className="desp-semana">{semana.replace("-feira", "")}</span>
+                  <b>{data}</b>
+                  <span className="desp-qtd">{soVideo(k) ? "só vídeo" : `${hs.length} livre${hs.length === 1 ? "" : "s"}`}</span>
+                </button>
+              );
+            })}
+          </div>
+        </fieldset>
+      )}
+
+      {comDespacho && modalidade && dia && (
+        <fieldset className="dp-etapa dp-entra">
+          <legend><i className="tn">{passo()}</i>Escolha o horário</legend>
+          <div className="pilulas desp-horas">
+            {horasDoDia.map((h) => (
+              <label key={h} className="pilula">
+                <input type="radio" name="inicio" value={h} checked={inicio === h} onChange={() => setInicio(h)} />
+                <span className="tn">{fHora.format(new Date(h))}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
+
+      {prontoDados && (
+        <fieldset className="dp-etapa dp-entra">
+          <legend><i className="tn">{passo()}</i>Seus dados</legend>
+          <div className="campo-duplo">
+            <label className="campo">
+              <span className="rot">Nome completo</span>
+              <input name="nome" className="ent" autoComplete="name" defaultValue={p.nomeInicial} />
+            </label>
+            <label className="campo">
+              <span className="rot">OAB (seccional e número)</span>
+              <input name="oab" className="ent" placeholder="Ex.: MG 123.456" />
+            </label>
+            <label className="campo">
+              <span className="rot">Número do processo</span>
+              <input name="processo" className="ent proc-ent" inputMode="numeric" autoComplete="off" placeholder="0000000-00.0000.8.13.0000" />
+            </label>
+            <label className="campo">
+              <span className="rot">Telefone <span className="opc">opcional</span></span>
+              <input name="telefone" className="ent" inputMode="tel" autoComplete="tel" placeholder="(31) 90000-0000" />
+            </label>
+          </div>
+          <label className="campo">
+            <span className="rot">{prioridade ? "Por que o processo precisa de prioridade?" : "Assunto do despacho"}</span>
+            <textarea name="assunto" className="ent" rows={3} placeholder={prioridade ? "Em poucas linhas, o motivo da urgência." : "Em poucas linhas, o que será tratado."} />
+          </label>
+
+          {estado.erro && <div className="erro" role="alert">{estado.erro}</div>}
+
+          <div className="pedido-enviar">
+            <span className="muted">{comDespacho && inicio ? `Selecionado: ${fLongo.format(new Date(inicio))}` : "O pedido vai para o gabinete, sem despacho."}</span>
+            <button type="submit" className="btn btn-principal" disabled={enviando}>
+              {enviando ? "Enviando…" : !comDespacho ? "Encaminhar ao gabinete" : prioridade ? "Encaminhar e marcar despacho" : "Confirmar despacho"}
+            </button>
+          </div>
+          <p className="muted desp-nota">
+            {comDespacho
+              ? modalidade === "presencial"
+                ? "Ao confirmar, a data e o local aparecem nesta tela e chegam também no seu e-mail."
+                : "Ao confirmar, a data e o link da videoconferência aparecem nesta tela e chegam também no seu e-mail."
+              : "Ao enviar, a confirmação aparece nesta tela."}
+          </p>
+        </fieldset>
+      )}
     </form>
   );
 }

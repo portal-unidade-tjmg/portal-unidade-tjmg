@@ -70,13 +70,14 @@ export default async function AreaOAB() {
 
   const partes: Parte[] = [
     { id: "mesa", nome: "Minha mesa", frase: "Seus despachos marcados e o andamento dos seus pedidos de prioridade, num lugar só.", num: String(despachos.length + abertos), texto: email ? `${despachos.length} despacho${despachos.length === 1 ? "" : "s"} · ${abertos} pedido${abertos === 1 ? "" : "s"} em aberto` : "entre para ver os seus pedidos" },
-    { id: "despacho", nome: "Despacho", frase: "Agende um despacho com o juiz em horário livre, por videoconferência ou no Fórum.", num: "1", texto: "despacho por advogado de cada vez" },
-    { id: "prioridades", nome: "Prioridades", frase: "Advogados cadastrados indicam, do dia 1º ao 9, até três processos que precisam andar com prioridade.", num: j.aberto ? "aberto" : "fechado", texto: j.aberto ? `envio até ${j.fechaEm}` : `reabre em ${j.reabreEm}` },
+    { id: "despacho", nome: "Despacho", frase: "Agende um despacho com o juiz em horário livre. Pedido de prioridade legal vai direto ao gabinete.", num: "1", texto: "despacho por advogado de cada vez" },
+    // Indicação mensal só para os cadastrados (14/12/2026); os demais não veem nada dela.
+    ...(cadastrado ? [{ id: "prioridades", nome: "Prioridades", frase: "Indique, do dia 1º ao 9, até três processos que precisam andar com prioridade.", num: j.aberto ? "aberto" : "fechado", texto: j.aberto ? `envio até ${j.fechaEm}` : `reabre em ${j.reabreEm}` }] : []),
     { id: "forum", nome: "O Fórum", frase: "Endereço, horário de atendimento, telefones e e-mails da Secretaria e do Gabinete.", num: "12h", texto: "abre de segunda a sexta, até as 18h" },
   ];
   const acoes = [
     { href: "/oab/despacho", rot: "Agendar despacho", ic: <IconeRelogio size={19} />, urg: true },
-    { href: "/oab/prioridades", rot: "Indicar prioridades", ic: <IconeFila size={19} /> },
+    ...(cadastrado ? [{ href: "/oab/prioridades", rot: "Indicar prioridades", ic: <IconeFila size={19} /> }] : []),
     ...(FORUM.mapa ? [{ href: FORUM.mapa, rot: "Como chegar", ic: <IconePredio size={19} /> }] : []),
     { href: "/privacidade", rot: "Privacidade", ic: <IconeEscudo size={19} /> },
   ];
@@ -86,7 +87,7 @@ export default async function AreaOAB() {
       <div className="casca-main">
         <header className="topo topo-d">
           <div className="topo-d-in">
-            <MenuCircular itens={ITENS_OAB} aoSair={email && !demoMode ? sairOAB : undefined} podeSair={Boolean(email && !demoMode)} />
+            <MenuCircular itens={cadastrado ? ITENS_OAB : ITENS_OAB.filter((i) => i.href !== "/oab/prioridades")} aoSair={email && !demoMode ? sairOAB : undefined} podeSair={Boolean(email && !demoMode)} />
             <div className="id-d">
               <Link href="/oab" className="marca-d" aria-label={`Início da área da advocacia — TJMG, ${u.nome}`}><b>TJMG</b><i aria-hidden="true">·</i>{lugar}</Link>
               <span className="eu-d" title={email || undefined}>
@@ -203,7 +204,7 @@ export default async function AreaOAB() {
                       ) : (
                         <p className="muted">Nenhum pedido nos últimos dois meses.</p>
                       )}
-                      <p className="muted oab-leg">"Na fila" = recebido; "Em apreciação" = a equipe está cuidando; "Concluído" = analisado pelo Juízo; "Sem prioridade legal" = o processo segue a ordem do art. 12 do CPC. A prioridade legal (réu preso, idoso, doença grave…) se pede na tela de despacho.</p>
+                      <p className="muted oab-leg">"Na fila" = recebido; "Em apreciação" = a equipe está cuidando; "Concluído" = analisado pelo Juízo; "Sem prioridade legal" = o processo segue a ordem do art. 12 do CPC. A prioridade legal (réu preso, idoso, doença grave…) se pede na folha Despacho.</p>
                     </section>
                   </>
                 )}
@@ -211,70 +212,68 @@ export default async function AreaOAB() {
             </section>
             <div className="folga" aria-hidden="true" />
 
+            {/* Despacho (14/12/2026): texto aberto na folha, sem caixa; a prioridade legal mora aqui,
+                porque muitas vezes o advogado despacha justamente para pedir prioridade. */}
             <section className="cam rh-bl esc" id="despacho" aria-labelledby="t-desp">
               <div className="rh-wrap">
                 <CabSecao n="02" etq="Despacho" a="Despacho" b="com o Juízo." id="t-desp" />
                 <div className="oab-duas">
-                  {!email ? (
-                    <section className="rh-rv painel oab-cx">
-                      <h3>Entrar</h3>
-                      <p>Use sua conta Google (Gmail ou e-mail profissional no Google). Não é preciso cadastro: o e-mail fica nos seus pedidos e recebe as confirmações.</p>
-                      {authConfigured ? (
-                        <form action={entrarOAB}>
-                          <button className="btn btn-principal" type="submit"><IconeGoogle />Entrar com Google</button>
-                        </form>
-                      ) : <p className="erro">O login ainda não foi configurado.</p>}
-                    </section>
-                  ) : (
-                    <section className="rh-rv painel oab-cx">
-                      <span className="oab-ic"><IconeCalendario size={22} /></span>
-                      <h3>Agendar despacho</h3>
-                      <p>Escolha um horário livre na agenda do Juízo. Por videoconferência ou presencial no Fórum (nos dias com atendimento presencial).</p>
-                      <Link href="/oab/despacho" className="btn btn-principal">Ver horários livres <IconeSeta size={15} /></Link>
-                    </section>
-                  )}
-                  <section className="rh-rv painel oab-cx">
-                    <h3>Como funciona</h3>
-                    <ol className="oab-passos">
-                      <li>Escolha o dia e o horário livre.</li>
-                      <li>Informe o processo e o assunto.</li>
-                      <li>Receba a confirmação por e-mail, com o link da videoconferência.</li>
+                  <div className="rh-rv oab-aberto">
+                    {!email ? (
+                      <>
+                        <p className="oab-ab-lead">Entre com a sua conta Google para agendar um despacho. Não é preciso cadastro.</p>
+                        {authConfigured ? (
+                          <form action={entrarOAB}><button className="btn btn-principal" type="submit"><IconeGoogle />Entrar com Google</button></form>
+                        ) : <p className="erro">O login ainda não foi configurado.</p>}
+                      </>
+                    ) : (
+                      <>
+                        <p className="oab-ab-lead">Escolha um horário livre na agenda do Juízo, por videoconferência ou no Fórum.</p>
+                        <Link href="/oab/despacho" className="btn btn-principal">Ver horários livres <IconeSeta size={15} /></Link>
+                      </>
+                    )}
+                    <ol className="oab-ab-passos">
+                      <li><b className="tn">1</b><span>Escolha o dia e o horário livre.</span></li>
+                      <li><b className="tn">2</b><span>Informe o processo e o assunto.</span></li>
+                      <li><b className="tn">3</b><span>Receba a confirmação por e-mail, com o link da videoconferência.</span></li>
                     </ol>
-                    <p className="muted">Um despacho por advogado de cada vez. Para cancelar, use o link do e-mail de confirmação.</p>
-                  </section>
+                    <p className="oab-ab-nota">Um despacho por advogado de cada vez. Para cancelar, use o link do e-mail de confirmação.</p>
+                  </div>
+                  <div className="rh-rv oab-aberto" id="prioridade-legal">
+                    <span className="oab-ab-rot">Prioridade legal</span>
+                    <p className="oab-ab-lead">Vai despachar para pedir prioridade?</p>
+                    <p className="oab-ab-nota">Saiba que o pedido de prioridade legal é <b>encaminhado direto ao gabinete</b>, que o analisa sem necessidade de despacho. Se ainda assim quiser despachar, é só escolher na tela de despacho.</p>
+                    <ul className="oab-ab-chips" aria-label="Exemplos de prioridade legal">
+                      {["Réu preso", "Pessoa idosa", "Doença grave", "Pessoa com deficiência", "Criança e adolescente", "Violência doméstica"].map((x) => <li key={x}>{x}</li>)}
+                    </ul>
+                    <p className="oab-ab-nota">Na tela de despacho, marque “O pedido é de prioridade para um processo”.</p>
+                    <Link href="/oab/despacho" className="btn btn-linha">Pedir prioridade legal <IconeSeta size={15} /></Link>
+                  </div>
                 </div>
               </div>
             </section>
             <div className="folga" aria-hidden="true" />
 
-            <section className="cam rh-bl" id="prioridades" aria-labelledby="t-prior">
-              <div className="rh-wrap">
-                <CabSecao n="03" etq="Prioridades" a="Prioridades" b="do mês." id="t-prior" />
-                <div className="oab-duas">
-                  <section className="rh-rv painel oab-cx">
-                    <span className="oab-ic"><IconeFila size={22} /></span>
-                    <h3>Indicar prioridades</h3>
-                    <p>Do dia 1º ao 9 de cada mês, até três processos que precisam de movimentação prioritária.</p>
-                    <span className={`selo-prazo ${j.aberto ? "aberto" : "fechado"}`}>{j.aberto ? `Envio aberto até ${j.fechaEm}` : `Envio encerrado. Reabre em ${j.reabreEm}`}</span>
-                    {cadastrado ? (
+            {/* Indicação mensal: só para os advogados cadastrados no Juízo; os demais não veem esta folha. */}
+            {cadastrado && (
+              <>
+                <section className="cam rh-bl" id="prioridades" aria-labelledby="t-prior">
+                  <div className="rh-wrap">
+                    <CabSecao n="03" etq="Prioridades" a="Prioridades" b="do mês." id="t-prior" />
+                    <div className="rh-rv oab-aberto oab-ab-larga">
+                      <p className="oab-ab-lead">Do dia 1º ao 9 de cada mês, indique até três processos que precisam de movimentação prioritária.</p>
+                      <span className={`selo-prazo ${j.aberto ? "aberto" : "fechado"}`}>{j.aberto ? `Envio aberto até ${j.fechaEm}` : `Envio encerrado. Reabre em ${j.reabreEm}`}</span>
                       <Link href="/oab/prioridades" className="btn btn-principal">Indicar prioridades <IconeSeta size={15} /></Link>
-                    ) : (
-                      <p className="muted">Exclusivo para advogados cadastrados no Juízo. {email ? "Seu e-mail ainda não está cadastrado." : "Entre para ver se o seu e-mail está cadastrado."}</p>
-                    )}
-                  </section>
-                  <section className="rh-rv painel oab-cx">
-                    <h3>Prioridade legal</h3>
-                    <p>Réu preso, pessoa idosa, doença grave, infância, violência doméstica e outras prioridades previstas em lei: peça a qualquer tempo, na tela de despacho, marcando "O pedido é de prioridade para um processo". Não precisa de cadastro.</p>
-                    <Link href="/oab/despacho" className="btn btn-linha">Pedir prioridade legal <IconeSeta size={15} /></Link>
-                  </section>
-                </div>
-              </div>
-            </section>
-            <div className="folga" aria-hidden="true" />
+                    </div>
+                  </div>
+                </section>
+                <div className="folga" aria-hidden="true" />
+              </>
+            )}
 
             <section className="cam rh-bl esc" id="forum" aria-labelledby="t-forum">
               <div className="rh-wrap">
-                <CabSecao n="04" etq="O Fórum" a="Endereço, horário" b="e contatos." id="t-forum" />
+                <CabSecao n={cadastrado ? "04" : "03"} etq="O Fórum" a="Endereço, horário" b="e contatos." id="t-forum" />
                 <div className="oab-forum">
                   <section className="rh-rv painel oab-cx">
                     <h3>Endereço</h3>

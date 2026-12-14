@@ -10,7 +10,7 @@ import { monthName, parseBrDate } from "./datas";
 /** Só advogados cadastrados (aba "Advogados" da planilha do mural, coluna A = e-mail) indicam prioridades. */
 export async function advogadoCadastrado(email: string | null | undefined): Promise<boolean> {
   if (!email) return false;
-  if (demoMode) return true;
+  if (demoMode) return process.env.OAB_DEMO_SEM_CADASTRO !== "1"; // demonstração: OAB_DEMO_SEM_CADASTRO=1 mostra a visão de quem não é cadastrado
   if (!googleConfigured || !config.sheetMuralId) return false;
   const rows = await readSheet(config.sheetMuralId, "Advogados!A2:A2000", 120).catch(() => []);
   const e = email.trim().toLowerCase();
