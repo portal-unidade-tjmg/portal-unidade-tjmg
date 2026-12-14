@@ -2,6 +2,13 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-14 — versão 2.16
+
+- **Área da advocacia sem menção a cadastro:** quem não está na aba Advogados vê três folhas (Minha mesa, Despacho, O Fórum) e nada da indicação mensal; a folha **Prioridades do mês**, o atalho e o item do menu só aparecem para os advogados cadastrados.
+- **Prioridade legal na folha Despacho:** "Vai despachar para pedir prioridade? O pedido de prioridade legal é encaminhado direto ao gabinete…", com as hipóteses em pílulas. Os textos ficam direto na folha, sem caixa.
+- **Agendar despacho passo a passo:** uma etapa por vez — O que você precisa? (despachar ou pedir prioridade legal) → hipótese legal → quer também despachar? → modalidade → dia → horário → seus dados. Mesmos campos e mesmo envio.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-14 — versão 2.15
 
 - **Painel do Advogado em folhas, como o Início:** topo escuro com a imagem e quatro folhas — **01 Minha mesa** (o despacho marcado numa faixa, com entrar na videoconferência e cancelar; os pedidos de prioridade com a trilha Na fila → Em apreciação → Concluído), **02 Despacho**, **03 Prioridades do mês** (com o quadro "Prioridade legal") e **04 O Fórum** (endereço, horário, telefones e e-mails).

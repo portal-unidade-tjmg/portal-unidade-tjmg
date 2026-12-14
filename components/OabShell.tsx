@@ -30,12 +30,14 @@ export async function OabShell({
   children: React.ReactNode;
 }) {
   const u = await getUnidade();
+  const { advogadoCadastrado } = await import("@/lib/oab");
+  const cadastrado = await advogadoCadastrado(email).catch(() => false);
   return (
     // casca: a mesma pintura clara e as caixas de vidro do painel da equipe (14/12/2026)
     <div className="oab casca"><div className="casca-main">
       <header className="topo topo-d">
         <div className="topo-d-in">
-          <MenuCircular itens={ITENS_OAB} aoSair={email && !demoMode ? sairOAB : undefined} podeSair={Boolean(email && !demoMode)} />
+          <MenuCircular itens={cadastrado ? ITENS_OAB : ITENS_OAB.filter((i) => i.href !== "/oab/prioridades")} aoSair={email && !demoMode ? sairOAB : undefined} podeSair={Boolean(email && !demoMode)} />
           <div className="id-d">
             <Link href="/oab" className="marca-d" aria-label={`Início da área da advocacia — TJMG, ${u.nome}`}><b>TJMG</b><i aria-hidden="true">·</i>{u.comarca || u.nomeCurto}</Link>
             <span className="eu-d" title={email || undefined}>
