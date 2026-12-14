@@ -66,6 +66,8 @@ function Tarefa({ tom = "ink", badges, titulo, meta, acao }: { tom?: Tom; badges
 type ItemAgora = { k: string; el: React.ReactNode };
 const chave = (urgente: boolean, prazo: string, em: string) => `${urgente ? 0 : 1}|${prazo || "9999-99-99"}|${dataIso(em)}`;
 
+const addDiasYmd = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
+
 /** Próximos 7 dias: prazos de providências e audiências a preparar. */
 function MinhaSemana({ provs, preparo, hoje }: { provs: Providencia[]; preparo: AudienciaPreparo[]; hoje: string }) {
   const fim = new Date(hoje + "T12:00:00Z");
@@ -581,11 +583,23 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const emApoio = ordenarProv(provs.filter((p) => p.apoios.includes(eu.nome) && p.para !== eu.nome && p.responsavel !== eu.nome && comServidor(p)));
 
   const agora: ItemAgora[] = minhas.map((p) => ({ k: chave(p.urgente, p.prazo, p.em), el: <ProvidenciaItem key={p.id} p={p} hoje={hoje} podeMover magistrado={false} mostrarPara={false} euNome={eu.nome} /> }));
+  // preparo: cada marco que vence hoje ou está atrasado vira um item; a 7 dias, a audiência não pronta também
   for (const x of meuPreparo) {
-    agora.push({
-      k: `${x.alerta ? 0 : 1}|${x.dia}|p`,
-      el: <Tarefa key={x.prep.id} tom="azul" badges={[{ txt: x.alerta ? `audiência em ${x.diasFaltam} dia${x.diasFaltam === 1 ? "" : "s"}` : `audiência ${br(x.dia)}`, tom: x.alerta ? "urgente" : "info" }, { txt: "preparo" }]} titulo={x.aud.title} meta={x.aud.proc ? `Processo ${x.aud.proc}` : undefined} acao={<p className="sub" style={{ margin: 0 }}><Link href="/pauta/preparo">Abrir o preparo desta audiência</Link></p>} />,
-    });
+    const abrir = <p className="sub" style={{ margin: 0 }}><Link href="/pauta/preparo?ver=minhas">Abrir o preparo desta audiência</Link></p>;
+    const meta = `${x.aud.proc ? `Processo ${x.aud.proc} · ` : ""}audiência ${br(x.dia)}`;
+    for (const m of x.marcosAgora) {
+      const venc = addDiasYmd(x.dia, -m.d);
+      agora.push({
+        k: `${m.atraso ? 0 : 1}|${venc}|p${m.d}`,
+        el: <Tarefa key={`${x.prep.id}-${m.d}`} tom="azul" badges={[{ txt: m.atraso ? `atrasado desde ${br(venc)}` : "vence hoje", tom: m.atraso ? "urgente" : "info" }, { txt: `preparo · D−${m.d}` }]} titulo={m.alerta} meta={meta} acao={abrir} />,
+      });
+    }
+    if (!x.marcosAgora.length && x.alerta) {
+      agora.push({
+        k: `0|${x.dia}|p`,
+        el: <Tarefa key={x.prep.id} tom="azul" badges={[{ txt: `audiência em ${x.diasFaltam} dia${x.diasFaltam === 1 ? "" : "s"}`, tom: "urgente" }, { txt: "preparo" }]} titulo={x.aud.title} meta={x.aud.proc ? `Processo ${x.aud.proc}` : undefined} acao={abrir} />,
+      });
+    }
   }
   agora.sort((a, b) => a.k.localeCompare(b.k));
 
