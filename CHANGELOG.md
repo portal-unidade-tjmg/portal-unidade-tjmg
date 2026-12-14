@@ -2,6 +2,13 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-14 — versão 2.14
+
+- **Site uniforme:** nenhuma caixa ou pastilha tem mais a linha no topo (o modelo é Compromissos, Números e Produtividade); a cor da situação fica no número; uma faixa fina à esquerda só nas caixas urgentes ou em risco (verde na audiência pronta); as pastilhas de número viram vidro.
+- **Fundo no celular:** a imagem de fundo passa para uma camada fixa atrás do conteúdo, que aparece também no Safari do iPhone.
+- **Início no celular:** quando a primeira seção é mais alta que a tela (com as janelas "Críticos agora" e "Hoje"), ela rola até o fim antes de a seguinte subir; as janelas ficam acessíveis.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-14 — versão 2.13.1
 
 - **Minha mesa do juiz:** sai da aba "Agora" a frase "Tudo o que espera a sua decisão, na ordem…", que ficava sobre a borda da caixa; a lista começa logo abaixo das abas.

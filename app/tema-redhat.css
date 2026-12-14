@@ -502,3 +502,31 @@ body .casca-main, body .casca .pagina { background: transparent; }
   .pk-ver { margin-left: 0; }
 }
 .pk-prazo.antes { color: var(--slate); font-weight: 600; }
+
+/* ---------------- uniforme: sem linha no topo das caixas; fundo fixo também no celular (14/12/2026) ----------------
+   Modelo: Compromissos, Números e Produtividade — só a caixa de vidro. A cor da situação fica no número e na etiqueta;
+   o que é urgente ou está em risco ganha uma faixa fina à esquerda. */
+.casca :is(.painel, .c-kpi, .c-kpi:hover, .cartao, .cartao-t, .num-cartao, .mag-resumo a, .prior, .equipe, .prep, .porta,
+  .diretriz, .hip-opcao, .link-item, .mesa-chips li, .mesa-cartao, .mesa-main .prov, .pv-caixa, .comp-form, .pedido,
+  .pedido-ok, .rapido a, .rapido-mais, .rx-fc, .mv-lista) {
+  border-top: 1px solid rgba(255, 255, 255, .78) !important;
+}
+.casca :is(.c-kpi.urg, .mesa-cartao.terra, .mesa-main .prov.prov-urgente, .prep.prep-alerta, .prep.prep-risco, .prior.u5) {
+  box-shadow: inset 3px 0 0 var(--urgent), 0 10px 30px rgba(60, 40, 25, .07) !important;
+}
+.casca :is(.c-kpi.atencao) { box-shadow: inset 3px 0 0 #A9781F, 0 10px 30px rgba(60, 40, 25, .07) !important; }
+.casca .prep.prep-pronta { box-shadow: inset 3px 0 0 var(--c-verde), 0 10px 30px rgba(60, 40, 25, .07) !important; }
+/* pastilhas de número: todas em vidro, como as da Minha mesa */
+.casca .mag-resumo a {
+  background: rgba(255, 255, 255, .5) !important; -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .78) !important; box-shadow: 0 10px 30px rgba(60, 40, 25, .07);
+}
+.casca .mag-resumo a.alerta b { color: var(--urgent); }
+
+/* fundo: a pintura numa camada fixa atrás do conteúdo (background-attachment: fixed não funciona no Safari do iPhone) */
+body .casca { background: none !important; position: relative; isolation: isolate; }
+body .casca::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background: linear-gradient(rgba(246, 241, 233, .74), rgba(246, 241, 233, .82)), url("/inicio-serra.svg") 50% 40% / cover no-repeat;
+}
+@media (max-width: 760px) { body .casca::before { background-position: 0 0, 66% 40%; } }
