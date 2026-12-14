@@ -41,7 +41,8 @@ export function Camadas({ children }: { children: React.ReactNode }) {
       }
       cams.forEach((c, i) => {
         c.style.zIndex = String(i + 1);
-        c.style.setProperty("--top", `${i === 0 ? navH : vh - c.offsetHeight}px`);
+        // a primeira folha mais alta que a tela (celular com as janelas) rola até o pé aparecer, como as demais
+        c.style.setProperty("--top", `${i === 0 ? Math.min(navH, vh - c.offsetHeight) : vh - c.offsetHeight}px`);
       });
       if (fim) el.style.marginBottom = `${fim.offsetHeight}px`;
       rola();
