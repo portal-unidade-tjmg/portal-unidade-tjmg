@@ -2,6 +2,15 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-13 — versão 2.12
+
+- **Início claro com caixas de vidro:** as quatro seções do Início ganham a imagem de fundo clareada e caixas de vidro branco. A primeira seção vira **"A unidade hoje"**, igual para todos: o primeiro número é a **Minha mesa** (quantas coisas estão com a pessoa; o juiz soma assinaturas, providências para conferir e as pedidas a ele) e saem de lá a fila de assinaturas e as providências, que ficam na Minha mesa. O cartão "Hoje" do topo mostra a mesma contagem.
+- **"Críticos agora" em janela de vidro** no topo do Início (só para quem vê o Raio-X); no Início a faixa some. Sai o botão "Ver tudo, de cima a baixo"; as escolhas e as janelas não se sobrepõem em nenhuma largura.
+- **Entrada em duas colunas:** boas-vindas, "Entrar como" Equipe da unidade ou Advocacia e um botão só, "Continuar com Google" (a advocacia entra sem cadastro); a imagem de fundo à direita, que some no celular.
+- **Vidro no site todo:** a imagem de fundo clareada fica fixa atrás de todas as páginas e as caixas viram vidro; as linhas coloridas de urgência e situação continuam; a Produtividade tem vidro mais opaco; caixas e títulos com a mesma curva.
+- A imagem de fundo é `public/inicio-serra.svg` (neutra). Para usar uma foto da comarca, troque esse arquivo ou o nome dele em `app/tema-redhat.css`.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-13 — versão 2.11
 
 - **Visual novo (Red Hat):** fontes Red Hat Display (títulos), Red Hat Text (texto) e Red Hat Mono (números) em todo o site, inclusive no painel do Raio-X. Títulos de página com etiqueta e duas linhas (a segunda apagada), botões em pílula escura.
