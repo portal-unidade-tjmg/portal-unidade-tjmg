@@ -9,7 +9,7 @@ import { separarHipotese } from "@/lib/hipoteses";
 import { TarefaControle } from "@/components/TarefaControle";
 import { nomeCadastrado } from "@/lib/acessos";
 import { perfil } from "@/lib/papel";
-import { chaveAvulsa, chaveMensal, getTarefas, nomesEquipe, SETORES, tarefaDe, type Tarefa } from "@/lib/tarefas";
+import { chaveAvulsa, chaveMensal, getTarefas, nomesEquipe, SETORES, tarefaDe, type Tarefa, encerrada } from "@/lib/tarefas";
 import { TituloPagina } from "@/components/TituloPagina";
 
 export const dynamic = "force-dynamic";
@@ -18,8 +18,8 @@ const FILTROS = { abertas: "Em aberto", finalizadas: "Finalizadas", todas: "Toda
 type Filtro = keyof typeof FILTROS;
 
 function passa(t: Tarefa, filtro: Filtro, setor: string) {
-  if (filtro === "abertas" && t.situacao === "finalizado") return false;
-  if (filtro === "finalizadas" && t.situacao !== "finalizado") return false;
+  if (filtro === "abertas" && encerrada(t.situacao)) return false;
+  if (filtro === "finalizadas" && !encerrada(t.situacao)) return false;
   if (setor === "sem" && t.setor) return false;
   if (setor && setor !== "sem" && t.setor !== setor) return false;
   return true;
@@ -124,7 +124,7 @@ export default async function Prioridades({
         <li><div className="numero"><span className="numero-v tn">{todas.length}</span><span className="numero-r">Processos no mês</span></div></li>
         <li><div className={`numero ${conta("pendente") ? "alerta" : ""}`}><span className="numero-v tn">{conta("pendente")}</span><span className="numero-r">Pendentes</span></div></li>
         <li><div className="numero"><span className="numero-v tn">{conta("andamento")}</span><span className="numero-r">Em andamento</span></div></li>
-        <li><div className="numero"><span className="numero-v tn">{conta("finalizado")}</span><span className="numero-r">Finalizados</span></div></li>
+        <li><div className="numero"><span className="numero-v tn">{conta("finalizado") + conta("sem_prioridade")}</span><span className="numero-r">Finalizados{conta("sem_prioridade") ? ` · ${conta("sem_prioridade")} sem prioridade legal` : ""}</span></div></li>
       </ul>
 
       <div className="tarefa-filtros">

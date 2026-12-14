@@ -3,7 +3,8 @@ import { useActionState, useState, useTransition } from "react";
 import { moverTarefa, type EstadoTarefa } from "@/app/(portal)/prioridades/acao";
 
 const SETORES = ["CEJUSC", "Contadoria", "Secretaria", "Gabinete"];
-const SITUACOES: Record<string, string> = { pendente: "Pendente", andamento: "Em andamento", finalizado: "Finalizado" };
+const SITUACOES: Record<string, string> = { pendente: "Pendente", andamento: "Em andamento", finalizado: "Finalizado", sem_prioridade: "Sem prioridade legal" };
+const encerrada = (s: string) => s === "finalizado" || s === "sem_prioridade";
 
 type Props = {
   chave: string;
@@ -24,6 +25,7 @@ export function TarefaControle(p: Props) {
   const [enviando, iniciar] = useTransition();
   const [editando, setEditando] = useState(false);
   const [atribuindo, setAtribuindo] = useState(false);
+  const [negando, setNegando] = useState(false);
   const [alvo, setAlvo] = useState("");
   const [setor, setSetor] = useState(p.setor);
   const [resp, setResp] = useState(p.responsavel);
@@ -46,16 +48,19 @@ export function TarefaControle(p: Props) {
         <span className={`tarefa-setor ${p.setor ? "" : "vazio"}`}>{p.setor || "Sem setor"}</span>
         {p.responsavel && <span className="tarefa-resp">{p.responsavel}</span>}
         <span className="tarefa-acoes">
-          {p.situacao !== "finalizado" && p.responsavel !== p.eu && (
+          {!encerrada(p.situacao) && p.responsavel !== p.eu && (
             <button type="button" className="btn-texto" disabled={enviando} onClick={() => atalho("assumir")}>Assumir</button>
           )}
-          {p.situacao !== "finalizado" && (
+          {!encerrada(p.situacao) && (
             <button type="button" className="btn-texto" disabled={enviando} onClick={() => atalho("finalizar")}>Finalizar</button>
           )}
-          {p.situacao === "finalizado" && (
+          {!encerrada(p.situacao) && (
+            <button type="button" className="btn-texto perigo" disabled={enviando} aria-expanded={negando} onClick={() => { setAtribuindo(false); setEditando(false); setNegando((v) => !v); }}>Não é prioridade legal</button>
+          )}
+          {encerrada(p.situacao) && (
             <button type="button" className="btn-texto" disabled={enviando} onClick={() => atalho("reabrir")}>Reabrir</button>
           )}
-          {p.magistrado && p.situacao !== "finalizado" && p.equipe.length > 0 && (
+          {p.magistrado && !encerrada(p.situacao) && p.equipe.length > 0 && (
             <button type="button" className="btn-texto" aria-expanded={atribuindo} onClick={() => { setAlvo(""); setEditando(false); setAtribuindo((v) => !v); }}>
               Atribuir a um servidor
             </button>
@@ -65,6 +70,14 @@ export function TarefaControle(p: Props) {
           </button>
         </span>
       </div>
+
+      {negando && (
+        <div className="escolher-alvo tarefa-neg">
+          <p>O advogado verá na Minha mesa dele: <i>“Dr(a)., o pedido foi analisado e não configura prioridade legal. O processo seguirá o fluxo do art. 12 do CPC, pela ordem cronológica de conclusão.”</i></p>
+          <button type="button" className="btn btn-principal btn-p" disabled={enviando} onClick={() => { atalho("semprioridade"); setNegando(false); }}>Confirmar: sem prioridade legal</button>
+          <button type="button" className="btn-texto" onClick={() => setNegando(false)}>Voltar</button>
+        </div>
+      )}
 
       {atribuindo && (
         <div className="escolher-alvo">

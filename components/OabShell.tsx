@@ -5,7 +5,7 @@ import { MenuCircular, type ItemMenu } from "@/components/MenuCircular";
 import { getUnidade } from "@/lib/unidade";
 
 /** Menu da área da advocacia (13/12/2026): o mesmo menu circular do portal, com as páginas da advocacia. */
-const ITENS_OAB: ItemMenu[] = [
+export const ITENS_OAB: ItemMenu[] = [
   { href: "/oab", nome: "Início", ic: "casa", desc: "Sua inscrição e o que dá para fazer" },
   { href: "/oab/despacho", nome: "Despacho", ic: "telefone", desc: "Despacho com o juiz em horário livre" },
   { href: "/oab/prioridades", nome: "Prioridade", ic: "balanca", desc: "Indicar prioridade de tramitação (dia 1º ao 9)" },
@@ -31,7 +31,8 @@ export async function OabShell({
 }) {
   const u = await getUnidade();
   return (
-    <div className="oab">
+    // casca: a mesma pintura clara e as caixas de vidro do painel da equipe (14/12/2026)
+    <div className="oab casca"><div className="casca-main">
       <header className="topo topo-d">
         <div className="topo-d-in">
           <MenuCircular itens={ITENS_OAB} aoSair={email && !demoMode ? sairOAB : undefined} podeSair={Boolean(email && !demoMode)} />
@@ -73,7 +74,7 @@ export async function OabShell({
           <span><a href="/privacidade">Privacidade</a></span>
         </div>
       </footer>
-    </div>
+    </div></div>
   );
 }
 

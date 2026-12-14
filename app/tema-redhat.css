@@ -530,3 +530,93 @@ body .casca::before {
   background: linear-gradient(rgba(246, 241, 233, .74), rgba(246, 241, 233, .82)), url("/inicio-serra.svg") 50% 40% / cover no-repeat;
 }
 @media (max-width: 760px) { body .casca::before { background-position: 0 0, 66% 40%; } }
+
+/* ---------------- Painel do Advogado em folhas (14/12/2026) ---------------- */
+.oab-duas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: stretch; }
+.oab-forum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; align-items: stretch; }
+.pagina.rh-inicio section.rh-bl .oab-cx { padding: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-start; border-radius: 20px; }
+.oab-cx h3 { margin: 0; font-family: var(--rh-disp, inherit); font-size: 20px; font-weight: 700; color: var(--ink); }
+.oab-cx p { margin: 0; color: var(--ink-2); line-height: 1.55; }
+.oab-cx .btn { margin-top: auto; }
+.oab-ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: rgba(255, 255, 255, .6); color: var(--terra); }
+.oab-passos { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; color: var(--ink-2); }
+.oab-passos li::marker { color: var(--terra); font-weight: 700; }
+.oab-leg { font-size: 12.5px; }
+.oab-cx .oab-pedidos-lista { width: 100%; }
+.oab-end { font-size: 15px; }
+.oab-end b { display: block; color: var(--ink); margin-bottom: 4px; }
+.oab-ficha { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
+.oab-ficha li { display: flex; flex-direction: column; gap: 2px; padding: 10px 0; border-top: 1px solid rgba(255, 255, 255, .7); }
+.oab-ficha li:first-child { border-top: 0; padding-top: 0; }
+.oab-ficha .rot { font-size: 11.5px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--slate); }
+.oab-ficha b, .oab-ficha a { font-size: 15px; color: var(--ink); font-weight: 600; word-break: break-word; }
+.oab-ficha a { color: var(--terra); }
+.oab-ficha small { font-size: 12.5px; color: var(--slate); }
+.oab-ficha .falta { font-size: 13px; color: #9A8671; font-style: italic; }
+@media (max-width: 1100px) { .oab-forum { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .oab-duas, .oab-forum { grid-template-columns: minmax(0, 1fr); } }
+/* páginas internas da advocacia sobre o vidro claro */
+.oab .oab-prazo { background: rgba(255, 255, 255, .5); border-color: rgba(255, 255, 255, .78); color: var(--ink); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); }
+.oab .oab-prazo span { color: var(--slate); }
+.oab .oab-prazo svg, .oab .oab-prazo.aberto svg { color: var(--terra); }
+.oab .oab-prazo.fechado svg { color: var(--urgent); }
+/* dia escolhido no agendamento: o vidro apagava o destaque (vale também para a equipe) */
+.desp-dia.ativo, .desp-dia.ativo:hover { background: var(--ink) !important; border-color: var(--ink) !important; color: #fff; }
+/* Minha mesa do advogado (14/12/2026) */
+.oab-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; margin-bottom: 20px; }
+.oab-mesa-l { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
+.oab-mesa-l > li { display: flex; flex-direction: column; gap: 3px; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, .7); }
+.oab-mesa-l > li:first-child { border-top: 0; padding-top: 0; }
+.oab-m-q { font-size: 15.5px; color: var(--ink); }
+.oab-m-q::first-letter { text-transform: uppercase; }
+.oab-m-p { font-family: var(--mono, ui-monospace, monospace); font-size: 14px; color: var(--ink); }
+.oab-m-tipo { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); }
+.oab-m-o { font-size: 13.5px; color: var(--ink-2); }
+.oab-m-o a { color: var(--terra); }
+.oab-trilha { list-style: none; margin: 6px 0 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+.oab-trilha li { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .45); color: #9A8671; border: 1px solid rgba(255, 255, 255, .7); }
+.oab-trilha li.feito { color: var(--c-verde); background: #E3EEE8; border-color: transparent; }
+.oab-trilha li.agora { color: #fff; background: var(--ink); border-color: var(--ink); }
+.oab-mesa-l .cancel-desp { margin-top: 4px; align-self: flex-start; }
+@media (max-width: 760px) { .oab-kpis { grid-template-columns: minmax(0, 1fr) !important; } }
+/* Minha mesa do advogado, uma caixa abaixo da outra (14/12/2026) */
+.pagina.rh-inicio section.rh-bl .oab-bilhete { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 20px; align-items: center; padding: 18px 22px; border-radius: 20px; margin-bottom: 20px; }
+.oab-b-data { width: 92px; height: 92px; border-radius: 18px; background: var(--ink); color: #F3EBDF; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+.oab-b-data b { font-size: 36px; font-weight: 800; }
+.oab-b-data small { font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
+.oab-b-data.vazio { background: rgba(255, 255, 255, .55); color: var(--terra); }
+.oab-b-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.oab-b-hora { font-size: 19px; color: var(--ink); }
+.oab-b-hora::first-letter { text-transform: uppercase; }
+.oab-b-acoes { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.oab-ped { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 10px; }
+.oab-ped > li { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 40%); gap: 18px; align-items: center; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .75); }
+.oab-ped-id { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.oab-ped-tag { align-self: flex-start; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; border-radius: 99px; padding: 3px 9px; background: #E6EEF8; color: #1D4F8F; }
+.oab-ped-tag.avulso { background: #F7E6DC; color: var(--terra); }
+.oab-ped-mot { font-style: italic; }
+.oab-passo { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); position: relative; }
+.oab-passo li { display: flex; flex-direction: column; align-items: center; gap: 6px; position: relative; font-size: 12px; font-weight: 600; color: #9A8671; text-align: center; }
+.oab-passo li::before { content: ""; position: absolute; top: 14px; right: 50%; width: 100%; height: 2px; background: rgba(42, 33, 27, .12); z-index: 0; }
+.oab-passo li:first-child::before { display: none; }
+.oab-passo li.feito::before, .oab-passo li.agora::before { background: var(--c-verde); }
+.oab-passo i { position: relative; z-index: 1; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 13px; font-weight: 700; background: #fff; border: 2px solid rgba(42, 33, 27, .15); color: #9A8671; }
+.oab-passo li.feito { color: var(--c-verde); }
+.oab-passo li.feito i { background: var(--c-verde); border-color: var(--c-verde); color: #fff; }
+.oab-passo li.agora { color: var(--ink); }
+.oab-passo li.agora i { background: var(--ink); border-color: var(--ink); color: #fff; box-shadow: 0 0 0 5px rgba(42, 33, 27, .1); }
+@media (max-width: 760px) {
+  .pagina.rh-inicio section.rh-bl .oab-bilhete { grid-template-columns: 72px minmax(0, 1fr); padding: 16px; gap: 14px; }
+  .oab-b-data { width: 72px; height: 72px; } .oab-b-data b { font-size: 28px; }
+  .oab-b-acoes { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; }
+  .oab-ped > li { grid-template-columns: minmax(0, 1fr); }
+}
+.oab-cx h3 .oab-ped-cont { margin-left: 10px; font-size: 13px; font-weight: 600; color: var(--slate); font-family: inherit; }
+/* pedido sem prioridade legal (art. 12 do CPC) */
+.oab-passo li.agora.nao { color: #7A5410; }
+.oab-passo li.agora.nao i { background: #C98A1E; border-color: #C98A1E; box-shadow: 0 0 0 5px rgba(201, 138, 30, .15); }
+.oab-ped-nao { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border-radius: 12px; background: #FBF1D9; color: #5E4310; font-size: 14px; line-height: 1.5; }
+.tarefa-sit.s-sem_prioridade { background: #FBF1D9; color: #7A5410; }
+.tarefa-neg p { margin: 0; flex-basis: 100%; font-size: 13.5px; }
+.oab-ped > li > .oab-passo { order: 2; } .oab-ped > li > .oab-ped-nao { order: 3; }
+.oab-end .falta { font-size: 13px; color: #9A8671; font-style: italic; }

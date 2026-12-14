@@ -12,6 +12,8 @@ import { IconeAviso, IconeCalendario, IconeCamera, IconeCaneta, IconeCheck, Icon
  */
 export type Parte = { id: string; nome: string; frase: string; num: string; texto: string };
 /** Resumo do Raio-X para a janela "Críticos agora" (só para quem vê o Raio-X). */
+/** Botão da barra de ações do topo (o Painel do Advogado usa os seus). */
+export type AcaoTopo = { href: string; rot: string; ic: React.ReactNode; urg?: boolean };
 export type Criticos = { criticas: number; serias: number; corte: string };
 
 const ACOES = [
@@ -39,7 +41,7 @@ export function irParaSecao(id: string) {
   window.scrollTo({ top: Math.max(0, y - 8), behavior: reduz ? "auto" : "smooth" });
 }
 
-export function HeroInicio({ saudacao, nome, linha3, data, partes, crit }: { saudacao: string; nome: string; linha3: string; data: string; partes: Parte[]; crit?: Criticos }) {
+export function HeroInicio({ saudacao, nome, linha3, data, partes, crit, rotulo, acoes = ACOES, busca = true }: { saudacao: string; nome: string; linha3: string; data: string; partes: Parte[]; crit?: Criticos; rotulo?: string; acoes?: AcaoTopo[]; busca?: boolean }) {
   const [i, setI] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const [mostra, setMostra] = useState(0);
@@ -80,24 +82,26 @@ export function HeroInicio({ saudacao, nome, linha3, data, partes, crit }: { sau
       <div className="rh-hero-fundo" aria-hidden="true" />
       <div className="rh-wrap rh-hero-grade">
         <div className="rh-hero-esq">
-          <span className="rh-rot">Portal dos Servidores · {data}</span>
+          <span className="rh-rot">{rotulo || "Portal dos Servidores"} · {data}</span>
           <h1 id="h-ini" className="rh-hero-tt">
             <span><span>{saudacao},</span></span>
             <span><span>{nome}.</span></span>
             <span className="apag"><span>{linha3}</span></span>
           </h1>
           <nav className="rh-dock" aria-label="Ações rápidas">
-            {ACOES.map((a, k) => (
+            {acoes.map((a, k) => (
               <Link key={a.href} href={a.href} className={`rh-dk${a.urg ? " urg" : ""}`} style={{ ["--k" as string]: k }} aria-label={a.rot}>
                 {a.ic}
                 <span className="rh-dk-tip">{a.rot}</span>
               </Link>
             ))}
+            {busca && <>
             <span className="rh-dk-sep" aria-hidden="true" />
             <Link href="/busca" className="rh-dk" style={{ ["--k" as string]: 6 }} aria-label="Buscar">
               <IconeLupa size={19} />
               <span className="rh-dk-tip">Buscar</span>
             </Link>
+            </>}
           </nav>
         </div>
 

@@ -18,6 +18,13 @@ export type Unidade = {
   sigla: string;
   tribunal: string;
   endereco: string;
+  /** Ficha do Fórum na área da advocacia (14/12/2026): listas no formato "Secretaria: (31) 0000-0000; Gabinete: ...". */
+  nomeForum: string;
+  cep: string;
+  horarioAtendimento: string;
+  horarioCejusc: string;
+  telefonesForum: string;
+  emailsForum: string;
   linkVideo: string;
   pastaFotos: string;
   /** Planilha de produtividade do gabinete (link ou ID), uma aba por mês. Vazio = painel desligado. */
@@ -36,6 +43,12 @@ const PADRAO: Unidade = {
   sigla: "TJ",
   tribunal: TRIBUNAL_PADRAO,
   endereco: "",
+  nomeForum: "",
+  cep: "",
+  horarioAtendimento: "",
+  horarioCejusc: "",
+  telefonesForum: "",
+  emailsForum: "",
   linkVideo: "",
   pastaFotos: "",
   planilhaProdutividade: "",
@@ -104,6 +117,12 @@ export const getUnidade = cache(async (): Promise<Unidade> => {
     sigla: (pega("sigla (2 letras)", "sigla") || PADRAO.sigla).slice(0, 3).toUpperCase(),
     tribunal: pega("tribunal") || TRIBUNAL_PADRAO,
     endereco: pega("endereco do forum"),
+    nomeForum: pega("nome do forum"),
+    cep: pega("cep"),
+    horarioAtendimento: pega("horario de atendimento"),
+    horarioCejusc: pega("horario do cejusc"),
+    telefonesForum: pega("telefones (rotulo: numero; ...)", "telefones"),
+    emailsForum: pega("e-mails (rotulo: endereco; ...)", "e-mails", "emails"),
     linkVideo: pega("link de videoconferencia do juiz", "link de videoconferencia"),
     pastaFotos: pega("pasta de fotos (drive)", "pasta de fotos"),
     planilhaProdutividade: (pega("planilha de produtividade do gabinete").match(/[-\w]{30,}/) || [""])[0],

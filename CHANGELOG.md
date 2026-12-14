@@ -2,6 +2,13 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-14 — versão 2.15
+
+- **Painel do Advogado em folhas, como o Início:** topo escuro com a imagem e quatro folhas — **01 Minha mesa** (o despacho marcado numa faixa, com entrar na videoconferência e cancelar; os pedidos de prioridade com a trilha Na fila → Em apreciação → Concluído), **02 Despacho**, **03 Prioridades do mês** (com o quadro "Prioridade legal") e **04 O Fórum** (endereço, horário, telefones e e-mails).
+- **"Não é prioridade legal":** na página de Prioridades da equipe, cada pedido ganha esse botão; com a confirmação, o pedido fecha na situação "Sem prioridade legal" (conta como finalizado) e o advogado vê na Minha mesa: "o pedido foi analisado e não configura prioridade legal; o processo seguirá o fluxo do art. 12 do CPC".
+- As páginas de agendar despacho e de prioridades passam para o vidro claro; o advogado não vê mais a duração do despacho nem a faixa de horário; o dia escolhido no agendamento volta a aparecer em destaque (também na tela da equipe).
+- **O que a unidade precisa fazer:** na aba **Unidade** da planilha, acrescentar as linhas **Nome do fórum**, **CEP**, **Horário de atendimento**, **Horário do CEJUSC**, **Telefones** e **E-mails** (estes dois no formato "Secretaria: …; Gabinete: …"); o que ficar vazio aparece como "a confirmar". Apps Script: **não** (o `Unidade.gs` novo só muda a lista de campos das instalações novas).
+
 ## 2026-12-14 — versão 2.14
 
 - **Site uniforme:** nenhuma caixa ou pastilha tem mais a linha no topo (o modelo é Compromissos, Números e Produtividade); a cor da situação fica no número; uma faixa fina à esquerda só nas caixas urgentes ou em risco (verde na audiência pronta); as pastilhas de número viram vidro.
@@ -117,7 +124,7 @@ Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: si
 
 - **Juiz visitante (papel de leitura):** na aba **Acessos**, um juiz cadastrado com o setor **"Juiz visitante"** passa a ver tudo do dia a dia — a Minha mesa do magistrado (com o aviso "Visão de leitura do juiz visitante"), as filas, o Canal consolidado, a pauta, o Raio-X, a Produtividade e os Números — **sem poder alterar nada**: os botões somem e todas as ações de escrita (providências, pedidos de assinatura, despachos com advogados, compromissos, avisos, fotos, preparo de pauta, parabéns, prioridades) respondem "Juiz visitante tem acesso somente de leitura". Ele também não vê as telas de administrador (Pessoas, Usuários, Aniversários). Rótulo no topo: "Juiz visitante · leitura". Já o setor **"Juiz"** segue sendo o juiz pleno. Para testar em demonstração: `DEMO_VISITANTE=1`.
 - **Quadros de carga por prefixo de setor:** o quadro "quem está com o quê" da chefia soma os setores que começam com o prefixo (ex.: "Secretaria" cobre "Secretaria Cível" e "Secretaria Criminal"), para unidades que preferem setores achatados em vez de subsetores.
-- **Se a sua planilha valida a coluna C de Acessos por lista:** acrescente "Juiz visitante" à lista de valores permitidos (em Ouro Branco a migração fez isso sozinha).
+- **Se a sua planilha valida a coluna C de Acessos por lista:** acrescente "Juiz visitante" à lista de valores permitidos.
 - **O que a unidade precisa fazer:** nada além do acima. Apps Script: **não**.
 
 ## 2026-12-10 — versão 1.8

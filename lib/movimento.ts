@@ -360,9 +360,9 @@ export async function getMovimento(): Promise<Movimento> {
     const k = (r[0] || "").trim();
     if (!k) continue;
     ultima.set(k, r);
-    if ((r[5] || "").trim() === "finalizado" && !conclusao.has(k)) conclusao.set(k, r[7] || "");
+    if (["finalizado", "sem_prioridade"].includes((r[5] || "").trim()) && !conclusao.has(k)) conclusao.set(k, r[7] || "");
   }
-  const SIT_OAB: Record<string, string> = { pendente: "Pendente", andamento: "Em andamento", finalizado: "Finalizado" };
+  const SIT_OAB: Record<string, string> = { pendente: "Pendente", andamento: "Em andamento", finalizado: "Finalizado", sem_prioridade: "Finalizado" };
   const estadoOab = (chave: string, ini: number) => {
     const u = ultima.get(chave);
     const sit = SIT_OAB[(u?.[5] || "").trim()] || "Pendente";
