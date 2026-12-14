@@ -137,7 +137,6 @@ h1.rh-hero-tt { font-weight: 700; margin: 18px 0 0; font-size: clamp(42px, 6vw, 
 .rh-pil:hover { background: rgba(255, 255, 255, .22); }
 .rh-pil:active { transform: scale(.96); }
 .rh-pil[aria-current="true"] { background: #fff; color: var(--rh-noite); }
-.rh-pil.tudo { background: none; border-color: rgba(255, 255, 255, .5); }
 .rh-card { display: grid; gap: 3px; width: min(320px, 100%); padding: 18px 20px 16px; border-radius: 20px; background: rgba(255, 255, 255, .12); -webkit-backdrop-filter: blur(18px) saturate(1.3); backdrop-filter: blur(18px) saturate(1.3); border: 1px solid rgba(255, 255, 255, .22); color: #fff; text-align: left; font: inherit; cursor: pointer; transition: transform .3s var(--rh-sai); animation: rh-sob 1s var(--rh-sai) 1s both; }
 .rh-card:hover { transform: translateY(-4px); }
 .rh-card small { font-size: 11px; letter-spacing: .3em; text-transform: uppercase; opacity: .75; font-weight: 600; }
@@ -301,3 +300,120 @@ h2.rh-tt { font-weight: 700; margin: 0; font-size: clamp(34px, 4.3vw, 66px); lin
 .cn-res-todos button { color: var(--terra); font-weight: 600; font-size: 13px; }
 
 .pagina form[role="search"] .busca { flex: 1; }
+
+@media (max-width: 760px) { .rh-hero-fundo { background-position: 66% 50%; } } /* no celular, o recorte mostra o sol e a represa */
+
+/* janela "Críticos agora" na primeira folha (13/12/2026): mesmo vidro do cartão, com o ponto e a borda em vermelho */
+.rh-cards { display: flex; gap: 14px; align-items: stretch; flex-wrap: nowrap; justify-content: flex-end; flex: none; }
+.rh-cards > .rh-card { flex: none; }
+.rh-card.rh-crit { width: min(250px, 100%); text-decoration: none; border-color: rgba(232, 110, 88, .55); background: linear-gradient(160deg, rgba(190, 60, 40, .28), rgba(255, 255, 255, .08)); animation-delay: .8s; }
+.rh-card.rh-crit.serio { border-color: rgba(226, 180, 90, .55); background: linear-gradient(160deg, rgba(180, 130, 40, .26), rgba(255, 255, 255, .08)); }
+.rh-crit small { display: flex; align-items: center; gap: 8px; }
+.rh-crit-p { width: 9px; height: 9px; border-radius: 50%; background: #E2533F; box-shadow: 0 0 0 0 rgba(226, 83, 63, .6); animation: rh-pulso 2.2s ease-out infinite; }
+.rh-crit.serio .rh-crit-p { background: #E0B04F; }
+.rh-crit .rh-crit-ref { font-size: 12px !important; opacity: .7 !important; margin-top: 8px; }
+@keyframes rh-pulso { 0% { box-shadow: 0 0 0 0 rgba(226, 83, 63, .55); } 70%, 100% { box-shadow: 0 0 0 9px rgba(226, 83, 63, 0); } }
+@media (max-width: 900px) { .rh-hero-pe { min-width: 0; } .rh-cards { flex: 1 1 100%; min-width: 0; width: 100%; flex-direction: column; } .rh-cards > .rh-card { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .rh-crit-p { animation: none; } }
+/* pílulas e janelas lado a lado sem se sobrepor (13/12/2026): as pílulas ganham a sobra e quebram linha; as janelas ficam inteiras à direita */
+.rh-hero-pe:has(.rh-cards) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: end; column-gap: 28px; row-gap: 20px; }
+.rh-hero-pe:has(.rh-cards) .rh-pilulas { min-width: 0; max-width: none; }
+@media (max-width: 1180px) { .rh-hero-pe:has(.rh-cards) { grid-template-columns: minmax(0, 1fr); } .rh-hero-pe:has(.rh-cards) .rh-cards { justify-content: flex-start; } }
+@media (min-width: 1181px) { .rh-cards > .rh-card { width: 290px; } .rh-cards > .rh-card.rh-crit { width: 230px; } }
+
+/* ---------------- entrada em duas colunas (prévia aprovada em 13/12/2026) ---------------- */
+.entr { min-height: 100svh; display: flex; background: var(--creme); color: var(--ink); }
+.entr-col { flex: 1 1 0%; min-width: 0; display: flex; flex-direction: column; padding: 24px 28px; }
+.entr-topo { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.entr-marca { display: flex; flex-direction: column; padding-left: 10px; border-left: 2px solid var(--terra); line-height: 1.15; }
+.entr-marca span { font-size: 11px; font-weight: 600; color: var(--slate); }
+.entr-marca b { font: 700 17px var(--serifa); }
+.entr-priv { font-size: 14px; color: var(--slate); }
+.entr-meio { flex: 1; display: flex; align-items: center; justify-content: center; padding: 40px 0; }
+.entr-caixa { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 22px; }
+.entr-etq { font: 600 12px var(--sans); color: var(--terra); letter-spacing: .04em; }
+h1.entr-tt { margin: 0; font: 700 clamp(34px, 3.6vw, 52px)/.98 var(--serifa); letter-spacing: -.025em; text-transform: uppercase; color: var(--ink); }
+h1.entr-tt span { display: block; color: #B3A391; }
+.entr-desc { margin: 0; color: var(--slate); font-size: 16px; }
+.entr-form { display: flex; flex-direction: column; gap: 22px; margin: 0; }
+.entr-quem { display: grid; gap: 10px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.entr-quem legend { font-size: 14px; font-weight: 600; color: var(--slate); margin-bottom: 8px; padding: 0; }
+.entr-porta { position: relative; display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border: 1px solid var(--line); border-radius: 18px; background: rgba(255, 255, 255, .55); cursor: pointer; transition: border-color .2s, background .2s, box-shadow .2s; }
+.entr-porta:hover { border-color: #CDBCA6; }
+.entr-porta input { position: absolute; opacity: 0; pointer-events: none; }
+.entr-bola { flex: none; width: 20px; height: 20px; margin-top: 2px; border-radius: 50%; border: 1.5px solid #B9A893; display: grid; place-items: center; transition: border-color .2s; }
+.entr-bola::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--terra); scale: 0; transition: scale .25s var(--rh-sai); }
+.entr-porta b { display: block; font: 700 17px var(--serifa); }
+.entr-porta small { display: block; font-size: 14px; color: var(--slate); line-height: 1.4; }
+.entr-porta:has(input:checked) { border-color: rgba(180, 83, 42, .55); background: rgba(180, 83, 42, .07); box-shadow: 0 0 0 4px rgba(180, 83, 42, .08); }
+.entr-porta:has(input:checked) .entr-bola { border-color: var(--terra); }
+.entr-porta:has(input:checked) .entr-bola::after { scale: 1; }
+.entr-porta:has(input:focus-visible) { outline: 2px solid var(--terra); outline-offset: 3px; }
+.entr-btn { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; height: 56px; padding: 6px 6px 6px 8px; border: 0; border-radius: 99px; background: #2A211B; color: #FFF7EC; font: 600 16px var(--sans); cursor: pointer; overflow: hidden; isolation: isolate; transition: transform .1s; }
+.entr-btn::before { content: ""; position: absolute; left: -10%; right: -10%; bottom: -130%; height: 120%; border-radius: 50% 50% 0 0; background: var(--rede-verde, #2F5D4C); transition: bottom .5s var(--rh-sai); z-index: -1; }
+.entr-btn:hover::before { bottom: -10%; }
+.entr-btn:active { transform: scale(.98); }
+.entr-btn:focus-visible { outline: 2px solid var(--terra); outline-offset: 3px; }
+.entr-btn:disabled { opacity: .5; cursor: default; }
+.entr-g { display: grid; place-items: center; width: 42px; height: 42px; }
+.entr-g svg { width: 20px; height: 20px; }
+.entr-t { flex: 1; text-align: left; }
+.entr-btn i { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--terra); color: #fff; font-style: normal; transition: transform .3s var(--rh-sai); }
+.entr-btn:hover i { transform: translateX(3px); }
+.entr-nota { margin: 0; font-size: 14px; color: var(--slate); text-align: center; }
+.entr-form .erro { margin: 0; }
+.entr-pint { position: relative; display: none; flex: 1 1 0%; min-width: 0; padding: 16px; }
+.entr-pint > div { position: absolute; inset: 16px; border-radius: 26px; background: url("/inicio-serra.svg") 40% 50% / cover no-repeat; opacity: 0; filter: blur(4px); transform: translateX(32px); animation: entr-sobe .8s ease-out .3s forwards; }
+@media (min-width: 768px) { .entr-pint { display: block; } }
+.entr-in { opacity: 0; filter: blur(4px); transform: translateY(10px); animation: entr-sobe .6s ease-out var(--d, 0ms) forwards; }
+@keyframes entr-sobe { to { opacity: 1; filter: none; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .entr-in, .entr-pint > div { opacity: 1; filter: none; transform: none; animation: none; } }
+
+/* ---------------- Início: folhas claras com a pintura ao fundo e caixas de vidro (aprovado em 13/12/2026) ---------------- */
+.pagina.rh-inicio section.rh-bl, .pagina.rh-inicio section.rh-bl.esc { background: linear-gradient(rgba(246, 241, 233, .72), rgba(246, 241, 233, .8)), url("/inicio-serra.svg") 50% 40% / cover no-repeat; color: var(--ink); }
+.pagina.rh-inicio section.rh-bl.esc { background: linear-gradient(rgba(246, 241, 233, .66), rgba(246, 241, 233, .78)), url("/inicio-serra.svg") 50% 80% / cover no-repeat; }
+.pagina.rh-inicio .rh-bl.esc .etq-pg { border-color: rgba(42, 33, 27, .25); color: var(--slate); }
+.pagina.rh-inicio .rh-bl.esc .rh-tt { color: var(--ink); }
+.pagina.rh-inicio .rh-bl.esc .rh-tt > span:nth-of-type(2) { color: var(--slate); }
+.pagina.rh-inicio section.rh-bl .painel, .pagina.rh-inicio section.rh-bl .c-kpi {
+  background: rgba(255, 255, 255, .42); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  border: 1px solid rgba(255, 255, 255, .75); border-top-width: 1px; box-shadow: 0 10px 30px rgba(60, 40, 25, .08);
+}
+.pagina.rh-inicio section.rh-bl .painel::before, .pagina.rh-inicio section.rh-bl .c-kpi::before { display: none; }
+.pagina.rh-inicio section.rh-bl .painel-topo { background: rgba(255, 255, 255, .35); border-bottom: 1px solid rgba(255, 255, 255, .6); }
+.pagina.rh-inicio section.rh-bl .painel-topo h2, .pagina.rh-inicio section.rh-bl .painel-topo h3 { color: var(--ink); }
+.pagina.rh-inicio section.rh-bl .painel-topo > a { color: var(--terra) !important; }
+.pagina.rh-inicio section.rh-bl .painel table, .pagina.rh-inicio section.rh-bl .painel th, .pagina.rh-inicio section.rh-bl .painel td, .pagina.rh-inicio section.rh-bl .painel tr { background: transparent; }
+.pagina.rh-inicio section.rh-bl .painel thead, .pagina.rh-inicio section.rh-bl .painel [class*="grupo"] { background: rgba(255, 255, 255, .3); }
+.pagina.rh-inicio section.rh-bl .c-sis-item { background: rgba(255, 255, 255, .45); border: 1px solid rgba(255, 255, 255, .7); }
+.pagina.rh-inicio section.rh-bl .painel, .pagina.rh-inicio section.rh-bl .c-kpi, .pagina.rh-inicio section.rh-bl .c-kpi:hover { border-top: 1px solid rgba(255, 255, 255, .75) !important; }
+
+/* ---------------- site todo: fundo claro com a pintura e caixas de vidro (aprovado em 13/12/2026) ----------------
+   A imagem clareada fica fixa ao fundo; as caixas brancas viram vidro. A linha colorida do topo (urgência, prazo,
+   situação) continua; só a linha escura neutra some. Na Produtividade o vidro é mais opaco, para números e gráficos. */
+body .casca { background: linear-gradient(rgba(246, 241, 233, .74), rgba(246, 241, 233, .82)), url("/inicio-serra.svg") 50% 40% / cover fixed no-repeat; }
+body .casca-main, body .casca .pagina { background: transparent; }
+/* o cabeçalho não leva backdrop-filter: ele viraria o "contêiner" do menu circular (position: fixed) e o menu ficaria preso numa faixa */
+.topo { background: rgba(246, 241, 233, .94); }
+:is(.painel, .pagina section, .pv-caixa, .mesa-cartao, .cartao, .num-cartao, .prod-kpis li, .pv-kpis li, .c-kpi, .pedido, .prep, .prior, .grafico, .hist-tabela-wrap, .pagina > .tabela-rolar, .mesa-chips li, .comp-form, .aviso-form, .pv-linha, .mesa-main .prov, .pv-eventos, .desp-dia, .org-p) {
+  background: rgba(255, 255, 255, .5); -webkit-backdrop-filter: blur(20px) saturate(1.4); backdrop-filter: blur(20px) saturate(1.4);
+  border-color: rgba(255, 255, 255, .78); box-shadow: 0 10px 30px rgba(60, 40, 25, .07);
+}
+/* a linha escura neutra do topo dá lugar ao fio de vidro; as coloridas ficam */
+:is(.painel, .pagina section, .pv-caixa, .cartao, .num-cartao, .grafico, .hist-tabela-wrap, .comp-form, .aviso-form, .pv-eventos, .desp-dia, .org-p, .c-kpi:not(.urg):not(.atencao)),
+:is(.painel, .c-kpi:not(.urg):not(.atencao)):hover { border-top: 1px solid rgba(255, 255, 255, .78) !important; }
+.mesa-cartao:not(.terra):not(.verde):not(.azul) { border-top-color: rgba(255, 255, 255, .78); }
+.mesa-cartao.cinza { background: rgba(255, 255, 255, .3); }
+:is(.painel, .pagina section, .pv-caixa, .c-kpi)::before { display: none; }
+.painel-topo, .sec-topo, h2.sec { background: rgba(255, 255, 255, .35); border-bottom: 1px solid rgba(255, 255, 255, .6); }
+.painel-topo h2, .sec-topo h2, h2.sec { color: var(--ink); }
+.painel-topo > a { color: var(--terra) !important; }
+.casca .pagina :is(table, thead, tr, th, td) { background-color: transparent; }
+.pagina section section { background: rgba(255, 255, 255, .25); box-shadow: none; }
+.pagina :is(.pv-caixa, section) .pv-linha { background: rgba(255, 255, 255, .35); box-shadow: none; }
+.pv-caixa, .pagina section.pv-caixa { border-radius: 20px; }
+/* Produtividade: vidro mais opaco */
+.pagina:has(.prod-kpis) :is(.painel, section, .prod-kpis li, .grafico, .hist-tabela-wrap) { background: rgba(255, 255, 255, .8); }
+/* cantos do vidro: caixa e cabeçalho com a mesma curva (13/12/2026) */
+.casca .pagina section:not(.cam):not(.rh-hero), .mesa-cartao { border-radius: 20px; }
+.casca .pagina section > h2.sec:first-child, .pv-caixa-topo { border-radius: 19px 19px 0 0; }

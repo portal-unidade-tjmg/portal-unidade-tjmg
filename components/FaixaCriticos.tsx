@@ -2,10 +2,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-/** Faixa "Críticos agora": uma linha com o resumo; o detalhe fica no Raio-X (onde a faixa não aparece). */
+/** Faixa "Críticos agora": uma linha com o resumo; o detalhe fica no Raio-X (onde a faixa não aparece).
+ *  No Início, o resumo vai para a janela de vidro da primeira folha (HeroInicio), e a faixa some. */
 export function FaixaCriticos({ criticas, serias, corte }: { criticas: number; serias: number; corte: string }) {
   const path = usePathname();
-  if (path.startsWith("/raio-x") || criticas + serias === 0) return null;
+  if (path === "/" || path.startsWith("/raio-x") || criticas + serias === 0) return null;
   return (
     <div className="faixa-crit" role="region" aria-label="Críticos agora">
       <Link href="/raio-x" className="fc-linha">

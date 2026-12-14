@@ -11,6 +11,8 @@ import { IconeAviso, IconeCalendario, IconeCamera, IconeCaneta, IconeCheck, Icon
  * o clique numa pílula desce direto à seção.
  */
 export type Parte = { id: string; nome: string; frase: string; num: string; texto: string };
+/** Resumo do Raio-X para a janela "Críticos agora" (só para quem vê o Raio-X). */
+export type Criticos = { criticas: number; serias: number; corte: string };
 
 const ACOES = [
   { href: "/avisos", rot: "Aviso", ic: <IconeAviso size={19} /> },
@@ -37,7 +39,7 @@ export function irParaSecao(id: string) {
   window.scrollTo({ top: Math.max(0, y - 8), behavior: reduz ? "auto" : "smooth" });
 }
 
-export function HeroInicio({ saudacao, nome, linha3, data, partes }: { saudacao: string; nome: string; linha3: string; data: string; partes: Parte[] }) {
+export function HeroInicio({ saudacao, nome, linha3, data, partes, crit }: { saudacao: string; nome: string; linha3: string; data: string; partes: Parte[]; crit?: Criticos }) {
   const [i, setI] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const [mostra, setMostra] = useState(0);
@@ -132,10 +134,17 @@ export function HeroInicio({ saudacao, nome, linha3, data, partes }: { saudacao:
                 {x.nome}
               </button>
             ))}
-            <button type="button" className="rh-pil tudo" style={{ ["--k" as string]: partes.length }} onClick={() => irParaSecao(partes[0].id)}>
-              Ver tudo, de cima a baixo ↓
-            </button>
           </div>
+          <div className="rh-cards">
+          {crit && crit.criticas + crit.serias > 0 && (
+            <Link href="/raio-x" className={`rh-card rh-crit ${crit.criticas ? "critico" : "serio"}`} aria-label={`Críticos agora: ${crit.criticas} críticas e ${crit.serias} sérias no Raio-X de ${crit.corte}. Ver no Raio-X`}>
+              <small><i className="rh-crit-p" aria-hidden="true" />Críticos agora</small>
+              <b className="tn">{crit.criticas || crit.serias}</b>
+              <span>{crit.criticas ? (crit.criticas === 1 ? "crítica" : "críticas") : (crit.serias === 1 ? "séria" : "sérias")}{crit.criticas > 0 && crit.serias > 0 ? ` · ${crit.serias} ${crit.serias === 1 ? "séria" : "sérias"}` : ""}</span>
+              <span className="rh-crit-ref">Raio-X de {crit.corte}</span>
+              <em>Ver no Raio-X →</em>
+            </Link>
+          )}
           <button type="button" className={`rh-card${saindo ? " troca" : ""}`} onClick={() => irParaSecao(p.id)} aria-label={`${p.nome}: ${p.num} ${p.texto}. Abrir`}>
             <small>{p.nome}</small>
             <b className="tn">{p.num}</b>
@@ -143,6 +152,7 @@ export function HeroInicio({ saudacao, nome, linha3, data, partes }: { saudacao:
             <span className="rh-card-l" aria-hidden="true"><i key={i} /></span>
             <em>Abrir ↓</em>
           </button>
+          </div>
         </div>
       </div>
     </section>

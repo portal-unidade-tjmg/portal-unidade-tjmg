@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { authConfigured, demoMode } from "@/lib/config";
 import { getUnidade } from "@/lib/unidade";
-import { entrar } from "@/app/acoes";
-import { IconeGoogle, IconeSeta } from "@/components/icones";
+import { entrar, entrarOAB } from "@/app/acoes";
+import { FormEntrada } from "@/components/entrada/FormEntrada";
 
 export const metadata: Metadata = { title: "Entrar" };
 export const dynamic = "force-dynamic";
@@ -21,55 +20,25 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   const u = await getUnidade();
   const msg = codigo ? ERROS[codigo] || "Não foi possível entrar. Tente de novo." : null;
 
-  // Entrada enxuta (aprovada em 13/12/2026): só as duas portas, sem excesso de informação.
-  const acessar = (
-    <>
-      <span className="g-ic"><IconeGoogle /></span>
-      <span>Acessar</span>
-      <i aria-hidden="true"><IconeSeta size={15} /></i>
-    </>
-  );
+  // Entrada em duas colunas: à esquerda, as boas-vindas e a escolha do painel com um botão só do Google; à direita, a
+  // imagem de fundo do Início (some no celular). Troque public/inicio-serra.svg por uma foto da comarca, se quiser.
   return (
-    <div className="login-wrap rh-entrada">
-      <header className="topo topo-d">
-        <div className="topo-d-in" style={{ justifyContent: "flex-end" }}>
-          <span className="id-d"><span className="marca-d"><b>TJMG</b><i aria-hidden="true">·</i>{u.comarca || u.nomeCurto}</span></span>
+    <div className="entr">
+      <section className="entr-col">
+        <div className="entr-topo entr-in">
+          <span className="entr-marca"><span>TJMG</span><b>{u.comarca || u.nomeCurto}</b></span>
+          <a className="entr-priv" href="/privacidade">Privacidade</a>
         </div>
-      </header>
-
-      <main className="rh-portas">
-        <section className="rh-porta" aria-labelledby="porta-equipe">
-          <div>
-            <span className="etq-pg">Equipe</span>
-            <h1 id="porta-equipe">Painel da equipe</h1>
-            <p>Para magistrado, servidores e estagiários da Vara.</p>
+        <main className="entr-meio">
+          <div className="entr-caixa">
+            <span className="entr-etq entr-in" style={{ ["--d" as string]: "100ms" }}>Portal dos Servidores</span>
+            <h1 className="entr-tt entr-in" style={{ ["--d" as string]: "200ms" }}>Boas-vindas.<span>Por onde você entra?</span></h1>
+            <p className="entr-desc entr-in" style={{ ["--d" as string]: "300ms" }}>Escolha o seu painel e continue com a sua conta Google.</p>
+            <FormEntrada equipe={entrar} advocacia={entrarOAB} erro={msg} ativo={authConfigured} />
           </div>
-          {msg && <div className="erro" role="alert">{msg}</div>}
-          {authConfigured ? (
-            <form action={entrar}>
-              <button className="btn-cristal" type="submit" aria-label="Acessar o painel da equipe com o Google">{acessar}</button>
-            </form>
-          ) : (
-            <button className="btn-cristal" type="button" disabled aria-label="Acessar o painel da equipe com o Google">{acessar}</button>
-          )}
-        </section>
-
-        <section className="rh-porta" aria-labelledby="porta-oab">
-          <div>
-            <span className="etq-pg">Advocacia</span>
-            <h2 id="porta-oab">Painel da advocacia</h2>
-            <p>Para advogados e advogadas com processo na Vara.</p>
-          </div>
-          <Link href="/oab" className="btn-cristal" aria-label="Acessar o painel da advocacia com o Google">{acessar}</Link>
-        </section>
-      </main>
-
-      <footer className="rodape-simples">
-        <div>
-          <span>Acesso restrito a usuários cadastrados</span>
-          <span><a href="/privacidade">Privacidade</a></span>
-        </div>
-      </footer>
+        </main>
+      </section>
+      <div className="entr-pint" aria-hidden="true"><div /></div>
     </div>
   );
 }
