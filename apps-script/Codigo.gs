@@ -209,7 +209,7 @@ function testarFeeds() {
  * a cada 15 minutos. O portal le a pauta dali: assim os servidores nao
  * precisam de acesso a agenda e a agenda nao e compartilhada com ninguem.
  * ===================================================================== */
-const PAUTA_DIAS = 21;
+const PAUTA_DIAS = 60; // o Preparo das audiências olha 60 dias à frente (régua de D−45 a D)
 
 function copiarPauta() {
   const id = PropertiesService.getScriptProperties().getProperty('PLANILHA_ID');

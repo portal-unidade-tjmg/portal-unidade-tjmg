@@ -2,6 +2,15 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-14 — versão 2.13
+
+- **Preparo das audiências refeito:** as audiências da unidade (agenda do gabinete) dos próximos **60 dias**, cada uma com a **régua de marcos** (D−45 triagem, D−35 expedição, D−20 laudo, D−15 conferência preventiva, D−10 perito, D−5 mandados, D−3 comprovantes, D conferência final) e a **checklist de 40 itens em seis fases** — Ao receber, Expedição, Conferência, Mandados e comprovantes, Véspera, Depois da audiência —, com o artigo do CPC de cada item nas audiências cíveis.
+- **Perfil da audiência** (perícia, testemunha fora da comarca, outro estado, Defensoria, MP, réu preso, servidor ou militar, autoridade do art. 454, intérprete ou curador): o que não se aplica sai da lista sozinho. A audiência criminal já nasce com "MP".
+- **Quem marcou:** cada item mostra o nome e a hora de quem marcou; o histórico registra cada marcação, dispensa, desmarcação, mudança de perfil e a conferência final. Qualquer pessoa da equipe marca um item como feito; **"não se aplica" só quem é do setor da tarefa** (Secretaria; "Modalidade" e "Gravação no PJe Mídias" são do Gabinete) e o juiz; o perfil fica com a Secretaria e o juiz. "Marcar como pronta" só com tudo conferido.
+- **Minha mesa:** cada marco de hoje ou atrasado das audiências da pessoa entra no "Agora — na ordem".
+- Participantes, observações e "risco de redesignação" continuam, num bloco recolhido. A checklist antiga de 8 itens não é aproveitada. Prazos vencidos antes de 14/12/2026 não contam como atraso.
+- **O que a unidade precisa fazer:** em `apps-script/Codigo.gs`, a pauta passa a ser copiada **60 dias** à frente (`PAUTA_DIAS = 60`). Basta colar o `Codigo.gs` (ou trocar o 21 por 60) e salvar; **não** precisa de nova versão do app da Web. Apps Script: **sim** (só o `Codigo.gs`).
+
 ## 2026-12-13 — versão 2.12
 
 - **Início claro com caixas de vidro:** as quatro seções do Início ganham a imagem de fundo clareada e caixas de vidro branco. A primeira seção vira **"A unidade hoje"**, igual para todos: o primeiro número é a **Minha mesa** (quantas coisas estão com a pessoa; o juiz soma assinaturas, providências para conferir e as pedidas a ele) e saem de lá a fila de assinaturas e as providências, que ficam na Minha mesa. O cartão "Hoje" do topo mostra a mesma contagem.

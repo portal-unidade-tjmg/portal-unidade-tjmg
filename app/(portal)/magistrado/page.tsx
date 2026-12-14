@@ -119,11 +119,11 @@ export default async function Magistrado() {
 
       <section aria-labelledby="prep">
         <div className="sec-topo">
-          <h2 id="prep" className="sec">Preparo das audiências (próximos 15 dias)</h2>
-          <Link href="/pauta/preparo" className="mais-link">Abrir conferência</Link>
+          <h2 id="prep" className="sec">Preparo das audiências (próximos 60 dias)</h2>
+          <Link href="/pauta/preparo" className="mais-link">Abrir o preparo</Link>
         </div>
         {!preparo && <Vazio tom="erro">Não foi possível ler a pauta agora.</Vazio>}
-        {preparo && prepVer.length === 0 && <Vazio tom="ok">Todas as audiências dos próximos 15 dias estão prontas.</Vazio>}
+        {preparo && prepVer.length === 0 && <Vazio tom="ok">Todas as audiências dos próximos 60 dias estão prontas.</Vazio>}
         {prepVer.length > 0 && (
           <ul className="prep-semaforo">
             {prepVer.map((x) => (

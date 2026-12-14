@@ -198,7 +198,7 @@ export default async function Inicio() {
           <Link href="/pauta/preparo" className={`c-kpi${rp?.alerta ? " atencao" : ""}`}>
             <span className="c-kpi-r">Preparo a conferir</span>
             <span className="c-kpi-v tn">{rp ? nConferirPrep : "–"}</span>
-            <span className="c-kpi-n">{rp ? (rp.alerta ? `${rp.alerta} em até 7 dias` : "Próximos 15 dias") : "Não carregado"}</span>
+            <span className="c-kpi-n">{rp ? (rp.alerta ? `${rp.alerta} em até 7 dias` : "Próximos 60 dias") : "Não carregado"}</span>
           </Link>
         </li>
       </ul>

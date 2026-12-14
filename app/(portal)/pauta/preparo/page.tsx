@@ -3,8 +3,8 @@ import Link from "next/link";
 import { requireUser } from "@/lib/user";
 import { perfil } from "@/lib/papel";
 import { seguro } from "@/lib/seguro";
-import { hm, longDate } from "@/lib/datas";
-import { DIAS_ALERTA, DIAS_ANTES, getAudienciasPreparo, resumoPreparo } from "@/lib/preparo";
+import { hm, longDate, ymd } from "@/lib/datas";
+import { DIAS_ALERTA, DIAS_ANTES, doSetor, getAudienciasPreparo, resumoPreparo, setorDe } from "@/lib/preparo";
 import { CartaoPreparo } from "@/components/CartaoPreparo";
 import { nomesEquipe } from "@/lib/tarefas";
 import { Vazio } from "@/components/Vazio";
@@ -19,11 +19,14 @@ type Filtro = keyof typeof FILTROS;
 export default async function Preparo({ searchParams }: { searchParams: Promise<{ ver?: string }> }) {
   const user = await requireUser();
   const eu = await perfil(user);
-  const [dados, sp, equipeT] = await Promise.all([
+  const [dados, sp, equipeT, setor] = await Promise.all([
     seguro(getAudienciasPreparo()),
     searchParams,
     eu.magistrado ? seguro(nomesEquipe()) : Promise.resolve(null),
+    eu.magistrado ? Promise.resolve("Juiz") : setorDe(user.email, eu.nome),
   ]);
+  const hoje = ymd();
+  const leitura = eu.visitante;
   const equipe = equipeT || [];
   const filtro: Filtro = sp.ver && sp.ver in FILTROS ? (sp.ver as Filtro) : "abertas";
   const lista = dados?.lista || [];
@@ -43,8 +46,10 @@ export default async function Preparo({ searchParams }: { searchParams: Promise<
         <div>
           <TituloPagina etq="Pauta" a="Preparo" b="das audiências." />
           <p className="sub">
-            As audiências dos próximos {DIAS_ANTES} dias entram aqui sozinhas. Quem vai conferir assume, marca o checklist e cadastra os participantes.
-            A {DIAS_ALERTA} dias da data, a que não estiver pronta fica em vermelho e a chefia recebe um e-mail.
+            As audiências da unidade dos próximos {DIAS_ANTES} dias (agenda do gabinete) entram aqui sozinhas, cada uma com a régua de marcos, da triagem
+            45 dias antes à audiência, e a checklist pela ordem do trabalho. O perfil da audiência dispensa sozinho o que não se aplica. Qualquer pessoa
+            da equipe marca um item como feito; “não se aplica”, só quem é do setor da tarefa. Cada marcação guarda quem marcou e quando.
+            Marco atrasado ou audiência a {DIAS_ALERTA} dias sem estar pronta fica em vermelho.
           </p>
         </div>
         <Link href="/pauta" className="btn btn-linha">Ver a pauta</Link>
@@ -53,7 +58,8 @@ export default async function Preparo({ searchParams }: { searchParams: Promise<
       <ul className="mag-resumo prep-resumo">
         <li><Link href="?ver=abertas"><b className="tn">{r.total - r.prontas}</b> a conferir</Link></li>
         <li><Link href="?ver=sem" className={r.semResp ? "alerta" : ""}><b className="tn">{r.semResp}</b> sem responsável</Link></li>
-        <li><Link href="?ver=risco" className={r.alerta + r.risco ? "alerta" : ""}><b className="tn">{r.alerta}</b> a {DIAS_ALERTA} dias ou menos sem estar prontas</Link></li>
+        <li><Link href="?ver=risco" className={r.alerta + r.risco ? "alerta" : ""}><b className="tn">{r.alerta}</b> em risco (marco atrasado ou a {DIAS_ALERTA} dias)</Link></li>
+        <li><Link href="?ver=abertas"><b className="tn">{r.marcosHoje}</b> marco{r.marcosHoje === 1 ? "" : "s"} vencendo hoje</Link></li>
         <li><Link href="?ver=todas"><b className="tn">{r.prontas}</b> prontas</Link></li>
       </ul>
 
@@ -74,8 +80,12 @@ export default async function Preparo({ searchParams }: { searchParams: Promise<
             {vis.filter((x) => x.dia === d).map((x) => (
               <CartaoPreparo
                 key={x.aud.id}
-                base={{ id: x.aud.id, data: `${d} ${hm(x.aud.start)}`, titulo: x.aud.title, processo: x.aud.proc || "" }}
+                base={{ id: x.aud.id, data: `${d} ${hm(x.aud.start)}`, titulo: x.aud.title, processo: x.aud.proc || "", crime: x.crime }}
                 quando={hm(x.aud.start)}
+                dia={d}
+                hoje={hoje}
+                podeNa={{ Secretaria: !leitura && (eu.magistrado || doSetor(setor, "Secretaria", x.crime)), Gabinete: !leitura && (eu.magistrado || doSetor(setor, "Gabinete", x.crime)) }}
+                podePerfil={!leitura && (eu.magistrado || doSetor(setor, "Secretaria", x.crime))}
                 diasFaltam={x.diasFaltam}
                 alerta={x.alerta}
                 prep={x.prep}
