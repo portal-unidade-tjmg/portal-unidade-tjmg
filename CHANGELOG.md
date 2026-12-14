@@ -2,6 +2,11 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-14 — versão 2.13.1
+
+- **Minha mesa do juiz:** sai da aba "Agora" a frase "Tudo o que espera a sua decisão, na ordem…", que ficava sobre a borda da caixa; a lista começa logo abaixo das abas.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-14 — versão 2.13
 
 - **Preparo das audiências refeito:** as audiências da unidade (agenda do gabinete) dos próximos **60 dias**, cada uma com a **régua de marcos** (D−45 triagem, D−35 expedição, D−20 laudo, D−15 conferência preventiva, D−10 perito, D−5 mandados, D−3 comprovantes, D conferência final) e a **checklist de 40 itens em seis fases** — Ao receber, Expedição, Conferência, Mandados e comprovantes, Véspera, Depois da audiência —, com o artigo do CPC de cada item nas audiências cíveis.

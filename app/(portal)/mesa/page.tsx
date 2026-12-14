@@ -461,7 +461,6 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
                   conteudo: (
                     <section aria-labelledby="ms-agora">
                       <h2 id="ms-agora" className="sr-only">Agora — na ordem</h2>
-                      <p className="sub mesa-painel-sub">Tudo o que espera a sua decisão, na ordem: réu preso e urgência primeiro.</p>
                       {agora.length === 0 && <Vazio tom="ok">Nada esperando a sua decisão. Bom sinal.</Vazio>}
                       {agora.map((i) => i.el)}
                     </section>
