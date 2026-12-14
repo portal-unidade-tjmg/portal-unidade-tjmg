@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { nomeCadastrado } from "@/lib/acessos";
-import { nomesEquipe, registrarMovimento, SETORES, SITUACOES, type Situacao } from "@/lib/tarefas";
+import { nomesEquipe, registrarMovimento, SETORES, SITUACOES, type Situacao, encerrada } from "@/lib/tarefas";
 import { ehVisitante, perfil } from "@/lib/papel";
 
 export type EstadoTarefa = { ok?: boolean; erro?: string; vez?: number };
@@ -21,8 +21,10 @@ export async function moverTarefa(antes: EstadoTarefa, f: FormData): Promise<Est
   let responsavel = t(f, "responsavel");
   let situacao = t(f, "situacao") as Situacao;
 
-  if (atalho === "assumir") { responsavel = eu; if (situacao !== "finalizado") situacao = "andamento"; }
+  if (atalho === "assumir") { responsavel = eu; if (!encerrada(situacao)) situacao = "andamento"; }
   if (atalho === "finalizar") { situacao = "finalizado"; if (!responsavel) responsavel = eu; }
+  // Não é prioridade legal: o advogado vê que o processo segue a ordem cronológica do art. 12 do CPC.
+  if (atalho === "semprioridade") { situacao = "sem_prioridade"; if (!responsavel) responsavel = eu; }
   if (atalho === "reabrir") situacao = responsavel ? "andamento" : "pendente";
 
   // Atribuir a um servidor: só o juiz; o escolhido passa a responsável e recebe aviso por e-mail.
@@ -30,7 +32,7 @@ export async function moverTarefa(antes: EstadoTarefa, f: FormData): Promise<Est
   if (atalho === "atribuir") {
     const pf = await perfil(u);
     if (!pf.magistrado) return { erro: "Só o juiz atribui a um servidor." };
-    if (situacao === "finalizado") return { erro: "Este processo já foi finalizado. Reabra antes de atribuir." };
+    if (encerrada(situacao)) return { erro: "Este processo já foi analisado. Reabra antes de atribuir." };
     const alvo = t(f, "alvo", 120);
     if (!alvo) return { erro: "Escolha o servidor." };
     const nomes = await nomesEquipe();

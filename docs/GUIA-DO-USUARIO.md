@@ -31,6 +31,7 @@ Separe antes; o Claude vai pedir tudo de uma vez:
 | E-mail do juiz para avisos de urgência | juiz@... |
 | Google Agenda das audiências | a agenda do gabinete |
 | Endereço do fórum | Rua X, 100, Centro |
+| Ficha do Fórum para a advocacia: nome do fórum, CEP, horário de atendimento, telefones e e-mails | Secretaria: (31) 3000-0000; Gabinete: … |
 | Link fixo de videoconferência do juiz | link da sala |
 | Equipe: nome, e-mail Google e cargo de cada um | planilha ou lista |
 | (opcional) aniversário do município, plantões, telefones úteis, pastas de modelos no Drive | |

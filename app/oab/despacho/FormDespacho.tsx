@@ -56,7 +56,7 @@ export function FormDespacho(p: Props) {
     const mensagem =
       `Despacho agendado – ${p.unidade}\n` +
       `Data e horário: ${quando} (horário de Brasília)\n` +
-      `Duração: ${p.minutos} minutos, ${presencial ? "presencial" : "por videoconferência"}\n` +
+      `Modalidade: ${presencial ? "presencial" : "por videoconferência"}\n` +
       `Processo: ${estado.processo}\n` +
       (presencial ? `Local: ${p.endereco || "gabinete do juiz, no fórum"}` : `Link de acesso: ${p.link}`);
     return (
@@ -64,7 +64,7 @@ export function FormDespacho(p: Props) {
         <span className="pedido-ok-ic"><IconeCheck size={26} /></span>
         <h2>Despacho agendado</h2>
         <p className="desp-quando">{quando}</p>
-        <p>Processo <b className="nowrap">{estado.processo}</b>. Duração de {p.minutos} minutos, {presencial ? "presencial, no gabinete do juiz" : "por videoconferência"}.</p>
+        <p>Processo <b className="nowrap">{estado.processo}</b>. {presencial ? "Presencial, no gabinete do juiz" : "Por videoconferência"}.</p>
 
         {presencial ? (
           <div className="desp-acesso">

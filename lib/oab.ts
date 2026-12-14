@@ -216,25 +216,31 @@ export type MeuPedido = {
   processo: string;
   quando: string; // dd/mm/aaaa
   tipo: "mensal" | "avulso";
-  situacao: "fila" | "apreciacao" | "concluido";
+  situacao: "fila" | "apreciacao" | "concluido" | "sem_prioridade";
+  /** Só nos pedidos de prioridade legal (feitos na tela de despacho): o motivo que o advogado escreveu e o despacho junto, se houve. */
+  motivo?: string;
+  categoria?: string;
+  despacho?: string;
 };
 
 export const SITUACAO_OAB: Record<MeuPedido["situacao"], string> = {
   fila: "Na fila",
   apreciacao: "Em apreciação",
   concluido: "Concluído",
+  sem_prioridade: "Sem prioridade legal",
 };
 
 const mapaSituacao = (s: string): MeuPedido["situacao"] =>
-  s === "finalizado" ? "concluido" : s === "andamento" ? "apreciacao" : "fila";
+  s === "finalizado" ? "concluido" : s === "sem_prioridade" ? "sem_prioridade" : s === "andamento" ? "apreciacao" : "fila";
 
 /** Pedidos de prioridade do advogado logado (indicações do mês e pedidos avulsos), últimos 2 meses. */
 export async function meusPedidos(email: string): Promise<MeuPedido[]> {
   if (demoMode) {
     return [
       { processo: "5001234-11.2025.8.13.0000", quando: "02/12/2026", tipo: "mensal", situacao: "apreciacao" },
-      { processo: "5000999-33.2026.8.13.0000", quando: "04/12/2026", tipo: "avulso", situacao: "fila" },
+      { processo: "5000999-33.2026.8.13.0000", quando: "04/12/2026", tipo: "avulso", situacao: "fila", categoria: "Réu preso", motivo: "Réu preso há 90 dias sem audiência designada.", despacho: "16/12/2026 14:10" },
       { processo: "5004321-22.2024.8.13.0000", quando: "03/11/2026", tipo: "mensal", situacao: "concluido" },
+      { processo: "5002468-44.2026.8.13.0000", quando: "05/11/2026", tipo: "avulso", situacao: "sem_prioridade", categoria: "Outra", motivo: "Cliente aguarda a sentença há oito meses." },
     ];
   }
   const e = (email || "").trim().toLowerCase();
@@ -261,7 +267,7 @@ export async function meusPedidos(email: string): Promise<MeuPedido[]> {
     for (const a of avulsos) {
       if ((a.email || "").trim().toLowerCase() !== e) continue;
       const t = tarefaDe(tarefas, chaveAvulsa(a.recebido, a.processo));
-      out.push({ processo: a.processo, quando: a.recebido.slice(0, 10), tipo: "avulso", situacao: mapaSituacao(t.situacao) });
+      out.push({ processo: a.processo, quando: a.recebido.slice(0, 10), tipo: "avulso", situacao: mapaSituacao(t.situacao), motivo: a.motivo.replace(/^\[[^\]]*\]\s*/, "").slice(0, 200), categoria: (a.motivo.match(/^\[([^\]]*)\]/)?.[1] || "").replace(/\s*\(.*$/, ""), despacho: a.despacho && a.despacho !== "não" ? a.despacho : "" });
     }
   }
   return out;

@@ -4,7 +4,6 @@ import { demoMode } from "@/lib/config";
 import { DESPACHO_MINUTOS, diasSemPresencial, horariosExemplo, horariosLivres, listarDespachos, type DespachoMarcado } from "@/lib/despachos";
 import { CancelarDespacho } from "@/components/CancelarDespacho";
 import { cancelarMeuDespacho } from "./acao";
-import { IconeRelogio } from "@/components/icones";
 import { OabShell, sessaoOAB } from "@/components/OabShell";
 import { FormDespacho } from "./FormDespacho";
 import { getUnidade } from "@/lib/unidade";
@@ -34,15 +33,6 @@ export default async function Despacho() {
       voltar
       titulo="Agendar despacho"
       frase="Escolha um horário livre na agenda do Juízo. O despacho pode ser presencial, no gabinete do juiz, ou por videoconferência."
-      lateral={
-        <div className="oab-prazo aberto">
-          <IconeRelogio size={22} />
-          <span>
-            <b>{DESPACHO_MINUTOS} minutos por despacho</b>
-            Segunda a sexta, das 13h às 17h.
-          </span>
-        </div>
-      }
     >
       {meus.map((d) => (
         <section key={d.id} className="desp-meu" aria-label="Seu despacho marcado">

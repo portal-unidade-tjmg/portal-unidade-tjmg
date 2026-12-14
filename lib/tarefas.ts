@@ -12,8 +12,12 @@ export const SITUACOES = {
   pendente: "Pendente",
   andamento: "Em andamento",
   finalizado: "Finalizado",
+  /** Analisado e sem prioridade legal: o processo segue a ordem do art. 12 do CPC (14/12/2026). */
+  sem_prioridade: "Sem prioridade legal",
 } as const;
 export type Situacao = keyof typeof SITUACOES;
+/** Finalizado ou sem prioridade legal: o pedido já foi analisado. */
+export const encerrada = (s: string) => s === "finalizado" || s === "sem_prioridade";
 
 export type Tarefa = {
   chave: string;

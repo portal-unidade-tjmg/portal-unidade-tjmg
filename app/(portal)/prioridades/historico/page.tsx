@@ -5,7 +5,7 @@ import { getPrioridades, janela } from "@/lib/oab";
 import { pedidosAvulsos } from "@/lib/despachos";
 import { monthName } from "@/lib/datas";
 import { Vazio } from "@/components/Vazio";
-import { chaveAvulsa, chaveMensal, getTarefas, SITUACOES, tarefaDe, type Tarefa } from "@/lib/tarefas";
+import { chaveAvulsa, chaveMensal, encerrada, getTarefas, SITUACOES, tarefaDe, type Tarefa } from "@/lib/tarefas";
 import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Histórico das prioridades da OAB" };
@@ -72,8 +72,8 @@ export default async function Historico({ searchParams }: { searchParams: Promis
       t: tarefaDe(tarefas, chaveAvulsa(a.recebido, a.processo)),
     })),
   ];
-  const finalizadas = linhas.filter((l) => l.t.situacao === "finalizado");
-  const pendentes = linhas.filter((l) => l.t.situacao !== "finalizado").sort((a, b) => (a.t.situacao === "pendente" ? -1 : 1) - (b.t.situacao === "pendente" ? -1 : 1));
+  const finalizadas = linhas.filter((l) => encerrada(l.t.situacao));
+  const pendentes = linhas.filter((l) => !encerrada(l.t.situacao)).sort((a, b) => (a.t.situacao === "pendente" ? -1 : 1) - (b.t.situacao === "pendente" ? -1 : 1));
   const lista = [...new Set([atual, ...meses])].sort().reverse();
 
   return (
