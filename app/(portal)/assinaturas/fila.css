@@ -26,3 +26,27 @@
   .fa-hora { width: auto; display: flex; align-items: baseline; gap: 8px; }
   .fa-fim { width: 100%; justify-content: flex-start; max-width: none; }
 }
+
+/* Assinadas por você (14/12/2026) */
+.ass-janela { margin-top: 8px; }
+.ass-janela h2 small { margin-left: 10px; font-size: 13px; font-weight: 600; color: var(--slate); letter-spacing: 0; text-transform: none; }
+.ass-dia { border-radius: 20px; background: rgba(255, 255, 255, .5); border: 1px solid rgba(255, 255, 255, .78); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); margin-bottom: 10px; overflow: hidden; }
+.ass-dia > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 14px 20px; }
+.ass-dia > summary::-webkit-details-marker { display: none; }
+.ass-dia > summary::after { content: "›"; margin-left: auto; color: var(--slate); transition: transform .2s; }
+.ass-dia[open] > summary::after { transform: rotate(90deg); }
+.ass-dia > summary b { font-size: 15.5px; color: var(--ink); text-transform: capitalize; }
+.ass-dia > summary span { font-size: 13px; color: var(--slate); }
+.ass-dia ul { list-style: none; margin: 0; padding: 0 12px 10px; }
+.ass-dia li { display: grid; grid-template-columns: 54px minmax(0, 1.3fr) minmax(0, 1.3fr) 70px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 8px; border-top: 1px solid rgba(42, 33, 27, .07); font-size: 14px; }
+.ass-h { font-weight: 700; color: var(--ink); }
+.ass-ato b { color: var(--ink); }
+.ass-ato em { display: block; font-style: normal; font-size: 12px; color: var(--urgent); }
+.ass-proc { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
+.ass-sis { font-size: 12px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: .06em; }
+.ass-quem { color: var(--slate); font-size: 13px; }
+@media (max-width: 700px) {
+  .ass-dia li { grid-template-columns: 48px minmax(0, 1fr); gap: 2px 10px; }
+  .ass-dia li > :not(.ass-h) { grid-column: 2; }
+  .ass-h { grid-row: span 4; }
+}

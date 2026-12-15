@@ -667,3 +667,8 @@ body .casca::before {
 .dp-disp { margin-top: 12px; max-width: 360px; }
 @media (max-width: 640px) { .dp-escolhas { grid-template-columns: minmax(0, 1fr); } }
 .desp-passos .pedido-enviar { margin-top: 14px; } .desp-passos .desp-nota { margin-top: 10px; }
+/* Minha mesa: como substituto (14/12/2026) */
+.ms-subst-tit { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; padding: 2px 4px 10px; }
+.ms-subst-tit b { font-size: 15.5px; color: var(--ink); }
+.ms-subst-tit span { font-size: 13px; color: var(--slate); }
+.ms-subst .pv-caixa + .pv-caixa { margin-top: 12px; }

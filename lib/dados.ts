@@ -292,3 +292,36 @@ export function quemEstaFora(ferias: Ferias[], hoje = ymd()) {
 }
 
 export { ddmm, hm };
+
+/** Assinado pelo juiz: o pedido que saiu da fila, com a hora em que foi marcado como assinado. */
+export type Assinado = { assinadoEm: string; chave: string; dia: string; hora: string; sistema: string; processo: string; ato: string; servidor: string; urgencia: string };
+
+/**
+ * Janela "Assinadas por você" (14/12/2026): lê a aba Assinados e devolve os dos últimos `dias`
+ * dias, do mais recente para o mais antigo.
+ */
+export async function getAssinados(dias = 7, revalidate = 60): Promise<Assinado[]> {
+  const ate = (s: string) => {
+    const m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})\s+(\d{1,2}):(\d{2})/);
+    return m ? { chave: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")} ${m[4].padStart(2, "0")}:${m[5]}`, dia: `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`, hora: `${m[4].padStart(2, "0")}:${m[5]}` } : null;
+  };
+  let rows: string[][];
+  if (!googleConfigured || !config.sheetAssinaturasId) {
+    const hoje = new Date().toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    const ontem = new Date(Date.now() - 86400000).toLocaleDateString("pt-BR", { timeZone: "America/Sao_Paulo" });
+    rows = [
+      [`${hoje} 15:39`, "Normal", "eproc", "1001955-85.2026.8.13.0000", "Decisão", "Servidor A", "", `${hoje} 21:26`],
+      [`${hoje} 16:09`, "Prazo vence hoje", "PJe", "5001760-32.2026.8.13.0000", "Decisão", "Servidor B", "", `${hoje} 21:20`],
+      [`${hoje} 17:20`, "🔴 Réu preso / alvará de soltura", "PJe", "5001235-50.2026.8.13.0000", "Alvará de soltura", "Servidor B", "", `${hoje} 21:18`],
+      [`${ontem} 10:02`, "Normal", "eproc", "1001584-24.2026.8.13.0000", "Despacho", "Servidor C", "", `${ontem} 18:40`],
+    ];
+  } else {
+    rows = await readSheet(config.sheetAssinaturasId, "Assinados!A2:H5000", revalidate);
+  }
+  const limite = new Date(Date.now() - (dias - 1) * 86400000).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  return rows
+    .map((r) => ({ r, t: ate(r[7] || "") }))
+    .filter((x) => x.t && x.t.dia >= limite)
+    .map(({ r, t }) => ({ assinadoEm: r[7], chave: t!.chave, dia: t!.dia, hora: t!.hora, sistema: r[2] || "", processo: r[3] || "", ato: r[4] || "", servidor: r[5] || "", urgencia: limpaUrgencia(r[1] || "") }))
+    .sort((a, b) => b.chave.localeCompare(a.chave));
+}

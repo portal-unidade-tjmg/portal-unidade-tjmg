@@ -46,7 +46,7 @@ const ABAS_PORTAL = {
   'Aniversariantes': ['Nome', 'Dia', 'Mês (1-12)', 'Setor'],
   'Férias': ['Nome', 'Início', 'Fim', 'Substituto(a)', 'Observação'],
   'Equipe': ['Setor', 'Subsetor', 'Nome', 'Cargo', 'Vínculo', 'Coordena', 'Atribuições', 'Ramal', 'E-mail', 'WhatsApp', 'Foto', 'Ordem',
-    'Apelido', 'Dia', 'Mês', 'Na ausência', 'Perfil de acesso', 'Não exibir aniversário', 'Confirmado em', 'Mensagem personalizada', 'Mensagem aprovada em', 'ID', 'Observação'],
+    'Apelido', 'Dia', 'Mês', 'Na ausência', 'Perfil de acesso', 'Não exibir aniversário', 'Confirmado em', 'Mensagem personalizada', 'Mensagem aprovada em', 'ID', 'Observação', 'Substituto 1', 'Substituto 2'],
   'Contatos': ['Grupo', 'Nome', 'Telefone', 'E-mail', 'Observação'],
   'Modelos': ['Sigla', 'Nome', 'Descrição', 'Link da pasta no Drive'],
   'Advogados': ['E-mail (conta Google)', 'Nome', 'OAB', 'Incluído em'],

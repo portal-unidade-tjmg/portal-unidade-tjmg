@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { ehVisitante, perfil } from "@/lib/papel";
 import { nomesEquipe } from "@/lib/tarefas";
-import { setoresProvidencia } from "@/lib/pessoas";
+import { getFichas, setoresProvidencia, substitui } from "@/lib/pessoas";
 import { getProvidencias, gravarProvidencia, ORIGENS, SITUACOES_PROV, type SituacaoProv } from "@/lib/providencias";
 import { getComandos, getEventos, gravarEvento, participaDoEvento } from "@/lib/eventos";
 
@@ -117,7 +117,11 @@ export async function mudarProvidencia(antes: EstadoProv, f: FormData): Promise<
   if (!(situacao in SITUACOES_PROV)) return { erro: "Situação inválida." };
   const atual = (await getProvidencias()).find((p) => p.id === id);
   if (!atual) return { erro: "Providência não encontrada. Recarregue a página." };
-  const minha = atual.para === eu.nome || atual.responsavel === eu.nome;
+  // Substituto (14/12/2026): age nas providências do titular mesmo com ele presente — às vezes o site e a realidade
+  // têm uma janela de diferença. O histórico registra "substituindo Fulano".
+  const titular = atual.responsavel || atual.para;
+  const comoSubst = !!titular && titular !== eu.nome && substitui(eu.nome, titular, await getFichas().catch(() => []));
+  const minha = atual.para === eu.nome || atual.responsavel === eu.nome || comoSubst;
   const doServidor: SituacaoProv[] = ["andamento", "aguardando", "cumprida"];
   const doJuiz: SituacaoProv[] = ["ajuste", "finalizada", "cancelada"];
   if (doServidor.includes(situacao)) {
@@ -129,7 +133,8 @@ export async function mudarProvidencia(antes: EstadoProv, f: FormData): Promise<
   } else {
     return { erro: "Ação inválida." };
   }
-  const r = await gravarProvidencia("situacao", { id, situacao, nota: nota || undefined, por: eu.nome });
+  const marca = comoSubst && atual.para !== eu.nome && atual.responsavel !== eu.nome ? `substituindo ${titular}` : "";
+  const r = await gravarProvidencia("situacao", { id, situacao, nota: [nota, marca].filter(Boolean).join(" · ") || undefined, por: eu.nome });
   if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
   revalidar();
   return { ok: true, vez: (antes.vez || 0) + 1 };

@@ -2,6 +2,14 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-15 — versão 2.17
+
+- **Assinadas por você:** na página Assinaturas, só para o juiz, uma janela abaixo da fila com o que saiu da fila nos últimos 7 dias, por dia (hoje aberto): hora, ato, urgência, processo, sistema e quem pediu (lido da aba Assinados).
+- **Substitutos na Minha mesa:** cada servidor pode ter dois substitutos, em ordem; a Minha mesa ganha a seção "Como substituto", sempre visível, com as providências em aberto de quem a pessoa substitui — o substituto pode pôr em andamento e concluir mesmo com o titular presente, e o histórico registra "substituindo Fulano". Enquanto ninguém tiver substituto, a seção diz "Funcionalidade disponível em breve".
+- **Celular sem tremida** na troca de folha do Início (a barra do navegador não refaz mais o desenho; as folhas não são movidas por script durante a rolagem).
+- Aba Assinar da Minha mesa do juiz sem a frase de instrução.
+- **O que a unidade precisa fazer:** para usar os substitutos, acrescentar na aba **Equipe** as colunas **X "Substituto 1"** e **Y "Substituto 2"** (logo depois de "Observação") e escrever o nome de cada substituto como está nas fichas. Apps Script: **não** (o `Unidade.gs` só ganhou as duas colunas para as instalações novas).
+
 ## 2026-12-14 — versão 2.16
 
 - **Área da advocacia sem menção a cadastro:** quem não está na aba Advogados vê três folhas (Minha mesa, Despacho, O Fórum) e nada da indicação mensal; a folha **Prioridades do mês**, o atalho e o item do menu só aparecem para os advogados cadastrados.
