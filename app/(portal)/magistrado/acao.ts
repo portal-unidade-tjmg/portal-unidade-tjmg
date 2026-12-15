@@ -5,9 +5,23 @@ import { ehMagistrado } from "@/lib/papel";
 import { demoMode } from "@/lib/config";
 import { chamar } from "@/lib/despachos";
 
-export type EstadoAssin = { ok?: boolean; erro?: string };
+export type EstadoAssin = { ok?: boolean; erro?: string; finalizou?: boolean };
 
 const t = (f: FormData, k: string, max = 200) => String(f.get(k) || "").trim().slice(0, max);
+
+/** Assinado o documento, a providência que o pediu está conferida: finaliza sozinha. Nunca atrapalha a assinatura. */
+async function finalizarPelaAssinatura(u: Awaited<ReturnType<typeof requireUser>>, pedido: { recebido: string; processo: string; ato: string }) {
+  try {
+    const [{ getProvidencias, gravarProvidencia }, { daAssinatura }, { perfil }] = await Promise.all([import("@/lib/providencias"), import("@/lib/assinatura-prov"), import("@/lib/papel")]);
+    const p = daAssinatura(await getProvidencias(), pedido);
+    if (!p) return false;
+    const r = await gravarProvidencia("situacao", { id: p.id, situacao: "finalizada", nota: "Finalizada pela assinatura do juiz", por: (await perfil(u)).nome });
+    if (r.ok) for (const x of ["/mesa", "/providencias", "/chefia", "/"]) revalidatePath(x);
+    return Boolean(r.ok);
+  } catch {
+    return false;
+  }
+}
 
 /** Marca um pedido da fila como assinado: a linha vai para a aba "Assinados" da planilha. */
 export async function marcarAssinado(_: EstadoAssin, f: FormData): Promise<EstadoAssin> {
@@ -16,12 +30,12 @@ export async function marcarAssinado(_: EstadoAssin, f: FormData): Promise<Estad
   // Campos longos de verdade existem (ex.: dois processos num pedido só): não cortar, senão a planilha não acha a linha.
   const pedido = { recebido: t(f, "recebido", 40), processo: t(f, "processo", 400), ato: t(f, "ato", 500) };
   if (!pedido.processo) return { erro: "Pedido não identificado." };
-  if (demoMode) return { ok: true };
+  if (demoMode) return { ok: true, finalizou: await finalizarPelaAssinatura(u, pedido) };
   const r = await chamar<{ ok?: boolean; erro?: string }>({ acao: "assinado", ...pedido });
   if (!r) return { erro: "Não foi possível falar com a planilha agora. Tente de novo." };
   if (!r.ok) return { erro: r.erro || "Não foi possível marcar." };
   for (const p of ["/assinaturas", "/", "/magistrado"]) revalidatePath(p);
-  return { ok: true };
+  return { ok: true, finalizou: await finalizarPelaAssinatura(u, pedido) };
 }
 
 /** Dias em que a advocacia só marca despacho por videoconferência. */

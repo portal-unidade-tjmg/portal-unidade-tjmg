@@ -5,9 +5,11 @@ import { ehVisitante, perfil } from "@/lib/papel";
 import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { getFichas, setoresProvidencia, substitui } from "@/lib/pessoas";
 import { getProvidencias, gravarProvidencia, ORIGENS, SITUACOES_PROV, type SituacaoProv } from "@/lib/providencias";
+import { jaEncaminhada, MARCA_ASSINATURA, semIcone, type DadosAssinatura } from "@/lib/assinatura-prov";
+import { enviarParaAssinatura, opcoesPedido } from "@/lib/pedidoAssinatura";
 import { getComandos, getEventos, gravarEvento, participaDoEvento } from "@/lib/eventos";
 
-export type EstadoProv = { ok?: boolean; erro?: string; vez?: number; avisado?: number };
+export type EstadoProv = { ok?: boolean; erro?: string; msg?: string; vez?: number; avisado?: number };
 
 const t = (f: FormData, k: string, max = 300) => String(f.get(k) || "").trim().slice(0, max);
 
@@ -19,6 +21,12 @@ function revalidar() {
 function podeConferir(eu: { nome: string; magistrado: boolean }, p: { por: string }) {
   return eu.magistrado || p.por === eu.nome;
 }
+
+const lerAssinatura = (f: FormData): DadosAssinatura => ({
+  ato: t(f, "assinAto", 80),
+  urgencia: t(f, "assinUrgencia", 80),
+  destino: t(f, "assinDestino") === "conferencia" ? "conferencia" : "juiz",
+});
 
 function lerCampos(f: FormData) {
   const para = t(f, "para", 120);
@@ -34,6 +42,7 @@ function lerCampos(f: FormData) {
     descricao: t(f, "descricao", 2000),
     prazo: t(f, "prazo", 10),
     urgente: t(f, "urgente") === "1",
+    assinatura: t(f, "assinar") === "1" ? lerAssinatura(f) : null,
   };
 }
 
@@ -79,6 +88,7 @@ export async function pedirProvidencia(antes: EstadoProv, f: FormData): Promise<
     if (atual.urgente !== d.urgente) mudou.push(d.urgente ? "marcada urgente" : "urgência retirada");
     if ((atual.origem || "") !== d.origem) mudou.push("origem");
     if (atual.apoios.join("; ") !== d.apoios.join("; ")) mudou.push(d.apoios.length ? `apoios: ${d.apoios.join(" · ")}` : "apoios retirados");
+    if (JSON.stringify(atual.assinatura) !== JSON.stringify(d.assinatura)) mudou.push(d.assinatura ? "dados da assinatura" : "não vai mais para assinatura");
     if (!mudou.length) return { erro: "Nada foi alterado." };
     const r = await gravarProvidencia("editar", { id, ...d, nota: "Alterado: " + mudou.join(", "), anterior: atual.para, por: eu.nome });
     if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
@@ -220,4 +230,57 @@ export async function equipeEvento(antes: EstadoProv, f: FormData): Promise<Esta
   }
   revalidar();
   return { ok: true, vez: (antes.vez || 0) + 1 };
+}
+
+/** Opções do formulário de assinaturas, para a janela que abre na providência. */
+export async function opcoesAssinatura() {
+  await requireUser();
+  return opcoesPedido();
+}
+
+/**
+ * Encaminha para a assinatura o documento de uma providência (15/12/2026): o que já está no pedido não se pergunta
+ * de novo. Se ainda não estava cumprida, fica cumprida no mesmo gesto.
+ */
+export async function encaminharAssinatura(antes: EstadoProv, f: FormData): Promise<EstadoProv> {
+  const u = await requireUser();
+  if (await ehVisitante(u)) return { erro: "Juiz visitante tem acesso somente de leitura." };
+  const eu = await perfil(u);
+  const p = (await getProvidencias()).find((x) => x.id === t(f, "id", 40));
+  if (!p) return { erro: "Providência não encontrada. Recarregue a página." };
+  const titular = p.responsavel || p.para;
+  const comoSubst = !!titular && titular !== eu.nome && substitui(eu.nome, titular, await getFichas().catch(() => []));
+  if (titular !== eu.nome && p.para !== eu.nome && p.por !== eu.nome && !comoSubst) return { erro: "Esta providência é de outra pessoa." };
+  if (p.situacao === "finalizada" || p.situacao === "cancelada") return { erro: "Esta providência já foi encerrada." };
+  if (jaEncaminhada(p) && t(f, "denovo") !== "1") return { erro: "Este documento já foi encaminhado para assinatura." };
+
+  const porFora = t(f, "porFora") === "1";
+  const a = p.assinatura;
+  const campos = {
+    destino: t(f, "assinDestino") || a?.destino || "juiz",
+    nome: eu.nome,
+    sistema: t(f, "sistema", 40) || p.sistema,
+    sistemaOutro: "",
+    processo: t(f, "processo", 60) || p.processo.trim(),
+    ato: t(f, "assinAto", 80) || a?.ato || "",
+    atoOutro: "",
+    urgencia: t(f, "assinUrgencia", 80) || a?.urgencia || "",
+    obs: t(f, "obs", 300),
+  };
+  if (!porFora) {
+    const erro = await enviarParaAssinatura(campos, u.email);
+    if (erro) return { erro };
+  }
+  const conf = campos.destino === "conferencia";
+  const nota = [
+    porFora ? `${MARCA_ASSINATURA} (pedido feito fora da providência)` : `${MARCA_ASSINATURA}${conf ? ", com conferência da chefia" : ""}: ${campos.ato} · ${semIcone(campos.urgencia)} · processo ${campos.processo}`,
+    comoSubst ? `substituindo ${titular}` : "",
+  ].filter(Boolean).join(" · ");
+  const r = p.situacao === "cumprida"
+    ? await gravarProvidencia("comentar", { id: p.id, nota, por: eu.nome })
+    : await gravarProvidencia("situacao", { id: p.id, situacao: "cumprida", nota, por: eu.nome });
+  revalidar();
+  revalidatePath("/assinaturas");
+  if (!r.ok) return porFora ? { erro: r.erro || "Não foi possível salvar." } : { ok: true, msg: "O pedido de assinatura foi enviado, mas a providência não pôde ser atualizada. Não envie de novo: marque-a como cumprida e use “Já pedi a assinatura”." };
+  return { ok: true, vez: (antes.vez || 0) + 1, msg: porFora ? "Registrado." : conf ? "Enviada para a conferência da Chefe de Secretaria. Conferida, entra sozinha na fila do juiz." : "Enviada para a fila de assinaturas do juiz." };
 }

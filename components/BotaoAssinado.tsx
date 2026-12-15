@@ -4,7 +4,7 @@ import { marcarAssinado, type EstadoAssin } from "@/app/(portal)/magistrado/acao
 
 export function BotaoAssinado({ recebido, processo, ato }: { recebido: string; processo: string; ato: string }) {
   const [estado, acao, enviando] = useActionState<EstadoAssin, FormData>(marcarAssinado, {});
-  if (estado.ok) return <span className="assin-ok">Assinado</span>;
+  if (estado.ok) return <span className="assin-ok">Assinado{estado.finalizou ? " · providência finalizada" : ""}</span>;
   return (
     <span className="assin-acao">
       <button

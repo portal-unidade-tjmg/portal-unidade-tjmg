@@ -2,25 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { config } from "@/lib/config";
 import { RODADAS, URGENCIAS } from "@/lib/conteudo";
-import { lerFormulario } from "@/lib/formulario";
+import { opcoesPedido } from "@/lib/pedidoAssinatura";
 import { nomeCadastrado } from "@/lib/acessos";
 import { requireUser } from "@/lib/user";
 import { FormPedido, type OpcaoUrgencia } from "./FormPedido";
 import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Pedir assinatura" };
-
-const PADRAO = {
-  sistemas: ["eproc", "PJe", "SEEU", "SEI", "BNMP", "Depox"],
-  atos: ["Despacho", "Decisão", "Sentença", "Alvará", "Mandado", "Ofício", "Carta precatória", "Guia de execução", "Certidão"],
-  urgencias: [
-    "🔴 Réu preso / alvará de soltura",
-    "🔴 Liminar / tutela de urgência",
-    "🔴 CGJ/CNJ",
-    "🟠 Prazo vence hoje",
-    "🟡 Audiência próxima",
-  ],
-};
 
 const EXTRA: Record<string, { quando: string; prazo: string }> = {
   "CGJ/CNJ": { quando: "Determinação, prazo ou pedido de informações da Corregedoria ou do CNJ", prazo: "Imediato. O juiz recebe aviso por e-mail." },
@@ -35,11 +23,9 @@ function urgenciaDe(valor: string): OpcaoUrgencia {
 }
 
 export default async function Pedir() {
-  const [user, est] = await Promise.all([requireUser(), lerFormulario()]);
+  const [user, op] = await Promise.all([requireUser(), opcoesPedido()]);
   const nome = (await nomeCadastrado(user.email)) || (user.demo ? "" : user.name);
-  const sistemas = est?.sistema?.opcoes.length ? est.sistema.opcoes : PADRAO.sistemas;
-  const atos = est?.ato?.opcoes.length ? est.ato.opcoes : PADRAO.atos;
-  const urgencias = (est?.urgencia?.opcoes.length ? est.urgencia.opcoes : PADRAO.urgencias).map(urgenciaDe);
+  const urgencias = op.urgencias.map(urgenciaDe);
 
   return (
     <main className="pagina estreita">
@@ -53,10 +39,10 @@ export default async function Pedir() {
 
       <FormPedido
         nomeInicial={nome}
-        sistemas={sistemas}
-        sistemaOutro={est?.sistema?.outro ?? true}
-        atos={atos}
-        atoOutro={est?.ato?.outro ?? true}
+        sistemas={op.sistemas}
+        sistemaOutro={op.sistemaOutro}
+        atos={op.atos}
+        atoOutro={op.atoOutro}
         urgencias={urgencias}
       />
 

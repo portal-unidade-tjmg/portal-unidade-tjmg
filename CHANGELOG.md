@@ -2,6 +2,13 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-15 — versão 2.20
+
+- **Da providência para a assinatura:** a providência de minuta (comando "Elaborar minuta", "Sentenciar" ou parecido, ou marcada "Depois de pronta, vai para a assinatura do juiz") ganha o botão **Encaminhar para assinatura**. Se o pedido já traz o ato, a urgência, o sistema e o processo, é um botão só; se não, abre a janela apenas com o que falta. O documento entra na fila do juiz (ou na conferência da chefia) e a providência fica cumprida. O formulário da providência abre esses campos ao escolher um comando de minuta. Na mesa do servidor, a caixa "Documentos prontos" mostra o que falta encaminhar.
+- **Assinou, finalizou:** quando o juiz marca "Assinado", a providência que pediu aquele documento é finalizada sozinha. As demais continuam esperando o Finalizar.
+- **Assessor do juiz vê a unidade inteira:** quem tem o perfil Assessor no setor Gabinete, sem subsetor, vê na Minha mesa e em Providências tudo o que está em aberto na unidade. Vê e responde; finalizar, atribuir e cancelar seguem com o juiz e com quem pediu.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-15 — versão 2.19
 
 - **Providências na mesa do juiz:** a aba "Canal" da Minha mesa do juiz virou **"Providências"**: botão Nova providência e quatro caixas — **Com você** (o que pediram ao juiz ou ao setor "Juiz"), **Para conferir**, **Pedidas por você** e **Demais providências da unidade** (o antigo canal, com os mesmos agrupamentos).

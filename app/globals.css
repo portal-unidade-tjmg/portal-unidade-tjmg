@@ -866,3 +866,11 @@ fieldset.desp-hip legend { padding: 0; margin-bottom: 8px; }
 .reacoes-alcance { font-size: 12.5px; margin-left: 4px; }
 .aviso-alcance { margin: 6px 0 0; font-size: 13.5px; color: var(--petrol); }
 
+
+/* Providência que termina em assinatura (15/12/2026) */
+.prov-assin { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.prov-assin-topo { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.prov-assin-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 12px 14px; margin-top: 12px; align-items: end; }
+.prov-assin-grade .comp-dica, .prov-assin-fim { grid-column: 1 / -1; margin: 0; }
+.prov-assin-fim { display: flex; gap: 12px; align-items: center; }
+.prov-assin-campos { padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: 14px; }

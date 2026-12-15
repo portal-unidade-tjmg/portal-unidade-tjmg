@@ -31,7 +31,7 @@ export function DeslizarAssinado({ recebido, processo, ato }: { recebido: string
   // voltou erro: o círculo volta ao começo
   useEffect(() => { if (estado.erro) setX(0); }, [estado.erro]);
 
-  if (estado.ok) return <span className="assin-ok desliza-ok">✓ Assinado</span>;
+  if (estado.ok) return <span className="assin-ok desliza-ok">✓ Assinado{estado.finalizou ? " · providência finalizada" : ""}</span>;
   const m = max();
   const prog = m ? x / m : 0;
   return (

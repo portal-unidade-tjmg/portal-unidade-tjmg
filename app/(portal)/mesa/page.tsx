@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import "./mesa.css";
 import { requireUser } from "@/lib/user";
-import { ehMeuNome, perfil } from "@/lib/papel";
+import { ehAssessorDoJuiz, ehMeuNome, perfil } from "@/lib/papel";
 import { ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { demoMode } from "@/lib/config";
@@ -22,6 +22,7 @@ import { FormProvidencia, ProvidenciaItem } from "@/components/Providencias";
 import { LinhaProv } from "@/components/LinhaProv";
 import { PedirAcompanhar } from "@/components/Eventos";
 import { eventoAtivo, getComandos, getEventos, participaDoEvento, type Evento } from "@/lib/eventos";
+import { jaEncaminhada, vaiParaAssinatura } from "@/lib/assinatura-prov";
 import { agruparProv, CRITERIOS, type Criterio } from "@/lib/agruparProv";
 import { ListaConferencia } from "@/components/Conferencia";
 import { BotaoAssinado } from "@/components/BotaoAssinado";
@@ -289,7 +290,7 @@ function CaixaProv({ id, titulo, sub, vazio, lista, hoje, euNome, leitor, equipe
 
 /** Canal — painel consolidado (10/12; linhas fechadinhas e agrupamentos desde 11/12):
     cada pedido numa linha que abre com a conversa, agrupado pelo critério dos chips. */
-function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = [], leitor = false, ag, equipe = [] }: { provs: Providencia[]; demais: Providencia[]; eventos: Evento[]; hoje: string; euNome: string; meusSetores?: string[]; leitor?: boolean; ag: Criterio; equipe?: string[] }) {
+function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = [], leitor = false, ag, equipe = [], magistrado = true }: { magistrado?: boolean; provs: Providencia[]; demais: Providencia[]; eventos: Evento[]; hoje: string; euNome: string; meusSetores?: string[]; leitor?: boolean; ag: Criterio; equipe?: string[] }) {
   // O que está com o juiz, o que ele pediu e o que espera a conferência dele têm caixa própria, acima; aqui ficam as demais.
   const abertas = demais;
   const d = new Date(hoje + "T12:00:00Z");
@@ -308,7 +309,7 @@ function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = 
       <div className="pv-chips" style={{ margin: "0 0 10px" }}>
         <span className="rotulo">Agrupar por:</span>
         {(Object.keys(CRITERIOS) as Criterio[]).map((c) => (
-          <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`/mesa?ag=${c}#providencias`} scroll={false}>{CRITERIOS[c]}</Link>
+          <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`/mesa?ag=${c}#${magistrado ? "providencias" : "ms-canal"}`} scroll={false}>{CRITERIOS[c]}</Link>
         ))}
       </div>
       <div className="pv-caixa" style={{ borderTop: "3px solid var(--ink)" }}>
@@ -325,7 +326,7 @@ function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = 
                 </div>
               )}
               {g.itens.map((p) => (
-                <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={ev ? "" : nomeEv.get(p.eventoId) || ""} euNome={euNome} magistrado={!leitor} equipe={equipe} podeMover={!leitor} podeAssumir={!leitor && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
+                <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={ev ? "" : nomeEv.get(p.eventoId) || ""} euNome={euNome} magistrado={magistrado && !leitor} equipe={equipe} podeMover={!leitor && (magistrado || p.por === euNome)} podeAssumir={!leitor && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
               ))}
             </div>
           );
@@ -615,11 +616,20 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
 
   /* ---------------- Mesa do servidor (e das chefias) ---------------- */
   const minhas = ordenarProv(provs.filter((p) => (p.para === eu.nome || p.responsavel === eu.nome) && comServidor(p)));
+  // O assessor do juiz acompanha as providências da unidade inteira (15/12/2026); age só nas dele e nas que pediu.
+  const assessor = await ehAssessorDoJuiz(u);
   const meuPreparo = preparo.filter((x) => x.prep.responsavel === eu.nome && x.prep.situacao !== "pronta");
   const paraHoje = minhas.filter((p) => p.urgente || (p.prazo && p.prazo <= hoje)).length;
   const filaSetor = provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel && comServidor(p)).length;
   const pedidasPorMim = provs.filter((p) => p.por === eu.nome && aberta(p)).length;
   const emApoio = ordenarProv(provs.filter((p) => p.apoios.includes(eu.nome) && p.para !== eu.nome && p.responsavel !== eu.nome && comServidor(p)));
+  // Minutas cumpridas cujo pedido de assinatura ainda não saiu (15/12/2026).
+  const prontas = ordenarProv(provs.filter((p) => p.situacao === "cumprida" && (p.para === eu.nome || p.responsavel === eu.nome) && vaiParaAssinatura(p)));
+  // As encaminhadas hoje ficam à vista, como confirmação.
+  const minutas = prontas.filter((p) => !jaEncaminhada(p) || dataIso(p.alteradoEm).slice(0, 10) === hoje);
+  const nFalta = minutas.filter((p) => !jaEncaminhada(p)).length;
+  const jaNaMesa = new Set([...minhas, ...emApoio, ...minutas, ...provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel)]);
+  const daUnidade = assessor ? ordenarProv(provs.filter((p) => aberta(p) && !jaNaMesa.has(p))) : [];
   // Substitutos (14/12/2026): as providências dos colegas que a pessoa substitui aparecem sempre, e ela pode concluí-las.
   const substAtivo = substitutosAtivos(fichas);
   const substituo = titularesDe(eu.nome, fichas).map((x) => ({
@@ -668,7 +678,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
     <main className="pagina">
       <AtualizarSozinha />
       <div className="mesa-topo">
-        {cab(eu.chefia ? "As suas tarefas e a carga da Secretaria, numa página." : chefeContadoria ? "As suas tarefas e a carga da Contadoria, numa página." : "Tudo o que está com você, na ordem do que vence primeiro.")}
+        {cab(eu.chefia ? "As suas tarefas e a carga da Secretaria, numa página." : chefeContadoria ? "As suas tarefas e a carga da Contadoria, numa página." : assessor ? "O que está com você, na ordem, e as providências de toda a unidade." : "Tudo o que está com você, na ordem do que vence primeiro.")}
         <ul className="mesa-chips">
           {eu.chefia && <li className={urgConf ? "terra" : ""}><b>{emConfN}</b>para conferir{urgConf ? ` (${urgConf} urgente${urgConf === 1 ? "" : "s"})` : ""}</li>}
           <li className={paraHoje ? "terra" : ""}><b>{paraHoje}</b>para hoje</li>
@@ -676,15 +686,16 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
           {emApoio.length > 0 && <li className="azul"><b>{emApoio.length}</b>em apoio</li>}
           {nSubst > 0 && <li className="azul"><b>{nSubst}</b>como substituto</li>}
           <li><b>{filaSetor}</b>na fila do setor</li>
+          {assessor && <li className="azul"><a href="#ms-canal"><b>{provs.filter(aberta).length}</b>em aberto na unidade</a></li>}
           <li className="verde"><b>{pedidasPorMim}</b>pedida{pedidasPorMim === 1 ? "" : "s"} por mim</li>
         </ul>
       </div>
       {erro}
-      <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo={false} chefia={eu.chefia || chefeContadoria} hoje={hoje} evAtivo={evSel?.id || ""} />
+      <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo={false} chefia={eu.chefia || chefeContadoria || assessor} hoje={hoje} evAtivo={evSel?.id || ""} />
       <div className="mesa-grid">
         <div className="mesa-main">
           {confChefia}
-          {evSel && (participaDoEvento(evSel, eu.nome) || eu.chefia || chefeContadoria) && (
+          {evSel && (participaDoEvento(evSel, eu.nome) || eu.chefia || chefeContadoria || assessor) && (
             <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado={false} podeMover meusSetores={meusSetores} />
           )}
           <section aria-labelledby="ms-agora">
@@ -692,6 +703,14 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
             {agora.length === 0 && <Vazio tom="ok">Nada pendente com você. Bom sinal.</Vazio>}
             {agora.map((i) => i.el)}
           </section>
+          {minutas.length > 0 && (
+            <section aria-labelledby="ms-assin">
+              <h2 id="ms-assin" className="sec">Documentos prontos — {nFalta ? `${nFalta} por encaminhar para assinatura` : "encaminhados hoje"}</h2>
+              <div className="pv-caixa">
+                {minutas.map((p) => <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} podeMover magistrado={false} abrir={nFalta === 1 && !jaEncaminhada(p)} />)}
+              </div>
+            </section>
+          )}
           {emApoio.length > 0 && (
             <section aria-labelledby="ms-apoio">
               <h2 id="ms-apoio" className="sec">Em apoio — a conclusão é do colega</h2>
@@ -719,6 +738,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
             )}
           </section>
           <FilaDoSetor eu={eu} lista={provs} hoje={hoje} setores={meusSetores} />
+          {assessor && <CanalConsolidado magistrado={false} provs={provs} demais={daUnidade} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} ag={ag} />}
           {eu.chefia && <QuadroCarga titulo="Secretaria" prefixo="Secretaria" provs={provs} fichas={fichas} hoje={hoje} />}
           {chefeContadoria && <QuadroCarga titulo="Contadoria" prefixo="Contadoria" provs={provs} fichas={fichas} hoje={hoje} />}
         </div>

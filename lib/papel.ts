@@ -102,6 +102,18 @@ export async function acessoRaioX(u: User): Promise<{ ver: boolean; enviar: bool
 }
 
 /**
+ * Assessor do juiz: a mesma regra do Raio-X e da Pauta — perfil "Assessor" (ou cargo "Assessor(a) do Juiz") no
+ * Gabinete, sem subsetor (assessores de outros juízes têm subsetor). Vê as providências da unidade inteira (15/12/2026).
+ */
+export async function ehAssessorDoJuiz(u: User): Promise<boolean> {
+  if (DEMO_VISITANTE || (demoMode && !DEMO_COMO)) return false;
+  const { getFichas } = await import("./pessoas");
+  const e = u.email.trim().toLowerCase();
+  const f = (await getFichas().catch(() => [])).find((x) => (DEMO_COMO ? x.nome === DEMO_COMO : x.email === e));
+  return Boolean(f && (/^assessor/i.test(f.perfil) || /^assessora? d[oe] ju[ií]z/i.test(f.cargo)) && /^gabinete$/i.test(f.setor) && !f.subsetor && !/visitante/i.test(f.perfil));
+}
+
+/**
  * Todos os nomes com que o juiz logado pode aparecer como destinatário de uma providência: o do perfil, os da
  * aba Acessos e o da ficha (aba Equipe) com o e-mail dele — para o administrador, com qualquer e-mail de
  * MAGISTRADO_EMAILS. Comparação sem acento, para o pedido não se perder por diferença de grafia entre as abas.

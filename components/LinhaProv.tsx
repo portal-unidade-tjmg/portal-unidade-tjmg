@@ -1,5 +1,6 @@
 import { ProvidenciaItem, type ProvView } from "./Providencias";
 import { apresentarTexto } from "@/lib/texto";
+import { jaEncaminhada, vaiParaAssinatura } from "@/lib/assinatura-prov";
 
 /**
  * Providência "fechadinha" (Providências 3.0): uma linha com comando, processo,
@@ -44,7 +45,7 @@ export function LinhaProv({ p, hoje, eventoNome = "", mostrarEvento = true, abri
         </span>
         <span className="pv-quem"><b>{p.por === euNome ? "você" : primeiro(p.por)}</b> → {destino === euNome || p.para === euNome ? "você" : destino}{p.setorDestino && p.responsavel ? ` · com ${primeiro(p.responsavel)}` : ""}</span>
         {p.prazo && comServidor && <span className={`pv-prazo ${vencida || p.prazo <= hoje ? "vence" : ""}`}>{vencida ? "venceu " : ""}{br(p.prazo)}</span>}
-        <span className={`pv-sit ${TOM[p.situacao]}`}>{SIT_CURTA[p.situacao] || p.situacao}</span>
+        <span className={`pv-sit ${TOM[p.situacao]}`}>{p.situacao === "cumprida" && vaiParaAssinatura(p) && jaEncaminhada(p) ? "enviada p/ assinatura" : SIT_CURTA[p.situacao] || p.situacao}</span>
         <span className="pv-seta" aria-hidden>▸</span>
       </summary>
       <div className="pv-aberta">
