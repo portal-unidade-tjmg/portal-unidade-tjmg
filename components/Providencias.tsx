@@ -1,6 +1,8 @@
 "use client";
 import { apresentarTexto } from "@/lib/texto";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { vaiParaAssinatura, type DadosAssinatura } from "@/lib/assinatura-prov";
+import { CamposAssinatura, EncaminharAssinatura } from "./EncaminharAssinatura";
 import { interagirProvidencia, mudarProvidencia, pedirProvidencia, type EstadoProv } from "@/app/(portal)/providencias/acao";
 
 export const ORIGENS = ["Despacho com advogado", "Audiência", "Análise de processo", "Outro"];
@@ -26,6 +28,7 @@ export type ProvView = {
   eventoId: string;
   sistema: string;
   apoios: string[];
+  assinatura: DadosAssinatura | null;
   historico: { em: string; por: string; situacao: string; nota: string }[];
 };
 
@@ -148,6 +151,7 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
           </div>
         </div>
       )}
+      <CamposAssinatura comando={i ? i.comando : comando} inicial={i ? i.assinatura : undefined} />
       <label className="campo">
         <span className="rot">Processo <span className="opc">opcional</span></span>
         <input name="processo" className="ent proc-ent" inputMode="numeric" maxLength={40} defaultValue={i?.processo ?? sg?.processo} placeholder="0000000-00.0000.8.13.0000" />
@@ -349,6 +353,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
           </span>
         </div>
       )}
+      {!magistrado && podeMover && aberta && vaiParaAssinatura(p) && <EncaminharAssinatura p={p} />}
       {escolher && !feito && (
         <div className="aviso-recusa prov-escolher">
           <select className="ent" value={alvoSel} onChange={(e) => setAlvoSel(e.target.value)} aria-label={escolher === "atribuir" ? "Servidor que recebe a providência" : "Servidor que entra como apoio"}>

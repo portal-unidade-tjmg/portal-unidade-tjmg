@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import "../mesa/mesa.css";
 import { requireUser } from "@/lib/user";
-import { perfil } from "@/lib/papel";
+import { ehAssessorDoJuiz, perfil } from "@/lib/papel";
 import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { setoresDe, setoresProvidencia } from "@/lib/pessoas";
 import { aberta, comServidor, getProvidencias, type Providencia } from "@/lib/providencias";
@@ -164,7 +164,8 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   const filtro = sp.para && destinos.has(sp.para) ? sp.para : "";
   const ag: Criterio = sp.ag && sp.ag in CRITERIOS ? (sp.ag as Criterio) : "ordem";
   const todas = lista || [];
-  const veTudo = eu.magistrado || eu.visitante;
+  const assessor = !eu.magistrado && !eu.visitante && (await ehAssessorDoJuiz(u));
+  const veTudo = eu.magistrado || eu.visitante || assessor;
 
   // Quem está na equipe de um evento vê TODAS as providências dele (lógica de projeto).
   const meusEventos = new Set(eventos.filter((e) => participaDoEvento(e, eu.nome)).map((e) => e.id));
@@ -182,7 +183,7 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   const encerradas = visiveis.filter((p) => !aberta(p));
   const grupos = agruparProv(abertas, ag, eventos);
   const eventosForm = eventos.filter((e) => eventoAtivo(e, hoje)).map((e) => ({ id: e.id, nome: e.nome }));
-  const chips = veTudo
+  const chips = veTudo && !assessor
     ? [
         { n: abertas.length, t: "em aberto" },
         { n: abertas.filter((p) => p.setorDestino && !p.responsavel && p.situacao !== "cumprida").length, t: "sem responsável", tom: "terra" },

@@ -1,5 +1,6 @@
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
+import { separarAssinatura } from "./assinatura-prov";
 import { readSheet } from "./google";
 import { getPrioridades } from "./oab";
 import { separarHipotese } from "./hipoteses";
@@ -305,7 +306,7 @@ export async function getMovimento(): Promise<Movimento> {
       tipo: "Providência", quando: curtoData(r[1] || ""), ms: ini, processo: (r[4] || "").trim(),
       quem: (r[2] || "").trim(), oab: "", atendeu: (cumpr?.[2] || r[14] || r[3] || (r[13] ? `Setor ${r[13]}` : "")).trim(),
       situacao: SIT_PROV[(r[9] || "").trim()] || (r[9] || "").trim(), concluidoEm: cumpr ? curtoData(cumpr[1] || "") : "",
-      dias: cumpr ? dias(ini, fim) : null, resumo: [(r[15] || "").trim(), (r[6] || "").trim().slice(0, 140)].filter(Boolean).join(" — "),
+      dias: cumpr ? dias(ini, fim) : null, resumo: [(r[15] || "").trim(), separarAssinatura(r[6] || "").descricao.trim().slice(0, 140)].filter(Boolean).join(" — "),
       advChave: "", rotulos: [], marcas,
     });
   }
