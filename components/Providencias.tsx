@@ -115,10 +115,12 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
           <span className="rot">Para quem</span>
           <select name="para" className="ent" defaultValue={i?.para || sg?.para || ""} required>
             <option value="" disabled>Escolha o destinatário</option>
+            {/* Na edição, quem já é o destinatário (ex.: o juiz) fica na lista mesmo fora da equipe. */}
+            {i?.para && !equipe.includes(i.para) && !juizes.includes(i.para) && <option>{i.para}</option>}
             {juizes.length > 0 ? (
               <>
+                <optgroup label={juizes.length === 1 ? "Juiz" : "Juízes"}>{juizes.filter((n) => !equipe.includes(n)).map((n) => <option key={n}>{n}</option>)}</optgroup>
                 <optgroup label="Servidores">{equipe.map((n) => <option key={n}>{n}</option>)}</optgroup>
-                <optgroup label="Juízes">{juizes.filter((n) => !equipe.includes(n)).map((n) => <option key={n}>{n}</option>)}</optgroup>
               </>
             ) : (
               equipe.map((n) => <option key={n}>{n}</option>)
@@ -253,6 +255,8 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
   const comServidor = p.situacao === "pendente" || p.situacao === "andamento" || p.situacao === "aguardando" || p.situacao === "ajuste";
   const aberta = comServidor || p.situacao === "cumprida";
   const vencida = comServidor && p.prazo && p.prazo < hoje;
+  // Quem pediu confere o que foi cumprido (a ação já permitia; faltava o botão fora da mesa do juiz).
+  const confere = magistrado || (Boolean(euNome) && p.por === euNome);
   const semResponsavel = Boolean(p.setorDestino) && !p.responsavel;
   const ultimoAjuste = p.situacao === "ajuste" ? [...p.historico].reverse().find((h) => h.situacao === "ajuste") : undefined;
   return (
@@ -270,7 +274,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
       {p.apoios.length > 0 && <div className="prov-para prov-apoios">Apoio de <b>{p.apoios.join(" · ")}</b><span className="muted"> · a conclusão é de {p.para ? p.para.split(" ").slice(0, 2).join(" ") : "quem assumir"}</span></div>}
       <div className="prov-desc">{apresentarTexto(p.descricao)}</div>
       {p.processo && <div className="item-m"><span className="proc-inline">{p.processo}</span></div>}
-      {!conversa && ultimoAjuste?.nota && <p className="comp-prov prov-ajuste"><b>Ajuste pedido pelo juiz:</b> {ultimoAjuste.nota}</p>}
+      {!conversa && ultimoAjuste?.nota && <p className="comp-prov prov-ajuste"><b>Ajuste pedido:</b> {ultimoAjuste.nota}</p>}
       {!conversa && p.situacao === "cumprida" && p.resposta && <p className="comp-prov"><b>O que foi feito:</b> {p.resposta}</p>}
       <div className="comp-rodape muted">
         Pedida por {p.por || "—"} em {p.em}
@@ -319,10 +323,10 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
           {p.setorDestino && p.responsavel && comServidor && (p.responsavel === euNome || magistrado) && (
             <button type="button" className="btn-texto" disabled={ocupado} onClick={() => interagir("devolver")}>Devolver ao setor</button>
           )}
-          {magistrado && p.situacao === "cumprida" && (
+          {confere && p.situacao === "cumprida" && (
             <button type="button" className="btn btn-principal btn-p" disabled={ocupado} onClick={() => mudar("finalizada")}>Finalizar</button>
           )}
-          {magistrado && (p.situacao === "cumprida" || p.situacao === "finalizada") && (
+          {(p.situacao === "cumprida" ? confere : magistrado && p.situacao === "finalizada") && (
             <button type="button" className="btn-texto" disabled={ocupado} onClick={() => setNota((v) => (v === "ajuste" ? "" : "ajuste"))}>Reabrir para ajuste</button>
           )}
           {magistrado && comServidor && (

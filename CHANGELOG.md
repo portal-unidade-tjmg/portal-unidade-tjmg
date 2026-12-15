@@ -2,6 +2,14 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-15 — versão 2.19
+
+- **Providências na mesa do juiz:** a aba "Canal" da Minha mesa do juiz virou **"Providências"**: botão Nova providência e quatro caixas — **Com você** (o que pediram ao juiz ou ao setor "Juiz"), **Para conferir**, **Pedidas por você** e **Demais providências da unidade** (o antigo canal, com os mesmos agrupamentos).
+- **Corrigido — pedido dirigido ao juiz:** o formulário oferecia o nome do juiz, mas a gravação recusava ("Colaborador não encontrado na equipe"). Agora aceita; o juiz vem primeiro na lista, também no formulário da Chefia.
+- **Quem pediu confere:** quando o pedido é cumprido, quem pediu tem os botões Finalizar e Reabrir para ajuste (o juiz continua podendo em todos).
+- **Finalizada ou cancelada sai da mesa** de todos os envolvidos, inclusive da caixa do evento (segue na contagem e no histórico, em Providências). A Minha mesa e Providências se atualizam sozinhas ao voltar para a aba e a cada 2 minutos, sem interromper quem digita.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-15 — versão 2.18
 
 - **Prioridade legal com alerta da urgência concreta:** ao escolher a hipótese, o advogado vê que a prioridade legal não passa o processo à frente de todos — entre as prioridades vale a ordem cronológica (art. 12, § 3º, do CPC) — e que, para ser analisado antes, precisa demonstrar a urgência concreta (art. 12, § 2º, IX). O campo passa a ser "Qual a urgência concreta do caso?" (mínimo de 30 caracteres); a folha Despacho repete o aviso.

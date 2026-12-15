@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 /**
- * Mesa do juiz em abas (aprovada em 13/12/2026): Agora · Assinar · Canal · Unidade · Números.
+ * Mesa do juiz em abas (aprovada em 13/12/2026): Agora · Assinar · Providências · Unidade · Números.
  * Uma aba por vez; o indicador escuro desliza até a aba da vez e o conteúdo entra pelo lado
- * de onde veio. A aba fica no endereço (#assinar, #canal…), então links e o voltar funcionam.
+ * de onde veio. A aba fica no endereço (#assinar, #providencias…), então links e o voltar funcionam.
  */
 export type Aba = { id: string; rotulo: string; n?: number; urg?: boolean; conteudo: React.ReactNode };
 

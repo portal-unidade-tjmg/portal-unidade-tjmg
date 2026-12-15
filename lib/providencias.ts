@@ -143,6 +143,13 @@ export const comServidor = (p: Pick<Providencia, "situacao">) => p.situacao === 
 /** Ainda não encerrada pelo juiz (inclui as cumpridas aguardando conferência). */
 export const aberta = (p: Pick<Providencia, "situacao">) => comServidor(p) || p.situacao === "cumprida";
 
+/**
+ * Está com o juiz: pedida a ele, assumida por ele ou feita ao setor "Juiz" e ainda sem responsável (15/12/2026).
+ * `meu` vem de `ehMeuNome` (lib/papel).
+ */
+export const comOJuiz = (p: Pick<Providencia, "situacao" | "para" | "responsavel" | "setorDestino">, meu: (n: string) => boolean) =>
+  comServidor(p) && (meu(p.para) || meu(p.responsavel) || (/^ju[ií]z$/i.test(p.setorDestino) && !p.responsavel));
+
 /** Abertas primeiro: urgentes, depois por prazo, depois pela data do pedido. */
 export function ordenarProv(l: Providencia[]) {
   const data = (s: string) => s.replace(/^(\d{2})\/(\d{2})\/(\d{4})(.*)$/, "$3-$2-$1$4");

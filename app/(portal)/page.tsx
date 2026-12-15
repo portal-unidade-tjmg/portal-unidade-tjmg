@@ -4,8 +4,8 @@ import { getFila, getMural, getPauta, quemEstaFora } from "@/lib/dados";
 import { ddmm, hm, longDate, monthName, saudacao, ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { getCompromissos, proximos, TIPOS_COMP } from "@/lib/compromissos";
-import { aberta, comServidor, getProvidencias, ordenarProv } from "@/lib/providencias";
-import { perfil } from "@/lib/papel";
+import { aberta, comOJuiz, comServidor, getProvidencias, ordenarProv } from "@/lib/providencias";
+import { ehMeuNome, perfil } from "@/lib/papel";
 import { getReacoes, resumir } from "@/lib/reacoes";
 import { Reacoes } from "@/components/Reacoes";
 import { AvisoHome } from "@/components/AvisoHome";
@@ -74,12 +74,14 @@ export default async function Inicio() {
     }
   }
   const meuEmail = user.email.toLowerCase();
-  const minhasProv = ordenarProv((provs || []).filter((p) => comServidor(p) && p.para === eu.nome));
+  // A mesma conta da Minha mesa: pedidas à pessoa ou assumidas por ela; para o juiz, também as do setor "Juiz".
+  const meu = eu.magistrado ? await ehMeuNome(user, eu.nome) : (n: string) => n === eu.nome;
+  const minhasProv = ordenarProv((provs || []).filter((p) => (eu.magistrado ? comOJuiz(p, meu) : comServidor(p) && (meu(p.para) || meu(p.responsavel)))));
   // Para conferir: juiz, todas as cumpridas; chefia, as que pediu.
   const pedidasProv = eu.magistrado || eu.chefia
     ? (provs || []).filter((p) => aberta(p) && (eu.magistrado || p.por === eu.nome))
     : [];
-  const nConferir = pedidasProv.filter((p) => p.situacao === "cumprida").length;
+  const nConferir = pedidasProv.filter((p) => p.situacao === "cumprida" && !(meu(p.responsavel || p.para) && !meu(p.por))).length;
   const semana = comps ? proximos(comps).filter((c) => c.data <= addDays(hoje, 7)) : [];
   const dia = pauta?.dias[0];
   const [, mesAtual, diaAtual] = hoje.split("-").map(Number);

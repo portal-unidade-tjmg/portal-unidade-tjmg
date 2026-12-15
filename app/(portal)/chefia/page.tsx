@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/user";
 import { perfil } from "@/lib/papel";
-import { nomesEquipe } from "@/lib/tarefas";
+import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
+import { setoresProvidencia } from "@/lib/pessoas";
 import { getProvidencias } from "@/lib/providencias";
 import { ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
@@ -25,7 +26,7 @@ export default async function Chefia({ searchParams }: { searchParams: Promise<{
       </main>
     );
   }
-  const [lista, equipe, sp, confs] = await Promise.all([seguro(getProvidencias()), nomesEquipe(), searchParams, listarConferencia()]);
+  const [lista, equipe, sp, confs, setores, juizes] = await Promise.all([seguro(getProvidencias()), nomesEquipe(), searchParams, listarConferencia(), setoresProvidencia(), nomesJuizes()]);
   const emConf = aguardando(confs).map((p) => ({ id: p.id, recebido: p.recebido, urgencia: rotuloUrgencia(p.urgencia), urgente: /^🔴/.test(p.urgencia) || /preso|alvar|liminar|tutela|cgj|cnj/i.test(p.urgencia), ato: rotuloAto(p), sistema: rotuloSistema(p), processo: p.processo, nome: p.nome, obs: p.obs }));
   const hoje = ymd();
   const todas = lista || [];
@@ -53,7 +54,7 @@ export default async function Chefia({ searchParams }: { searchParams: Promise<{
       </ul>
       <ListaConferencia itens={emConf} />
       {!lista && <Vazio tom="erro">Não foi possível ler as providências agora.</Vazio>}
-      <ProvidenciasPedidas eu={eu} lista={todas} equipe={equipe} hoje={hoje} filtro={filtro} rota="/chefia" />
+      <ProvidenciasPedidas eu={eu} lista={todas} equipe={equipe} setores={setores} juizes={juizes} hoje={hoje} filtro={filtro} rota="/chefia" />
       {todas.some((p) => p.para === eu.nome) && <ProvidenciasRecebidas eu={eu} lista={todas} hoje={hoje} titulo="Pedidas a você" />}
     </main>
   );

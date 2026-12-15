@@ -14,6 +14,7 @@ import { ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
 import { FormProvidencia } from "@/components/Providencias";
+import { AtualizarSozinha } from "@/components/mesa/AtualizarSozinha";
 import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Providências" };
@@ -144,7 +145,7 @@ function CaixaAgrupada({ titulo, sub, grupos, eventos, eu, euNome, hoje, meusSet
 
 export default async function Providencias({ searchParams }: { searchParams: Promise<{ para?: string; ag?: string ; ev?: string }> }) {
   const u = await requireUser();
-  const [eu, lista, equipe, setores, juizes, meusSetores, eventos, comandos, sp] = await Promise.all([
+  const [eu, lista, equipe, setores, juizes, setoresMeus, eventos, comandos, sp] = await Promise.all([
     perfil(u),
     seguro(getProvidencias()),
     nomesEquipe(),
@@ -155,6 +156,8 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
     getComandos(),
     searchParams,
   ]);
+  // O juiz sempre vê (e assume) o que foi pedido ao setor "Juiz".
+  const meusSetores = eu.magistrado ? [...new Set([...setoresMeus, "Juiz"])] : setoresMeus;
   const hoje = ymd();
   const erro = !lista && <Vazio tom="erro">Não foi possível ler as providências agora. Tente de novo em alguns minutos.</Vazio>;
   const destinos = new Set([...(equipe || []).map((n) => n), ...juizes, ...setores.map((s) => `Setor: ${s}`)]);
@@ -195,6 +198,7 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
 
   return (
     <main className="pagina">
+      <AtualizarSozinha />
       <div className="mesa-topo">
         <div>
           <TituloPagina etq="Providências" a="Pedidos" b="entre os setores." />
