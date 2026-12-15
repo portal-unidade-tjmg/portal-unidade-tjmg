@@ -179,6 +179,12 @@ export function FormDespacho(p: Props) {
             </label>
           )}
           <p className="dp-nota">Sem uma dessas hipóteses, o processo segue a ordem cronológica de conclusão (art. 12 do CPC).</p>
+          {hipoteseOk && (
+            <div className="dp-alerta" role="note">
+              <b>Atenção: a prioridade legal não passa o processo à frente de todos.</b>
+              <p>Os processos com prioridade legal seguem, entre si, a ordem cronológica de conclusão (art. 12, § 3º, do CPC). Para ser analisado antes dos que já aguardam, é preciso <b>demonstrar a urgência concreta do caso</b>: a causa que exija urgência no julgamento, assim reconhecida por decisão fundamentada (art. 12, § 2º, IX, do CPC).</p>
+            </div>
+          )}
         </fieldset>
       )}
 
@@ -274,8 +280,8 @@ export function FormDespacho(p: Props) {
             </label>
           </div>
           <label className="campo">
-            <span className="rot">{prioridade ? "Por que o processo precisa de prioridade?" : "Assunto do despacho"}</span>
-            <textarea name="assunto" className="ent" rows={3} placeholder={prioridade ? "Em poucas linhas, o motivo da urgência." : "Em poucas linhas, o que será tratado."} />
+            <span className="rot">{prioridade ? "Qual a urgência concreta do caso?" : "Assunto do despacho"}</span>
+            <textarea name="assunto" className="ent" rows={3} placeholder={prioridade ? "O fato que torna o caso urgente e o que se perde se ele esperar a sua vez (ex.: risco à saúde, prazo, perecimento do direito)." : "Em poucas linhas, o que será tratado."} />
           </label>
 
           {estado.erro && <div className="erro" role="alert">{estado.erro}</div>}

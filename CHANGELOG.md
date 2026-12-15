@@ -2,6 +2,12 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-15 — versão 2.18
+
+- **Prioridade legal com alerta da urgência concreta:** ao escolher a hipótese, o advogado vê que a prioridade legal não passa o processo à frente de todos — entre as prioridades vale a ordem cronológica (art. 12, § 3º, do CPC) — e que, para ser analisado antes, precisa demonstrar a urgência concreta (art. 12, § 2º, IX). O campo passa a ser "Qual a urgência concreta do caso?" (mínimo de 30 caracteres); a folha Despacho repete o aviso.
+- **Na equipe (Prioridades), para o pedido de prioridade legal:** "Tem urgência concreta" (selo vermelho; o pedido segue aberto e o advogado vê "Em apreciação") e "Segue a ordem das prioridades" (encerra; o advogado vê, em azul, que o processo seguirá a ordem cronológica de conclusão das demais prioridades legais, art. 12, § 3º).
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-15 — versão 2.17
 
 - **Assinadas por você:** na página Assinaturas, só para o juiz, uma janela abaixo da fila com o que saiu da fila nos últimos 7 dias, por dia (hoje aberto): hora, ato, urgência, processo, sistema e quem pediu (lido da aba Assinados).

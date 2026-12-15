@@ -216,7 +216,7 @@ export type MeuPedido = {
   processo: string;
   quando: string; // dd/mm/aaaa
   tipo: "mensal" | "avulso";
-  situacao: "fila" | "apreciacao" | "concluido" | "sem_prioridade";
+  situacao: "fila" | "apreciacao" | "concluido" | "sem_prioridade" | "ordem_prioridades";
   /** Só nos pedidos de prioridade legal (feitos na tela de despacho): o motivo que o advogado escreveu e o despacho junto, se houve. */
   motivo?: string;
   categoria?: string;
@@ -228,10 +228,11 @@ export const SITUACAO_OAB: Record<MeuPedido["situacao"], string> = {
   apreciacao: "Em apreciação",
   concluido: "Concluído",
   sem_prioridade: "Sem prioridade legal",
+  ordem_prioridades: "Na ordem das prioridades",
 };
 
 const mapaSituacao = (s: string): MeuPedido["situacao"] =>
-  s === "finalizado" ? "concluido" : s === "sem_prioridade" ? "sem_prioridade" : s === "andamento" ? "apreciacao" : "fila";
+  s === "finalizado" ? "concluido" : s === "sem_prioridade" ? "sem_prioridade" : s === "ordem_prioridades" ? "ordem_prioridades" : s === "andamento" || s === "urgencia" ? "apreciacao" : "fila";
 
 /** Pedidos de prioridade do advogado logado (indicações do mês e pedidos avulsos), últimos 2 meses. */
 export async function meusPedidos(email: string): Promise<MeuPedido[]> {
@@ -240,6 +241,7 @@ export async function meusPedidos(email: string): Promise<MeuPedido[]> {
       { processo: "5001234-11.2025.8.13.0000", quando: "02/12/2026", tipo: "mensal", situacao: "apreciacao" },
       { processo: "5000999-33.2026.8.13.0000", quando: "04/12/2026", tipo: "avulso", situacao: "fila", categoria: "Réu preso", motivo: "Réu preso há 90 dias sem audiência designada.", despacho: "16/12/2026 14:10" },
       { processo: "5004321-22.2024.8.13.0000", quando: "03/11/2026", tipo: "mensal", situacao: "concluido" },
+      { processo: "5003579-10.2025.8.13.0000", quando: "10/11/2026", tipo: "avulso", situacao: "ordem_prioridades", categoria: "Parte com 60 anos ou mais", motivo: "Autora idosa aguarda a sentença." },
       { processo: "5002468-44.2026.8.13.0000", quando: "05/11/2026", tipo: "avulso", situacao: "sem_prioridade", categoria: "Outra", motivo: "Cliente aguarda a sentença há oito meses." },
     ];
   }

@@ -14,10 +14,14 @@ export const SITUACOES = {
   finalizado: "Finalizado",
   /** Analisado e sem prioridade legal: o processo segue a ordem do art. 12 do CPC (14/12/2026). */
   sem_prioridade: "Sem prioridade legal",
+  /** Tem prioridade legal, mas sem urgência demonstrada: segue a ordem das demais prioridades (art. 12, § 3º, do CPC) — 15/12/2026. */
+  ordem_prioridades: "Na ordem das prioridades legais",
+  /** A equipe viu urgência concreta (art. 12, § 2º, IX, do CPC): segue para o juiz; o advogado vê "Em apreciação" (15/12/2026). */
+  urgencia: "Urgência concreta",
 } as const;
 export type Situacao = keyof typeof SITUACOES;
 /** Finalizado ou sem prioridade legal: o pedido já foi analisado. */
-export const encerrada = (s: string) => s === "finalizado" || s === "sem_prioridade";
+export const encerrada = (s: string) => s === "finalizado" || s === "sem_prioridade" || s === "ordem_prioridades";
 
 export type Tarefa = {
   chave: string;

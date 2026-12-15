@@ -21,10 +21,14 @@ export async function moverTarefa(antes: EstadoTarefa, f: FormData): Promise<Est
   let responsavel = t(f, "responsavel");
   let situacao = t(f, "situacao") as Situacao;
 
-  if (atalho === "assumir") { responsavel = eu; if (!encerrada(situacao)) situacao = "andamento"; }
+  if (atalho === "assumir") { responsavel = eu; if (!encerrada(situacao) && situacao !== "urgencia") situacao = "andamento"; }
   if (atalho === "finalizar") { situacao = "finalizado"; if (!responsavel) responsavel = eu; }
   // Não é prioridade legal: o advogado vê que o processo segue a ordem cronológica do art. 12 do CPC.
   if (atalho === "semprioridade") { situacao = "sem_prioridade"; if (!responsavel) responsavel = eu; }
+  // Prioridade legal sem urgência demonstrada: segue a ordem das demais prioridades (art. 12, § 3º, do CPC).
+  // Urgência concreta: o pedido continua aberto, marcado para o juiz; o advogado vê "Em apreciação".
+  if (atalho === "urgencia") { situacao = "urgencia"; if (!responsavel) responsavel = eu; }
+  if (atalho === "ordemprioridades") { situacao = "ordem_prioridades"; if (!responsavel) responsavel = eu; }
   if (atalho === "reabrir") situacao = responsavel ? "andamento" : "pendente";
 
   // Atribuir a um servidor: só o juiz; o escolhido passa a responsável e recebe aviso por e-mail.
@@ -38,7 +42,7 @@ export async function moverTarefa(antes: EstadoTarefa, f: FormData): Promise<Est
     const nomes = await nomesEquipe();
     if (!nomes.includes(alvo)) return { erro: "Escolha um servidor da lista." };
     responsavel = alvo;
-    situacao = "andamento";
+    if (situacao !== "urgencia") situacao = "andamento";
     avisar = true;
   }
 
