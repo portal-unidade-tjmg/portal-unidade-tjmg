@@ -173,7 +173,8 @@ export default async function AreaOAB() {
                         <ul className="oab-ped">
                           {pedidos.map((p, i) => {
                             const nega = p.situacao === "sem_prioridade";
-                            const k = nega ? 2 : PASSOS.indexOf(p.situacao as (typeof PASSOS)[number]);
+                            const fila = p.situacao === "ordem_prioridades";
+                            const k = nega || fila ? 2 : PASSOS.indexOf(p.situacao as (typeof PASSOS)[number]);
                             return (
                               <li key={i}>
                                 <div className="oab-ped-id">
@@ -184,6 +185,11 @@ export default async function AreaOAB() {
                                   </span>
                                   {p.motivo && <span className="oab-m-o oab-ped-mot">{p.motivo}</span>}
                                 </div>
+                                {fila && (
+                                  <p className="oab-ped-nao ordem" role="note">
+                                    Dr(a)., o processo tem prioridade legal, mas não foi demonstrada a urgência concreta que justifique a análise antes dos demais. Ele seguirá a <b>ordem cronológica de conclusão das demais prioridades legais</b> (art. 12, § 3º, do CPC).
+                                  </p>
+                                )}
                                 {nega && (
                                   <p className="oab-ped-nao" role="note">
                                     Dr(a)., o pedido foi analisado e não configura prioridade legal. O processo seguirá o fluxo do <b>art. 12 do CPC</b>, pela ordem cronológica de conclusão.
@@ -191,9 +197,9 @@ export default async function AreaOAB() {
                                 )}
                                 <ol className="oab-passo" aria-label={`Situação: ${SITUACAO_OAB[p.situacao]}`}>
                                   {PASSOS.map((x, n) => (
-                                    <li key={x} className={n < k ? "feito" : n === k ? (nega ? "agora nao" : "agora") : ""}>
-                                      <i aria-hidden="true">{n < k ? "✓" : nega && n === 2 ? "!" : n + 1}</i>
-                                      <span>{nega && n === 2 ? SITUACAO_OAB.sem_prioridade : SITUACAO_OAB[x]}</span>
+                                    <li key={x} className={n < k ? "feito" : n === k ? (nega ? "agora nao" : fila ? "agora ordem" : "agora") : ""}>
+                                      <i aria-hidden="true">{n < k ? "✓" : nega && n === 2 ? "!" : fila && n === 2 ? "✓" : n + 1}</i>
+                                      <span>{nega && n === 2 ? SITUACAO_OAB.sem_prioridade : fila && n === 2 ? SITUACAO_OAB.ordem_prioridades : SITUACAO_OAB[x]}</span>
                                     </li>
                                   ))}
                                 </ol>
@@ -246,7 +252,7 @@ export default async function AreaOAB() {
                     <ul className="oab-ab-chips" aria-label="Exemplos de prioridade legal">
                       {["Réu preso", "Pessoa idosa", "Doença grave", "Pessoa com deficiência", "Criança e adolescente", "Violência doméstica"].map((x) => <li key={x}>{x}</li>)}
                     </ul>
-                    <p className="oab-ab-nota">Na tela de despacho, marque “O pedido é de prioridade para um processo”.</p>
+                    <p className="oab-ab-nota">A prioridade legal não passa o processo à frente de todos: entre as prioridades vale a ordem cronológica (art. 12, § 3º, do CPC). Para ser analisado antes, demonstre a <b>urgência concreta</b> do caso (art. 12, § 2º, IX).</p>
                     <Link href="/oab/despacho" className="btn btn-linha">Pedir prioridade legal <IconeSeta size={15} /></Link>
                   </div>
                 </div>

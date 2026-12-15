@@ -3,8 +3,8 @@ import { useActionState, useState, useTransition } from "react";
 import { moverTarefa, type EstadoTarefa } from "@/app/(portal)/prioridades/acao";
 
 const SETORES = ["CEJUSC", "Contadoria", "Secretaria", "Gabinete"];
-const SITUACOES: Record<string, string> = { pendente: "Pendente", andamento: "Em andamento", finalizado: "Finalizado", sem_prioridade: "Sem prioridade legal" };
-const encerrada = (s: string) => s === "finalizado" || s === "sem_prioridade";
+const SITUACOES: Record<string, string> = { pendente: "Pendente", andamento: "Em andamento", finalizado: "Finalizado", sem_prioridade: "Sem prioridade legal", ordem_prioridades: "Na ordem das prioridades legais", urgencia: "Urgência concreta" };
+const encerrada = (s: string) => s === "finalizado" || s === "sem_prioridade" || s === "ordem_prioridades";
 
 type Props = {
   chave: string;
@@ -26,6 +26,9 @@ export function TarefaControle(p: Props) {
   const [editando, setEditando] = useState(false);
   const [atribuindo, setAtribuindo] = useState(false);
   const [negando, setNegando] = useState(false);
+  const [naOrdem, setNaOrdem] = useState(false);
+  // a "ordem das prioridades" só faz sentido no pedido de prioridade legal (feito na tela de despacho)
+  const legal = p.chave.startsWith("A|");
   const [alvo, setAlvo] = useState("");
   const [setor, setSetor] = useState(p.setor);
   const [resp, setResp] = useState(p.responsavel);
@@ -55,7 +58,13 @@ export function TarefaControle(p: Props) {
             <button type="button" className="btn-texto" disabled={enviando} onClick={() => atalho("finalizar")}>Finalizar</button>
           )}
           {!encerrada(p.situacao) && (
-            <button type="button" className="btn-texto perigo" disabled={enviando} aria-expanded={negando} onClick={() => { setAtribuindo(false); setEditando(false); setNegando((v) => !v); }}>Não é prioridade legal</button>
+            <button type="button" className="btn-texto perigo" disabled={enviando} aria-expanded={negando} onClick={() => { setAtribuindo(false); setEditando(false); setNaOrdem(false); setNegando((v) => !v); }}>Não é prioridade legal</button>
+          )}
+          {!encerrada(p.situacao) && legal && p.situacao !== "urgencia" && (
+            <button type="button" className="btn-texto urgente" disabled={enviando} onClick={() => atalho("urgencia")}>Tem urgência concreta</button>
+          )}
+          {!encerrada(p.situacao) && legal && (
+            <button type="button" className="btn-texto" disabled={enviando} aria-expanded={naOrdem} onClick={() => { setAtribuindo(false); setEditando(false); setNegando(false); setNaOrdem((v) => !v); }}>Segue a ordem das prioridades</button>
           )}
           {encerrada(p.situacao) && (
             <button type="button" className="btn-texto" disabled={enviando} onClick={() => atalho("reabrir")}>Reabrir</button>
@@ -76,6 +85,14 @@ export function TarefaControle(p: Props) {
           <p>O advogado verá na Minha mesa dele: <i>“Dr(a)., o pedido foi analisado e não configura prioridade legal. O processo seguirá o fluxo do art. 12 do CPC, pela ordem cronológica de conclusão.”</i></p>
           <button type="button" className="btn btn-principal btn-p" disabled={enviando} onClick={() => { atalho("semprioridade"); setNegando(false); }}>Confirmar: sem prioridade legal</button>
           <button type="button" className="btn-texto" onClick={() => setNegando(false)}>Voltar</button>
+        </div>
+      )}
+
+      {naOrdem && (
+        <div className="escolher-alvo tarefa-neg">
+          <p>O advogado verá na Minha mesa dele: <i>“Dr(a)., o processo tem prioridade legal, mas não foi demonstrada a urgência concreta que justifique a análise antes dos demais. Ele seguirá a ordem cronológica de conclusão das demais prioridades legais (art. 12, § 3º, do CPC).”</i></p>
+          <button type="button" className="btn btn-principal btn-p" disabled={enviando} onClick={() => { atalho("ordemprioridades"); setNaOrdem(false); }}>Confirmar: na ordem das prioridades</button>
+          <button type="button" className="btn-texto" onClick={() => setNaOrdem(false)}>Voltar</button>
         </div>
       )}
 

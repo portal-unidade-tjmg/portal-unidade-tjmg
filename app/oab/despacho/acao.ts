@@ -44,7 +44,9 @@ export async function marcarDespacho(_: EstadoDespacho, f: FormData): Promise<Es
   if (prioridade && !hipotese) {
     falta.push(f.get("hipotese") === "outra" ? "o dispositivo legal da prioridade" : "a hipótese legal de prioridade");
   }
-  if (!p.assunto) falta.push(prioridade ? "o motivo da prioridade" : "o assunto do despacho");
+  if (!p.assunto) falta.push(prioridade ? "a urgência do caso" : "o assunto do despacho");
+  // Prioridade legal (15/12/2026): sem a urgência concreta, o processo segue a fila das prioridades (art. 12, § 3º, do CPC).
+  else if (prioridade && p.assunto.length < 30) return { erro: "Descreva a urgência concreta do caso em pelo menos uma frase: sem ela, o processo segue a ordem das demais prioridades legais (art. 12, § 3º, do CPC)." };
   if (comDespacho && !p.inicio) falta.push("o horário");
   if (falta.length) return { erro: `Falta preencher ${falta.join(", ").replace(/, ([^,]*)$/, " e $1")}.` };
   if (comDespacho && p.modalidade === "presencial" && p.inicio) {

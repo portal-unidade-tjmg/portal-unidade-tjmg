@@ -672,3 +672,16 @@ body .casca::before {
 .ms-subst-tit b { font-size: 15.5px; color: var(--ink); }
 .ms-subst-tit span { font-size: 13px; color: var(--slate); }
 .ms-subst .pv-caixa + .pv-caixa { margin-top: 12px; }
+/* alerta da prioridade legal: urgência concreta (15/12/2026) */
+.dp-alerta { margin-top: 14px; padding: 14px 16px; border-radius: 14px; background: #FBF1D9; border: 1px solid #EBD6A3; color: #5E4310; font-size: 14px; line-height: 1.5; }
+.dp-alerta b { color: #4A3409; }
+.dp-alerta p { margin: 6px 0 0; }
+/* prioridade legal na ordem das demais (art. 12, § 3º, do CPC) */
+.oab-passo li.agora.ordem { color: #1D4F8F; }
+.oab-passo li.agora.ordem i { background: #3B6FB6; border-color: #3B6FB6; box-shadow: 0 0 0 5px rgba(59, 111, 182, .15); }
+.oab-ped-nao.ordem { background: #E6EEF8; color: #1D3E6E; }
+.oab-ped > li > .oab-ped-nao.ordem { order: 3; }
+.tarefa-sit.s-ordem_prioridades { background: #E6EEF8; color: #1D4F8F; }
+/* urgência concreta marcada pela equipe (15/12/2026) */
+.tarefa-sit.s-urgencia { background: #FBE7E4; color: var(--urgent); font-weight: 700; }
+.tarefa-acoes .btn-texto.urgente { color: var(--urgent); font-weight: 700; }

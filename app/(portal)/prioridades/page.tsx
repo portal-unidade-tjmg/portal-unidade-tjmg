@@ -123,8 +123,8 @@ export default async function Prioridades({
       <ul className="numeros numeros-plano" aria-label="Resumo">
         <li><div className="numero"><span className="numero-v tn">{todas.length}</span><span className="numero-r">Processos no mês</span></div></li>
         <li><div className={`numero ${conta("pendente") ? "alerta" : ""}`}><span className="numero-v tn">{conta("pendente")}</span><span className="numero-r">Pendentes</span></div></li>
-        <li><div className="numero"><span className="numero-v tn">{conta("andamento")}</span><span className="numero-r">Em andamento</span></div></li>
-        <li><div className="numero"><span className="numero-v tn">{conta("finalizado") + conta("sem_prioridade")}</span><span className="numero-r">Finalizados{conta("sem_prioridade") ? ` · ${conta("sem_prioridade")} sem prioridade legal` : ""}</span></div></li>
+        <li><div className="numero"><span className="numero-v tn">{conta("andamento") + conta("urgencia")}</span><span className="numero-r">Em andamento{conta("urgencia") ? ` · ${conta("urgencia")} com urgência concreta` : ""}</span></div></li>
+        <li><div className="numero"><span className="numero-v tn">{conta("finalizado") + conta("sem_prioridade") + conta("ordem_prioridades")}</span><span className="numero-r">Finalizados{conta("sem_prioridade") ? ` · ${conta("sem_prioridade")} sem prioridade legal` : ""}</span></div></li>
       </ul>
 
       <div className="tarefa-filtros">
