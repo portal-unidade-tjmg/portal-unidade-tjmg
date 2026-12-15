@@ -102,6 +102,24 @@ export async function acessoRaioX(u: User): Promise<{ ver: boolean; enviar: bool
 }
 
 /**
+ * Todos os nomes com que o juiz logado pode aparecer como destinatário de uma providência: o do perfil, os da
+ * aba Acessos e o da ficha (aba Equipe) com o e-mail dele — para o administrador, com qualquer e-mail de
+ * MAGISTRADO_EMAILS. Comparação sem acento, para o pedido não se perder por diferença de grafia entre as abas.
+ */
+export async function ehMeuNome(u: User, nome: string): Promise<(n: string) => boolean> {
+  const e = u.email.trim().toLowerCase();
+  const emails = new Set(FIXOS.includes(e) ? [...FIXOS, e] : [e]);
+  const nomes = new Set([sem(nome)]);
+  if (!demoMode) {
+    const { getFichas } = await import("./pessoas");
+    const [linhas, fichas] = await Promise.all([acessos(), getFichas().catch(() => [])]);
+    for (const l of [...linhas, ...fichas]) if (emails.has(l.email.trim().toLowerCase())) nomes.add(sem(l.nome));
+  }
+  nomes.delete("");
+  return (n) => nomes.has(sem(n));
+}
+
+/**
  * Quem vê cada painel de produtividade.
  * - Gabinete: juiz titular (administrador) e assessor do juiz.
  * - Secretaria: juiz, Chefe de Secretaria e assessor do juiz.

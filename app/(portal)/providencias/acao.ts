@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { ehVisitante, perfil } from "@/lib/papel";
-import { nomesEquipe } from "@/lib/tarefas";
+import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { getFichas, setoresProvidencia, substitui } from "@/lib/pessoas";
 import { getProvidencias, gravarProvidencia, ORIGENS, SITUACOES_PROV, type SituacaoProv } from "@/lib/providencias";
 import { getComandos, getEventos, gravarEvento, participaDoEvento } from "@/lib/eventos";
@@ -12,7 +12,7 @@ export type EstadoProv = { ok?: boolean; erro?: string; vez?: number; avisado?: 
 const t = (f: FormData, k: string, max = 300) => String(f.get(k) || "").trim().slice(0, max);
 
 function revalidar() {
-  for (const p of ["/providencias", "/", "/magistrado", "/chefia"]) revalidatePath(p);
+  for (const p of ["/providencias", "/mesa", "/", "/magistrado", "/chefia"]) revalidatePath(p);
 }
 
 /** Quem pediu (ou o juiz) pode conferir, reabrir, finalizar, cancelar e editar. */
@@ -40,7 +40,8 @@ function lerCampos(f: FormData) {
 async function validar(d: ReturnType<typeof lerCampos>) {
   if (!d.para && !d.setor) return "Escolha um colaborador ou um setor.";
   if (d.para && d.setor) return "Escolha um colaborador OU um setor, não os dois.";
-  if (d.para && !(await nomesEquipe()).includes(d.para)) return "Colaborador não encontrado na equipe.";
+  // O destinatário pode ser um servidor ou um juiz (antes de 15/12/2026 o formulário oferecia o juiz e a gravação recusava).
+  if (d.para && !(await nomesEquipe()).includes(d.para) && !(await nomesJuizes()).includes(d.para)) return "Destinatário não encontrado na equipe.";
   if (d.setor && !(await setoresProvidencia()).includes(d.setor)) return "Setor não encontrado.";
   if (!d.descricao) return "Descreva a providência.";
   if (d.origem && !(ORIGENS as readonly string[]).includes(d.origem)) return "Origem inválida.";
