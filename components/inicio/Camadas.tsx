@@ -20,9 +20,15 @@ export function Camadas({ children }: { children: React.ReactNode }) {
     const cams = Array.from(el.querySelectorAll<HTMLElement>(":scope > .cam"));
     const fim = document.querySelector<HTMLElement>(".rh-fim");
     const doc = document.documentElement;
+    // Celular (14/12/2026): a barra do navegador aparece e some ao rolar e muda a altura da janela;
+    // recalcular as folhas a cada mudança fazia a tela "tremer" na troca de folha. No toque, usa a
+    // altura estável do documento e não move as folhas por script durante a rolagem (só o véu).
+    const toque = window.matchMedia("(pointer: coarse)").matches;
+    const altura = () => (toque ? doc.clientHeight : window.innerHeight);
+    let largura = window.innerWidth;
 
     const lay = () => {
-      const vh = window.innerHeight;
+      const vh = altura();
       // Com o menu no topo (computador), o cabeçalho rola até sobrar só o menu, preso em cima;
       // o topo escuro fica logo abaixo dele. No celular (menu no botão), nada fica preso.
       const topo = document.querySelector<HTMLElement>(".topo");
@@ -49,7 +55,7 @@ export function Camadas({ children }: { children: React.ReactNode }) {
     };
 
     const rola = () => {
-      const vh = window.innerHeight;
+      const vh = altura();
       cams.forEach((c, i) => {
         const nx = cams[i + 1];
         let p: number;
@@ -62,6 +68,7 @@ export function Camadas({ children }: { children: React.ReactNode }) {
         if (reduz) p = 0;
         const max = i === 0 ? 0.6 : c.classList.contains("esc") ? 0.5 : 0.26;
         c.style.setProperty("--vu", (p * max).toFixed(3));
+        if (toque) return;
         c.style.setProperty("--sy", `${(nx ? -p * (i === 0 ? 7.5 : 5) * vh / 100 : 0).toFixed(1)}px`);
         const md = c.querySelector<HTMLElement>(".rh-md");
         if (md && !reduz) md.style.setProperty("--md", `${((c.getBoundingClientRect().top / vh) * -40).toFixed(1)}px`);
@@ -71,8 +78,16 @@ export function Camadas({ children }: { children: React.ReactNode }) {
     let tk = 0;
     const onScroll = () => { if (!tk) tk = requestAnimationFrame(() => { tk = 0; rola(); }); };
     window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", lay);
-    const ro = new ResizeObserver(lay);
+    // no celular, só a mudança de largura (girar a tela) refaz o desenho; a barra do navegador não
+    const onResize = () => {
+      if (toque && window.innerWidth === largura) return;
+      largura = window.innerWidth;
+      lay();
+    };
+    let tl = 0;
+    const layDepois = () => { if (!tl) tl = requestAnimationFrame(() => { tl = 0; lay(); }); };
+    window.addEventListener("resize", onResize);
+    const ro = new ResizeObserver(layDepois);
     ro.observe(el);
     document.fonts?.ready.then(lay);
     lay();
@@ -98,7 +113,7 @@ export function Camadas({ children }: { children: React.ReactNode }) {
 
     return () => {
       window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", lay);
+      window.removeEventListener("resize", onResize);
       ro.disconnect();
       io?.disconnect();
       doc.classList.remove("rh-anima", "rh-gruda");

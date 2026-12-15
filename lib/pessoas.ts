@@ -38,6 +38,8 @@ export type Ficha = {
   msg: string;
   msgAprovada: string;
   obs: string;
+  /** Substitutos em ordem (colunas X e Y da aba Equipe, 14/12/2026): veem e podem concluir as providências do titular. */
+  substitutos: string[];
 };
 
 export const PERFIS = ["Juiz", "Juiz visitante", "Assessor", "Chefe de Secretaria", "Chefe de Contadoria", "Servidor", "Estagiário", "Colaborador", "Outros"];
@@ -48,7 +50,7 @@ export const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "
 
 /** Fichas de exemplo do modo demonstração. */
 function fichasExemplo(): Ficha[] {
-  const base = { linha: 0, id: "", subsetor: "", vinculo: "", coordena: false, atribuicoes: "", ramal: "", email: "", whatsapp: "", foto: "", ordem: "", apelido: "", dia: 0, mes: 0, ausencia: "", naoExibir: true, confirmado: "", msg: "", msgAprovada: "", obs: "" };
+  const base = { linha: 0, id: "", subsetor: "", vinculo: "", coordena: false, atribuicoes: "", ramal: "", email: "", whatsapp: "", foto: "", ordem: "", apelido: "", dia: 0, mes: 0, ausencia: "", naoExibir: true, confirmado: "", msg: "", msgAprovada: "", obs: "", substitutos: [] as string[] };
   return [
     { ...base, setor: "Juiz", nome: "Juiz(a) da unidade", cargo: "Juiz(a) de Direito", perfil: "Juiz" },
     { ...base, setor: "Gabinete", nome: "Assessor(a) (exemplo)", cargo: "Assessor(a) do Juiz", perfil: "Assessor" },
@@ -63,7 +65,7 @@ function fichasExemplo(): Ficha[] {
 
 export async function getFichas(revalidate = 60): Promise<Ficha[]> {
   if (!googleConfigured || !config.sheetMuralId) return demoMode ? fichasExemplo() : [];
-  const rows = await readSheet(config.sheetMuralId, "Equipe!A2:W400", revalidate);
+  const rows = await readSheet(config.sheetMuralId, "Equipe!A2:Y400", revalidate);
   return rows
     .map((r, i) => {
       const c = (k: number) => (r[k] || "").trim();
@@ -92,6 +94,7 @@ export async function getFichas(revalidate = 60): Promise<Ficha[]> {
         msg: c(19),
         msgAprovada: c(20),
         obs: c(22),
+        substitutos: [c(23), c(24)].filter(Boolean),
       };
     })
     .filter((f) => f.nome);
@@ -176,3 +179,19 @@ export async function setoresDe(email: string): Promise<string[]> {
   }
   return [...out];
 }
+
+/** Os colegas que esta pessoa substitui, com a ordem (1º ou 2º substituto). */
+export function titularesDe(nome: string, fichas: Ficha[]): { titular: Ficha; ordem: number }[] {
+  const n = semAcento(nome);
+  return fichas
+    .map((f) => ({ titular: f, ordem: f.substitutos.findIndex((x) => semAcento(x) === n) + 1 }))
+    .filter((x) => x.ordem > 0 && semAcento(x.titular.nome) !== n);
+}
+
+/** Se `nome` é substituto de `titular` (pelo nome da ficha). */
+export function substitui(nome: string, titular: string, fichas: Ficha[]): boolean {
+  return titularesDe(nome, fichas).some((x) => semAcento(x.titular.nome) === semAcento(titular));
+}
+
+/** Há algum substituto cadastrado? Enquanto não houver, a mesa mostra "disponível em breve". */
+export const substitutosAtivos = (fichas: Ficha[]) => fichas.some((f) => f.substitutos.length > 0);

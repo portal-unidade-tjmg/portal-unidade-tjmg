@@ -7,7 +7,7 @@ import { ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { demoMode } from "@/lib/config";
 import { aberta, comServidor, getProvidencias, ordenarProv, SITUACOES_PROV, type Providencia } from "@/lib/providencias";
-import { getFichas, setoresDe, type Ficha } from "@/lib/pessoas";
+import { getFichas, setoresDe, type Ficha, substitutosAtivos, titularesDe } from "@/lib/pessoas";
 import { getAudienciasPreparo, type AudienciaPreparo } from "@/lib/preparo";
 import { getFila, getPauta, type Pedido } from "@/lib/dados";
 import { getAvisos } from "@/lib/avisos";
@@ -474,7 +474,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
                   conteudo: (
                     <section aria-labelledby="ms-assinar">
                       <h2 id="ms-assinar" className="sr-only">Fila de assinaturas</h2>
-                      <p className="sub mesa-painel-sub">Na ordem de prioridade. {leitor ? "Visão de leitura." : "Assinou no sistema? Deslize o círculo até o fim para tirar da fila."}</p>
+                      {leitor && <p className="sub mesa-painel-sub">Visão de leitura.</p>}
                       {!filaT && <Vazio tom="erro">Não foi possível ler a fila agora.</Vazio>}
                       {filaT && pedidos.length === 0 && <Vazio tom="ok">Nenhum pedido pendente. Tudo assinado.</Vazio>}
                       {pedidos.length > 0 && (
@@ -580,6 +580,13 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const filaSetor = provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel && comServidor(p)).length;
   const pedidasPorMim = provs.filter((p) => p.por === eu.nome && aberta(p)).length;
   const emApoio = ordenarProv(provs.filter((p) => p.apoios.includes(eu.nome) && p.para !== eu.nome && p.responsavel !== eu.nome && comServidor(p)));
+  // Substitutos (14/12/2026): as providências dos colegas que a pessoa substitui aparecem sempre, e ela pode concluí-las.
+  const substAtivo = substitutosAtivos(fichas);
+  const substituo = titularesDe(eu.nome, fichas).map((x) => ({
+    ...x,
+    provs: ordenarProv(provs.filter((p) => aberta(p) && comServidor(p) && (p.responsavel || p.para) === x.titular.nome)),
+  }));
+  const nSubst = substituo.reduce((a, x) => a + x.provs.length, 0);
 
   const agora: ItemAgora[] = minhas.map((p) => ({ k: chave(p.urgente, p.prazo, p.em), el: <ProvidenciaItem key={p.id} p={p} hoje={hoje} podeMover magistrado={false} mostrarPara={false} euNome={eu.nome} /> }));
   // preparo: cada marco que vence hoje ou está atrasado vira um item; a 7 dias, a audiência não pronta também
@@ -626,6 +633,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
           <li className={paraHoje ? "terra" : ""}><b>{paraHoje}</b>para hoje</li>
           {!eu.chefia && <li><b>{minhas.length}</b>comigo</li>}
           {emApoio.length > 0 && <li className="azul"><b>{emApoio.length}</b>em apoio</li>}
+          {nSubst > 0 && <li className="azul"><b>{nSubst}</b>como substituto</li>}
           <li><b>{filaSetor}</b>na fila do setor</li>
           <li className="verde"><b>{pedidasPorMim}</b>pedida{pedidasPorMim === 1 ? "" : "s"} por mim</li>
         </ul>
@@ -651,6 +659,24 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
               </div>
             </section>
           )}
+          <section aria-labelledby="ms-subst" className="ms-subst">
+            <h2 id="ms-subst" className="sec">Como substituto — providências de quem você substitui</h2>
+            {!substAtivo ? (
+              <Vazio>Funcionalidade disponível em breve: quando a lista de substitutos estiver no portal, aparecem aqui as providências dos colegas que você substitui, e você poderá concluí-las.</Vazio>
+            ) : !substituo.length ? (
+              <Vazio>Você não está como substituto de ninguém.</Vazio>
+            ) : (
+              substituo.map((x) => (
+                <div key={x.titular.nome} className="pv-caixa">
+                  <div className="ms-subst-tit">
+                    <b>{x.titular.nome}</b>
+                    <span>você é o {x.ordem}º substituto · {x.provs.length ? `${x.provs.length} em aberto` : "nada em aberto"}</span>
+                  </div>
+                  {x.provs.map((p) => <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} podeMover magistrado={false} />)}
+                </div>
+              ))
+            )}
+          </section>
           <FilaDoSetor eu={eu} lista={provs} hoje={hoje} setores={meusSetores} />
           {eu.chefia && <QuadroCarga titulo="Secretaria" prefixo="Secretaria" provs={provs} fichas={fichas} hoje={hoje} />}
           {chefeContadoria && <QuadroCarga titulo="Contadoria" prefixo="Contadoria" provs={provs} fichas={fichas} hoje={hoje} />}
