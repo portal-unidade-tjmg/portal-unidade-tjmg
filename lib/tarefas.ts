@@ -43,8 +43,12 @@ export function chaveAvulsa(recebido: string, processo: string) {
   return `A|${recebido.trim()}|${processo.replace(/\D/g, "")}`;
 }
 
+/** Despacho da advocacia já realizado: "finalizado" = encerrado, sem providência pendente (16/12/2026). */
+export const chaveDespacho = (id: string) => `D|${id}`;
+
 // Modo demonstração: guarda na memória do servidor.
-const memoria: string[][] = [];
+const demoG = globalThis as unknown as { __tarefasDemo?: string[][] };
+const memoria: string[][] = (demoG.__tarefasDemo ??= []);
 
 /** Lê o registro de movimentações (só acrescenta linhas; vale a última de cada processo). */
 export async function getTarefas(): Promise<Map<string, Tarefa>> {
