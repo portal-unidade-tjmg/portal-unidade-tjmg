@@ -240,11 +240,12 @@ function priorizar_(p) {
   }
   const quando = p.despacho ? Utilities.formatDate(new Date(p.despacho), DESP.TZ, 'dd/MM/yyyy HH:mm') : 'não';
   aba.appendRow([Utilities.formatDate(new Date(), DESP.TZ, 'dd/MM/yyyy HH:mm:ss'), p.nome, p.oab, email, p.telefone || '', p.processo, p.assunto, quando]);
+  const recebido = aba.getRange(aba.getLastRow(), 1).getDisplayValue().slice(0, 16); // parte da chave do pedido no portal
 
   MailApp.sendEmail({
     to: UNI_().emailJuiz || agendaGabinete_(),
-    subject: 'Pedido de prioridade – ' + p.processo,
-    body: 'Pedido de prioridade recebido pelo portal da advocacia.\n\n' +
+    subject: (p.por ? 'Despacho convertido em prioridade – ' : 'Pedido de prioridade – ') + p.processo,
+    body: (p.por ? p.por + ' converteu em pedido de prioridade um despacho da advocacia.' : 'Pedido de prioridade recebido pelo portal da advocacia.') + '\n\n' +
       'Advogado(a): ' + p.nome + ' – OAB ' + p.oab + '\n' +
       'E-mail: ' + email + (p.telefone ? ' – Telefone: ' + p.telefone : '') + '\n' +
       'Processo: ' + p.processo + '\n' +
@@ -253,7 +254,7 @@ function priorizar_(p) {
     replyTo: email,
     name: 'Portal da advocacia',
   });
-  return { ok: true };
+  return { ok: true, recebido: recebido };
 }
 
 /** Movimentação das prioridades da OAB pelo painel da equipe (só acrescenta linhas). */
@@ -925,7 +926,9 @@ function migrarDespachosMarcados() {
 /* ---------------- DESPACHOS: listar e cancelar (portal) ---------------- */
 function listaDespachos_(p) {
   const email = String(p.email || '').trim().toLowerCase();
-  const evs = calDespachos_().getEvents(new Date(Date.now() - 3600000), new Date(Date.now() + 60 * 86400000));
+  // p.dias: também os já realizados nesse número de dias (Pedidos da advocacia, para converter em prioridade).
+  const atras = Math.min(30, Number(p.dias) || 0) * 86400000 || 3600000;
+  const evs = calDespachos_().getEvents(new Date(Date.now() - atras), new Date(Date.now() + 60 * 86400000));
   return {
     despachos: evs
       .filter(function (e) { return !email || (e.getTag('email') || '') === email; })

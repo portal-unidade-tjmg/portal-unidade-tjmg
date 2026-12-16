@@ -53,22 +53,17 @@ export async function OabShell({
         </div>
       </header>
 
-      <div className="faixa-hero">
-        <div className="hero oab-hero">
-          <div className="hero-txt">
-            {voltar ? (
-              <Link href="/oab" className="saudacao oab-voltar">Área da advocacia</Link>
-            ) : (
-              <p className="saudacao">Advocacia · {u.comarca ? `Comarca de ${u.comarca}/${u.uf}` : u.nome}</p>
-            )}
-            <h1 className="titulo-md">{titulo}</h1>
-            <p className="frase">{frase}</p>
+      <main className="pagina oab-int">
+        <div className="cab-pg">
+          <div>
+            {voltar && <Link href="/oab" className="oab-volta">← Área da advocacia</Link>}
+            <h1>{titulo}</h1>
+            <p className="sub">{frase}</p>
           </div>
           {lateral}
         </div>
-      </div>
-
-      <main className="pagina estreita oab-main">{children}</main>
+        <div className="oab-main">{children}</div>
+      </main>
 
       <footer className="rodape-simples">
         <div>

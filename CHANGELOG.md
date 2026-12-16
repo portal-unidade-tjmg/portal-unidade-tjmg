@@ -2,6 +2,14 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-16 — versão 2.26
+
+- **Máxima urgência no Início:** quem tem (ou acompanha) providência com máxima urgência vê, na primeira folha, um cartão com a contagem regressiva e o acesso direto ao pedido.
+- **Despacho de advogado vira prioridade:** em Pedidos da advocacia, a nova aba "Despachos marcados" traz os próximos despachos e os já realizados há pouco. O juiz (e quem trabalha na mesa dele) toca em "Converter em prioridade", e o pedido entra na fila das prioridades, com aviso por e-mail ao gabinete.
+- **Área da advocacia no desenho do portal:** continuam as folhas, agora três — Minha mesa, Despacho e prioridade, O Fórum —, cada uma em abas sobre a paisagem. As páginas internas ganharam o mesmo cabeçalho do portal da equipe.
+- **Despachos na agenda do gabinete:** a cada 15 minutos, o portal copia para a agenda do gabinete os despachos futuros que não estiverem lá. Nada é apagado nem alterado.
+- **O que a unidade precisa fazer:** Apps Script: **sim** — colar de novo `Codigo.gs` e `Despachos.gs` e publicar uma nova versão do app da Web (Implantar → Gerenciar implantações → editar → Nova versão; o endereço não muda). Faça isso antes de atualizar o site. Se a agenda do gabinete for de outra conta, ela precisa estar compartilhada com a conta dona do script com a permissão **"Fazer alterações em eventos"**; só com "Ver detalhes", os despachos não são copiados.
+
 ## 2026-12-16 — versão 2.25
 
 - **Máxima urgência nas providências:** quem pede escolhe "Máxima urgência" e informa até que horas, hoje, precisa estar pronta. O responsável, os apoios e, se ninguém assumiu, o setor inteiro recebem e-mail e uma janela em qualquer página do portal, com contagem regressiva. A pessoa responde "Vou fazer agora" ou "Não consigo agora", e quem pediu é avisado. O juiz (e quem trabalha na mesa dele) vê todas as que estão em aberto, inclusive as que ele mesmo pediu, e pode fechar a janela. "Urgente" continua como antes, sem janela.

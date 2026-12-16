@@ -41,7 +41,7 @@ export function irParaSecao(id: string) {
   window.scrollTo({ top: Math.max(0, y - 8), behavior: reduz ? "auto" : "smooth" });
 }
 
-export function HeroInicio({ saudacao, nome, linha3, data, partes, crit, rotulo, acoes = ACOES, busca = true }: { saudacao: string; nome: string; linha3: string; data: string; partes: Parte[]; crit?: Criticos; rotulo?: string; acoes?: AcaoTopo[]; busca?: boolean }) {
+export function HeroInicio({ saudacao, nome, linha3, data, partes, crit, maxima, rotulo, acoes = ACOES, busca = true }: { saudacao: string; nome: string; linha3: string; data: string; partes: Parte[]; crit?: Criticos; maxima?: React.ReactNode; rotulo?: string; acoes?: AcaoTopo[]; busca?: boolean }) {
   const [i, setI] = useState(0);
   const [saindo, setSaindo] = useState(false);
   const [mostra, setMostra] = useState(0);
@@ -139,7 +139,8 @@ export function HeroInicio({ saudacao, nome, linha3, data, partes, crit, rotulo,
               </button>
             ))}
           </div>
-          <div className="rh-cards">
+          <div className={`rh-cards${maxima ? " tres" : ""}`}>
+          {maxima}
           {crit && crit.criticas + crit.serias > 0 && (
             <Link href="/raio-x" className={`rh-card rh-crit ${crit.criticas ? "critico" : "serio"}`} aria-label={`Críticos agora: ${crit.criticas} críticas e ${crit.serias} sérias no Raio-X de ${crit.corte}. Ver no Raio-X`}>
               <small><i className="rh-crit-p" aria-hidden="true" />Críticos agora</small>

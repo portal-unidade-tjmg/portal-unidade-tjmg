@@ -5,14 +5,16 @@ import Link from "next/link";
 import "../mesa/mesa.css";
 import { requireUser } from "@/lib/user";
 import { getPrioridades, janela } from "@/lib/oab";
-import { pedidosAvulsos } from "@/lib/despachos";
+import { agoraBrasilia, lerDespacho, listarDespachos, pedidosAvulsos } from "@/lib/despachos";
+import { DespachosAdvocacia, type DespachoView } from "@/components/DespachosAdvocacia";
 import { monthName } from "@/lib/datas";
 import { separarHipotese } from "@/lib/hipoteses";
 import { TarefaControle } from "@/components/TarefaControle";
 import { nomeCadastrado } from "@/lib/acessos";
-import { perfil } from "@/lib/papel";
+import { auxiliaOJuiz, perfil } from "@/lib/papel";
 import { chaveAvulsa, chaveMensal, getTarefas, nomesEquipe, SETORES, tarefaDe, type Tarefa, encerrada } from "@/lib/tarefas";
 import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
+import { PeAba } from "@/components/Paisagem";
 import { CabPagina } from "@/components/CabPagina";
 
 export const dynamic = "force-dynamic";
@@ -61,6 +63,17 @@ export default async function Prioridades({
   if (!lido) return <main className="pagina"><CabPagina titulo="Pedidos da advocacia" sub="" /><Vazio tom="erro">Não foi possível ler os pedidos agora. Tente de novo em um minuto.</Vazio></main>;
   const [{ itens: todosItens, exemplo, meses }, todosAvulsos, tarefas, equipe, eu, pf] = lido;
   const meuNome = eu || u.name;
+  // Despachos marcados pela advocacia e os dos últimos 7 dias: o juiz e quem trabalha na mesa dele convertem em prioridade.
+  const [marcados, auxilia] = await Promise.all([mes === atual ? seguro(listarDespachos("", 7)) : null, auxiliaOJuiz(u)]);
+  const so = (s: string) => s.replace(/\D/g, "");
+  const dia = (n = 0) => agoraBrasilia(new Date(Date.now() + n * 86400000)).slice(0, 10);
+  const despachos: DespachoView[] = (marcados || []).map((d) => {
+    const quando = agoraBrasilia(new Date(d.inicio)), l = lerDespacho(d), passou = Date.parse(d.fim) < Date.now();
+    const rot: DespachoView["dia"] = passou ? "realizado" : quando.startsWith(dia()) ? "hoje" : quando.startsWith(dia(1)) ? "amanhã" : "";
+    return { ...l, id: d.id, processo: d.processo, dia: rot, quando: `${rot === "realizado" ? `realizado em ${quando.slice(0, 5)}` : rot || quando.slice(0, 5)} às ${quando.slice(11)}`, convertido: todosAvulsos.some((a) => a.despacho.slice(0, 16) === quando && so(a.processo) === so(d.processo)) };
+  });
+  const porVir = despachos.filter((d) => d.dia !== "realizado"), feitos = despachos.filter((d) => d.dia === "realizado").reverse();
+  const nDia = (r: string) => porVir.filter((d) => d.dia === r).length;
   const mensais = todosItens.map((p) => {
     const t = tarefaDe(tarefas, chaveMensal(mes, p.numero, p.email || p.oab || p.advogado));
     // sem setor definido pela equipe, vale o que o advogado indicou
@@ -153,7 +166,13 @@ export default async function Prioridades({
   const semSetor = (l: { t: Tarefa }[]) => { const n = l.filter((x) => !x.t.setor).length; return n ? `${n} sem setor` : undefined; };
   const grupo = (id: string, titulo: string, l: Men[]): AbaPaisagem => ({ id, titulo, n: l.length, resumo: l.length ? onde(l) : "Nenhuma em aberto.", alerta: semSetor(l), conteudo: cartoes(l) });
   const concretas = abV.filter((x) => x.t.situacao === "urgencia").length;
-  const abas: AbaPaisagem[] = [
+  const abas: (AbaPaisagem & { faltou?: boolean })[] = [
+    ...(mes === atual ? [{
+      id: "despachos", titulo: "Despachos marcados", n: porVir.length, sempre: feitos.length > 0, faltou: !marcados,
+      resumo: porVir[0] ? `Próximo: ${porVir[0].quando}, ${porVir[0].nome}` : "Nenhum marcado.",
+      alerta: [nDia("hoje") && `${nDia("hoje")} hoje`, nDia("amanhã") && `${nDia("amanhã")} amanhã`].filter(Boolean).join(" · ") || undefined,
+      conteudo: <><DespachosAdvocacia itens={[...porVir, ...feitos]} equipe={equipe} podeConverter={pf.magistrado || auxilia} /><PeAba><Link href="/despachos/agendar">Agendar em nome de um advogado</Link></PeAba></>,
+    }] : []),
     grupo("critica", "Crítica e muito alta", ab.filter((x) => x.p.urgencia >= 4)),
     grupo("alta", "Prioridade alta", ab.filter((x) => x.p.urgencia === 3)),
     grupo("demais", "Moderada e baixa", ab.filter((x) => x.p.urgencia < 3)),

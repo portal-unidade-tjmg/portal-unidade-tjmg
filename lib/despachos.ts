@@ -1,5 +1,5 @@
 import "server-only";
-import { config, googleConfigured } from "./config";
+import { config, demoMode, googleConfigured } from "./config";
 import { planilhaMudou, readSheet } from "./google";
 
 /**
@@ -102,9 +102,10 @@ export async function marcarSemPresencial(p: { op: "incluir" | "remover"; data: 
 
 export type DespachoMarcado = { id: string; titulo: string; inicio: string; fim: string; email: string; processo: string; descricao: string };
 
-/** Despachos marcados (próximos 60 dias). Com e-mail, só os desse advogado. null = serviço indisponível. */
-export async function listarDespachos(email?: string): Promise<DespachoMarcado[] | null> {
-  const r = await chamar<{ despachos?: DespachoMarcado[] }>({ acao: "despachos", email: email || "" });
+/** Despachos marcados (próximos 60 dias) e, com `dias`, os já realizados nesses dias. Com e-mail, só os desse advogado. null = serviço indisponível. */
+export async function listarDespachos(email?: string, dias = 0): Promise<DespachoMarcado[] | null> {
+  if (demoMode) return despachosExemplo(dias);
+  const r = await chamar<{ despachos?: DespachoMarcado[] }>({ acao: "despachos", email: email || "", dias });
   return r?.despachos ?? null;
 }
 
@@ -113,8 +114,13 @@ export async function cancelarDespacho(p: { id: string; email?: string; por: str
 }
 
 /** Pedido de prioridade feito pela área de despacho: vai para o gabinete (planilha + e-mail). */
-export async function encaminharPrioridade(p: Omit<PedidoDespacho, "inicio"> & { despacho?: string }) {
-  return chamar<{ ok?: boolean; erro?: string }>({ acao: "priorizar", ...p });
+export async function encaminharPrioridade(p: Omit<PedidoDespacho, "inicio"> & { despacho?: string; por?: string }) {
+  if (demoMode) {
+    const recebido = agoraBrasilia(new Date());
+    avulsosDemo.unshift({ recebido, ymd: `${recebido.slice(6, 10)}-${recebido.slice(3, 5)}-${recebido.slice(0, 2)}`, advogado: p.nome, oab: p.oab, email: p.email, telefone: p.telefone, processo: p.processo, motivo: p.assunto, despacho: p.despacho ? agoraBrasilia(new Date(p.despacho)) : "não" });
+    return { ok: true, recebido } as { ok?: boolean; erro?: string; recebido?: string };
+  }
+  return chamar<{ ok?: boolean; erro?: string; recebido?: string }>({ acao: "priorizar", ...p });
 }
 
 export type PedidoAvulso = {
@@ -132,7 +138,7 @@ export type PedidoAvulso = {
 /** Pedidos de prioridade que chegaram pela área de despacho, do mês pedido (aaaa-mm). */
 export async function pedidosAvulsos(mes: string): Promise<PedidoAvulso[]> {
   if (!googleConfigured || !config.sheetMuralId) {
-    return [{ recebido: "04/12/2026 12:50", ymd: "2026-12-04", advogado: "Advogado Exemplo", oab: "MG 55.555", email: "exemplo3@gmail.com", telefone: "", processo: "5000999-33.2026.8.13.0000", motivo: "[Réu preso (processo criminal com réu preso)] Réu preso há 90 dias sem audiência designada.", despacho: "não" }];
+    return [...avulsosDemo, { recebido: "04/12/2026 12:50", ymd: "2026-12-04", advogado: "Advogado Exemplo", oab: "MG 55.555", email: "exemplo3@gmail.com", telefone: "", processo: "5000999-33.2026.8.13.0000", motivo: "[Réu preso (processo criminal com réu preso)] Réu preso há 90 dias sem audiência designada.", despacho: "não" }];
   }
   try {
     const rows = await readSheet(config.sheetMuralId, "'Pedidos de prioridade'!A2:H2000", 120);
@@ -152,6 +158,39 @@ export async function pedidosAvulsos(mes: string): Promise<PedidoAvulso[]> {
   } catch {
     return [];
   }
+}
+
+/** "dd/mm/aaaa hh:mm" em Brasília, como o Apps Script grava na coluna "Despacho marcado". */
+export const agoraBrasilia = (d: Date) => d.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).replace(",", "");
+
+// Modo demonstração: conversões na memória e despachos inventados.
+const demoG = globalThis as unknown as { __avulsosDemo?: PedidoAvulso[] };
+const avulsosDemo: PedidoAvulso[] = (demoG.__avulsosDemo ??= []);
+function despachosExemplo(dias: number): DespachoMarcado[] {
+  const em = (d: number, h: number, m: number) => { const x = new Date(Date.now() + d * 86400000).toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }); return new Date(`${x}T${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:00-03:00`).toISOString(); };
+  const um = (id: string, ini: string, nome: string, oab: string, modal: string, processo: string, assunto: string): DespachoMarcado => ({
+    id, titulo: `${modal === "presencial" ? "Despacho presencial" : "Despacho"} – ${nome} (OAB ${oab})`, inicio: ini, fim: new Date(Date.parse(ini) + 6e5).toISOString(), email: `${id}@exemplo.com`, processo,
+    descricao: `Despacho agendado pelo portal da advocacia.\nModalidade: ${modal === "presencial" ? "PRESENCIAL (gabinete)" : "videoconferência"}\nAdvogado(a): ${nome} – OAB ${oab}\nE-mail: ${id}@exemplo.com – Telefone: (31) 90000-0000\nProcesso: ${processo}\nAssunto: ${assunto}\n\nLink: exemplo`,
+  });
+  return [
+    ...(dias ? [um("d0", em(-1, 13, 20), "Dr. Beltrano Exemplo", "MG 11.111", "video", "5000777-10.2025.8.13.0000", "Pedido de liminar pendente há 60 dias; risco de perda do tratamento.")] : []),
+    um("d1", em(0, 23, 10), "Dra. Fulana de Tal", "MG 123.456", "video", "5000123-45.2026.8.13.0000", "Sentença em ação de alimentos; a criança está sem receber desde agosto."),
+    um("d2", em(1, 13, 0), "Dr. Sicrano Exemplo", "MG 22.222", "presencial", "1000456-78.2026.8.13.0000", "Expedição de alvará; a parte autora tem 82 anos."),
+    um("d3", em(1, 15, 30), "Dra. Maria Exemplo", "SP 33.333", "video", "5000888-99.2024.8.13.0000", "Designação de audiência de instrução."),
+  ];
+}
+
+/** Os dados do despacho estão na descrição do evento da agenda, uma linha para cada. */
+export function lerDespacho(d: DespachoMarcado) {
+  const linha = (r: RegExp) => (d.descricao.match(r)?.[1] || "").trim();
+  const semPre = d.titulo.replace(/^Despacho( presencial)?\s*[–-]\s*/, "");
+  return {
+    nome: linha(/^Advogado\(a\): (.*?) – OAB/m) || semPre.replace(/\s*\(OAB.*$/, ""),
+    oab: (linha(/^Advogado\(a\): .*? – OAB (.*)$/m) || (semPre.match(/\(OAB (.*)\)$/)?.[1] ?? "")).replace(/^OAB\W*/i, ""),
+    telefone: linha(/ – Telefone: (.*)$/m),
+    assunto: linha(/^Assunto: ([\s\S]*?)(?:\n\n|\n(?:Link|Local): |$(?![\s\S]))/m),
+    presencial: /^Despacho presencial/.test(d.titulo),
+  };
 }
 
 /** Exemplo para o modo demonstração (computador do desenvolvedor). */
