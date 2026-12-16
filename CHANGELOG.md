@@ -2,6 +2,12 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-16 — versão 2.25
+
+- **Máxima urgência nas providências:** quem pede escolhe "Máxima urgência" e informa até que horas, hoje, precisa estar pronta. O responsável, os apoios e, se ninguém assumiu, o setor inteiro recebem e-mail e uma janela em qualquer página do portal, com contagem regressiva. A pessoa responde "Vou fazer agora" ou "Não consigo agora", e quem pediu é avisado. O juiz (e quem trabalha na mesa dele) vê todas as que estão em aberto, inclusive as que ele mesmo pediu, e pode fechar a janela. "Urgente" continua como antes, sem janela.
+- **"Já pedi a assinatura" passou a se chamar "Já está na fila de assinaturas"** e confere: só marca se o pedido estiver na fila, na conferência ou entre os assinados. Antes, o botão só registrava, e uma minuta podia parecer enviada sem estar na fila do juiz.
+- **O que a unidade precisa fazer:** Apps Script: **sim** — colar de novo `Despachos.gs` e publicar uma nova versão do app da Web (Implantar → Gerenciar implantações → editar → Nova versão; o endereço não muda). A coluna T "Limite" da aba Providências é criada sozinha no primeiro uso. Até essa atualização, a providência marcada com máxima urgência é gravada só como "Urgente", sem a janela.
+
 ## 2026-12-16 — versão 2.24
 
 - **Folha Agenda do Início:** calendário e lista no mesmo quadro. A lista traz os próximos dias (compromissos do juiz, feriados, plantão, férias e aniversários); tocar num dia mostra só o que há nele, e os filtros valem para os dois lados. Plantões e feriados do município continuam vindo da aba **Unidade**.

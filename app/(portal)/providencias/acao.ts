@@ -1,5 +1,6 @@
 "use server";
 import { aoVivo, SEM_LEITURA } from "@/lib/google";
+import { agoraBR } from "@/lib/maxima";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { auxiliaOJuiz, ehVisitante, perfil as perfilDe } from "@/lib/papel";
@@ -7,7 +8,7 @@ import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { getFichas, setoresProvidencia, substitui } from "@/lib/pessoas";
 import { aberta, getProvidencias, gravarProvidencia, ORIGENS, SITUACOES_PROV, type SituacaoProv } from "@/lib/providencias";
 import { jaEncaminhada, MARCA_ASSINATURA, semIcone, type DadosAssinatura } from "@/lib/assinatura-prov";
-import { enviarParaAssinatura, opcoesPedido } from "@/lib/pedidoAssinatura";
+import { enviarParaAssinatura, opcoesPedido, pedidoExiste } from "@/lib/pedidoAssinatura";
 import { getComandos, getEventos, gravarEvento, participaDoEvento } from "@/lib/eventos";
 
 export type EstadoProv = { ok?: boolean; erro?: string; msg?: string; vez?: number; avisado?: number };
@@ -49,7 +50,8 @@ function lerCampos(f: FormData) {
     sistema: t(f, "sistema", 20),
     descricao: t(f, "descricao", 2000),
     prazo: t(f, "prazo", 10),
-    urgente: t(f, "urgente") === "1",
+    urgente: t(f, "urgente") === "1" || ["urgente", "maxima"].includes(t(f, "urgencia")),
+    limite: t(f, "urgencia") === "maxima" ? `${agoraBR().dia}T${t(f, "limite", 5)}` : "",
     assinatura: t(f, "assinar") === "1" ? lerAssinatura(f) : null,
   };
 }
@@ -82,6 +84,17 @@ export async function pedirProvidencia(antes: EstadoProv, f: FormData): Promise<
   const erro = await validar(d);
   if (erro) return { erro };
   const id = t(f, "id", 40);
+  if (d.limite) {
+    // Na edição sem mexer no horário, vale o que já estava (mesmo que tenha passado).
+    const antigo = id ? (await getProvidencias().catch(() => [])).find((p) => p.id === id)?.limite : "";
+    if (antigo && antigo.slice(11) === d.limite.slice(11)) d.limite = antigo;
+    else {
+      if (!/T([01]\d|2[0-3]):[0-5]\d$/.test(d.limite)) return { erro: "Informe o horário-limite da máxima urgência." };
+      const agora = agoraBR();
+      if (d.limite <= `${agora.dia}T${agora.hora}`) return { erro: "O horário-limite já passou. Escolha um horário ainda de hoje." };
+    }
+    if (!d.prazo) d.prazo = d.limite.slice(0, 10);
+  }
   if (id) {
     const lidas = await aoVivo(getProvidencias);
     if (!lidas) return { erro: SEM_LEITURA };
@@ -99,6 +112,7 @@ export async function pedirProvidencia(antes: EstadoProv, f: FormData): Promise<
     if (atual.descricao !== d.descricao) mudou.push("texto");
     if ((atual.processo || "") !== d.processo) mudou.push("processo");
     if ((atual.prazo || "") !== d.prazo) mudou.push("prazo");
+    if (atual.limite !== d.limite) mudou.push(d.limite ? `máxima urgência, até ${d.limite.slice(11)}` : "máxima urgência retirada");
     if (atual.urgente !== d.urgente) mudou.push(d.urgente ? "marcada urgente" : "urgência retirada");
     if ((atual.sistema || "") !== d.sistema) mudou.push("sistema");
     if ((atual.origem || "") !== d.origem) mudou.push("origem");
@@ -154,7 +168,7 @@ export async function mudarProvidencia(antes: EstadoProv, f: FormData): Promise<
   const doJuiz: SituacaoProv[] = ["ajuste", "finalizada", "cancelada"];
   if (doServidor.includes(situacao)) {
     if (!minha && !podeConferir(eu, atual)) return { erro: "Esta providência é de outra pessoa." };
-    if (!["pendente", "andamento", "ajuste"].includes(atual.situacao)) return { erro: "Esta providência já foi cumprida ou encerrada." };
+    if (!["pendente", "andamento", "aguardando", "ajuste"].includes(atual.situacao)) return { erro: "Esta providência já foi cumprida ou encerrada." };
   } else if (doJuiz.includes(situacao)) {
     if (!podeConferir(eu, atual)) return { erro: "Só quem pediu (ou o juiz) pode reabrir, finalizar ou cancelar." };
     if (situacao === "ajuste" && !nota) return { erro: "Diga o que precisa ser ajustado." };
@@ -203,7 +217,10 @@ export async function interagirProvidencia(antes: EstadoProv, f: FormData): Prom
   } else if (op === "assumir") {
     if (!atual.setorDestino) return { erro: "Esta providência já tem destinatário certo." };
     if (atual.responsavel && atual.responsavel !== eu.nome) return { erro: `Já assumida por ${atual.responsavel}.` };
-    if (!["pendente", "andamento", "ajuste"].includes(atual.situacao)) return { erro: "Esta providência já foi cumprida ou encerrada." };
+    if (!["pendente", "andamento", "aguardando", "ajuste"].includes(atual.situacao)) return { erro: "Esta providência já foi cumprida ou encerrada." };
+  } else if (op === "naoposso") {
+    if (!atual.limite || !emAberto) return { erro: "Esta providência não está mais com máxima urgência." };
+    if (!nota) return { erro: "Diga o motivo." };
   } else if (op === "comentar") {
     if (!nota) return { erro: "Escreva a mensagem." };
   } else if (op === "devolver") {
@@ -212,7 +229,7 @@ export async function interagirProvidencia(antes: EstadoProv, f: FormData): Prom
   } else {
     return { erro: "Ação inválida." };
   }
-  const r = await gravarProvidencia(op as "assumir" | "comentar" | "devolver" | "atribuir" | "apoio", { id, nota: nota || undefined, alvo: alvo || undefined, por: eu.nome });
+  const r = await gravarProvidencia(op as "assumir" | "comentar" | "devolver" | "atribuir" | "apoio" | "naoposso", { id, nota: nota || undefined, alvo: alvo || undefined, por: eu.nome });
   if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
   revalidar();
   return { ok: true, vez: (antes.vez || 0) + 1, avisado: r.avisado };
@@ -290,7 +307,12 @@ export async function encaminharAssinatura(antes: EstadoProv, f: FormData): Prom
     urgencia: t(f, "assinUrgencia", 80) || a?.urgencia || "",
     obs: t(f, "obs", 300),
   };
-  if (!porFora) {
+  if (porFora) {
+    if (!p.processo.trim()) return { erro: "Esta providência não tem o número do processo, então não dá para achar o pedido. Use “Encaminhar para assinatura”." };
+    const existe = await pedidoExiste(p.processo, p.em);
+    if (existe === null) return { erro: SEM_LEITURA };
+    if (!existe) return { erro: "Não há pedido de assinatura deste processo na fila do juiz. Use “Encaminhar para assinatura”; se acabou de pedir, aguarde um minuto e tente de novo." };
+  } else {
     const erro = await enviarParaAssinatura(campos, u.email);
     if (erro) return { erro };
   }
@@ -304,6 +326,6 @@ export async function encaminharAssinatura(antes: EstadoProv, f: FormData): Prom
     : await gravarProvidencia("situacao", { id: p.id, situacao: "cumprida", nota, por: eu.nome });
   revalidar();
   revalidatePath("/assinaturas");
-  if (!r.ok) return porFora ? { erro: r.erro || "Não foi possível salvar." } : { ok: true, msg: "O pedido de assinatura foi enviado, mas a providência não pôde ser atualizada. Não envie de novo: marque-a como cumprida e use “Já pedi a assinatura”." };
+  if (!r.ok) return porFora ? { erro: r.erro || "Não foi possível salvar." } : { ok: true, msg: "O pedido de assinatura foi enviado, mas a providência não pôde ser atualizada. Não envie de novo: marque-a como cumprida e use “Já está na fila de assinaturas”." };
   return { ok: true, vez: (antes.vez || 0) + 1, msg: porFora ? "Registrado." : conf ? "Enviada para a conferência da Chefe de Secretaria. Conferida, entra sozinha na fila do juiz." : "Enviada para a fila de assinaturas do juiz." };
 }

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Topo } from "@/components/Topo";
 import { Marca } from "@/components/Marca";
 import { Recado } from "@/components/Recado";
+import { MaximaUrgencia } from "@/components/MaximaUrgencia";
 import { SISTEMAS } from "@/lib/conteudo";
 import { requireUser } from "@/lib/user";
 import { googleConfigured } from "@/lib/config";
@@ -47,6 +48,7 @@ export default async function PortalLayout({ children }: { children: React.React
       )}
       <div id="conteudo">{children}</div>
       <Recado />
+      {!papeis.visitante && <MaximaUrgencia />}
       <footer className="rodape">
         <div className="rodape-in">
           <div className="rodape-marca">

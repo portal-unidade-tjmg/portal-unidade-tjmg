@@ -4,6 +4,8 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { vaiParaAssinatura, type DadosAssinatura } from "@/lib/assinatura-prov";
 import { CamposAssinatura, EncaminharAssinatura } from "./EncaminharAssinatura";
 import { recado } from "@/components/Recado";
+import { EtiquetaMaxima } from "./AlertaMaxima";
+import { agoraBR, horaDe } from "@/lib/maxima";
 import { interagirProvidencia, mudarProvidencia, pedirProvidencia, type EstadoProv } from "@/app/(portal)/providencias/acao";
 
 export const ORIGENS = ["Despacho com advogado", "Audiência", "Análise de processo", "Outro"];
@@ -19,6 +21,8 @@ export type ProvView = {
   descricao: string;
   prazo: string;
   urgente: boolean;
+  /** Máxima urgência: horário-limite "aaaa-mm-ddThh:mm" (lib/maxima). */
+  limite: string;
   situacao: "pendente" | "andamento" | "aguardando" | "cumprida" | "ajuste" | "finalizada" | "cancelada";
   resposta: string;
   alteradoPor: string;
@@ -67,13 +71,15 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
   const [ultimoPara, setUltimoPara] = useState("");
   const [destino, setDestino] = useState<"servidor" | "setor">("servidor");
   const [comando, setComando] = useState("");
+  const [urg, setUrg] = useState(inicial?.limite ? "maxima" : inicial?.urgente ? "urgente" : "");
+  const [hora, setHora] = useState(inicial?.limite ? horaDe(inicial.limite) : "");
   const [eventoSel, setEventoSel] = useState(eventoFixo);
   const setorFixo = inicial?.setorDestino || ""; // na edição, o setor de destino não muda
   const paraSetor = Boolean(setorFixo) || !inicial && setores.length > 0 && destino === "setor";
   useEffect(() => {
     if (estado.ok && estado.vez && estado.vez !== ultimo.current) {
       ultimo.current = estado.vez;
-      if (!inicial) form.current?.reset();
+      if (!inicial) { form.current?.reset(); setUrg(""); }
       aoSalvar?.();
     }
   }, [estado, inicial, aoSalvar]);
@@ -213,10 +219,22 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
         <span className="rot">Prazo <span className="opc">opcional</span></span>
         <input type="date" name="prazo" className="ent" defaultValue={i?.prazo ?? sg?.prazo} />
       </label>
-      <label className="campo prov-urg">
-        <input type="checkbox" name="urgente" value="1" defaultChecked={i?.urgente} />
-        <span>Urgente</span>
-      </label>
+      <div className="campo comp-inteiro">
+        <span className="rot">Urgência</span>
+        <div className="ug" role="radiogroup" aria-label="Urgência">
+          {[["", "Sem urgência"], ["urgente", "Urgente"], ["maxima", "Máxima urgência"]].map(([k, t]) => (
+            <label key={k} className={k === "maxima" ? "mx" : undefined}><input type="radio" name="urgencia" value={k} checked={urg === k} onChange={() => { setUrg(k); if (k === "maxima" && !hora) setHora(agoraBR(60).hora); }} />{t}</label>
+          ))}
+        </div>
+        {urg === "maxima" && (
+          <div className="ug-hora">
+            <label><span>Precisa estar pronta hoje até as</span><input type="time" name="limite" className="ent tn" required value={hora} onChange={(e) => setHora(e.target.value)} /></label>
+            <span className="ug-at">{([[30, "30 min"], [60, "1 hora"], [120, "2 horas"]] as const).map(([k, t]) => <button key={k} type="button" onClick={() => setHora(agoraBR(k).hora)}>{t}</button>)}</span>
+            {hora && hora <= agoraBR().hora && <p className="erro">Esse horário já passou. Escolha um horário ainda de hoje.</p>}
+          </div>
+        )}
+        {urg === "maxima" && <p className="ug-nota">{paraSetor ? "Todos do setor, o juiz e a assessoria verão" : "A pessoa, os apoios, o juiz e a assessoria verão"} um aviso que ocupa a tela, em qualquer página do portal, e só sai com uma resposta, com a contagem regressiva até o horário-limite. O e-mail vai na hora.</p>}
+      </div>
       <div className="comp-inteiro comp-enviar">
         <button type="submit" className="btn btn-principal" disabled={enviando}>{enviando ? "Enviando…" : i ? "Salvar alterações" : "Pedir providência"}</button>
         <span className="muted comp-dica">
@@ -287,7 +305,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
   return (
     <article className={`prov s-${p.situacao} ${p.urgente && comServidor ? "prov-urgente" : ""}`}>
       <div className="comp-topo">
-        {p.urgente && comServidor && <span className="comp-sit s-atrasado">Urgente</span>}
+        {p.limite && comServidor ? <EtiquetaMaxima limite={p.limite} /> : p.urgente && comServidor && <span className="comp-sit s-atrasado">Urgente</span>}
         {p.comando && <span className="comp-sit s-publicado">{p.comando}</span>}
         <span className={`comp-sit s-${COR[p.situacao]}`}>{SIT[p.situacao]}</span>
         {p.setorDestino && <span className="comp-sit s-pendente">Setor: {p.setorDestino}</span>}

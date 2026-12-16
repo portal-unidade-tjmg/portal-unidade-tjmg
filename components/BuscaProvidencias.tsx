@@ -62,8 +62,8 @@ export function BuscaProvidencias({ itens, hoje, eventos, euNome, magistrado, le
               </label>
             </div>
             <div className="pb-grupo" role="group" aria-label="Só as que">
-              {([["urgentes", "Só urgentes"], ["vencidas", "Só com prazo vencido"]] as const).map(([k, t]) => (
-                <button key={k} type="button" className={`pv-chip ${f.so === k ? "ativa" : ""}`} aria-pressed={f.so === k} onClick={() => mudar({ so: f.so === k ? "" : k, ...(f.sit === "conferir" || f.sit === "encerradas" ? { sit: "" as const } : {}) })}>{t}</button>
+              {([["maxima", "Máxima urgência"], ["urgentes", "Só urgentes"], ["vencidas", "Só com prazo vencido"]] as const).map(([k, t]) => (
+                <button key={k} type="button" className={`pv-chip ${k === "maxima" ? "mx " : ""}${f.so === k ? "ativa" : ""}`} aria-pressed={f.so === k} onClick={() => mudar({ so: f.so === k ? "" : k, ...(f.sit === "conferir" || f.sit === "encerradas" ? { sit: "" as const } : {}) })}>{t}</button>
               ))}
             </div>
           </div>
