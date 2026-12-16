@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
+import { peDaFolha } from "@/lib/folha";
 
 /**
  * Abas sobre a paisagem: cada aba mostra a quantidade, o que vem
@@ -31,6 +32,15 @@ export function AbasPaisagem({ abas, rotulo, inicial = "" }: { abas: AbaPaisagem
     const el = document.getElementById(`ap-${id}`);
     if (!el) return;
     const r = el.getBoundingClientRect();
+    const f = peDaFolha(el);
+    if (f) {
+      // Dentro de uma folha: onde a aba fica se a rolagem parar no pé (a folha presa não muda de lugar depois dele).
+      const dist = r.top - f.cam.getBoundingClientRect().top;
+      const topo = f.inicio + dist - Math.min(scrollY, Math.max(f.pe, f.inicio));
+      if (topo >= 70 && topo < innerHeight * 0.55) { if (scrollY > f.limite) scrollTo({ top: Math.max(f.pe, f.inicio), behavior: "instant" }); return; }
+      scrollTo({ top: f.inicio + dist - 90, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      return;
+    }
     if (r.top >= 70 && r.top < innerHeight * 0.55) return;
     window.scrollTo({ top: scrollY + r.top - 90, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   }), []);

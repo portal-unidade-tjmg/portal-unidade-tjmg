@@ -114,6 +114,33 @@ export async function ehAssessorDoJuiz(u: User): Promise<boolean> {
 }
 
 /**
+ * Quem trabalha na mesa do juiz: os e-mails (ou nomes completos) do campo "Trabalham na mesa do juiz" da aba Unidade.
+ * Vê tudo e age — confere, finaliza, reabre, atribui, cancela, edita, valida avisos e mexe nas anotações dele; só não
+ * marca "Assinado". Vale para quem está na aba Acessos (nunca pelo nome da conta Google): sair de lá tira o acesso.
+ */
+export async function auxiliaOJuiz(u: User): Promise<boolean> {
+  if (DEMO_VISITANTE || (demoMode && !DEMO_COMO)) return false;
+  if (DEMO_COMO) return DEMO_COMO === "Assessor(a) (exemplo)";
+  const { naMesaDoJuiz } = await getUnidade();
+  if (!naMesaDoJuiz.length) return false;
+  const l = (await acessos()).find((x) => x.email === u.email.trim().toLowerCase());
+  return Boolean(l && !/^ju[ií]z/i.test(l.setor) && naMesaDoJuiz.some((n) => n === l.email || n === sem(l.nome)) && (await juizTitular()));
+}
+
+/**
+ * O juiz dono da mesa: as contas de MAGISTRADO_EMAILS ou, sem ela, o único "Juiz" da aba Acessos. Com dois juízes
+ * plenos e sem a variável não há como saber de quem é a mesa: devolve null e ninguém entra nela.
+ */
+export async function juizTitular(): Promise<{ emails: string[]; nome: string; eh: (n: string) => boolean } | null> {
+  const l = await acessos();
+  const juizes = l.filter((x) => setorJuizPleno(x.setor));
+  const emails = demoMode ? ["demo-juiz"] : FIXOS.length ? FIXOS : juizes.length === 1 ? [juizes[0].email] : [];
+  if (!emails.length) return null;
+  const nome = l.find((x) => emails.includes(x.email))?.nome || "Juiz(a) da unidade";
+  return { emails, nome, eh: await ehMeuNome({ email: emails[0] } as User, nome) };
+}
+
+/**
  * Todos os nomes com que o juiz logado pode aparecer como destinatário de uma providência: o do perfil, os da
  * aba Acessos e o da ficha (aba Equipe) com o e-mail dele — para o administrador, com qualquer e-mail de
  * MAGISTRADO_EMAILS. Comparação sem acento, para o pedido não se perder por diferença de grafia entre as abas.

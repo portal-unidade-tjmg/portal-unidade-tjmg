@@ -10,19 +10,18 @@ import { aberta, comOJuiz, comServidor, getProvidencias, ordenarProv } from "@/l
 import { ehMeuNome, perfil } from "@/lib/papel";
 import { getReacoes, resumir } from "@/lib/reacoes";
 import { Reacoes } from "@/components/Reacoes";
-import { AvisoHome } from "@/components/AvisoHome";
+import { AvisosInicio } from "@/components/inicio/AvisosInicio";
 import { SISTEMAS } from "@/lib/conteudo";
 import { getAudienciasPreparo, resumoPreparo } from "@/lib/preparo";
 import { SITUACOES as SIT_PREP } from "@/lib/preparo-tipos";
 import { TIPOS } from "@/lib/dados";
 import { estadoDe } from "@/components/LinhaDoTempo";
 import { getFotos } from "@/lib/fotos";
-import { Carrossel } from "@/components/Fotos";
-import { Calendario } from "@/components/Calendario";
+import { AlbumInicio } from "@/components/inicio/AlbumInicio";
+import { AgendaInicio } from "@/components/inicio/AgendaInicio";
 import { addDays } from "@/lib/datas";
 import { requireUser } from "@/lib/user";
 import { Noticias, NoticiasCarregando } from "@/components/Noticias";
-import { Vazio } from "@/components/Vazio";
 import { deHoje, getAniversariantes, getModo, getParabens, msgPadrao, recebeFaixa, textoDe } from "@/lib/aniversarios";
 import { getUnidade } from "@/lib/unidade";
 import { CartaoAniversario, FaixaParabens } from "@/components/Parabens";
@@ -209,6 +208,49 @@ export default async function Inicio() {
     },
   ];
 
+  // Folha "Gabinete" em abas, como a folha "Hoje" (16/12/2026).
+  const avisosIni = (mural?.avisos || []).slice(0, 6).map((a, i) => {
+    const r = a.id ? resumir(reacoes, a.id, meuEmail) : null;
+    return {
+      id: a.id || `aviso-${i}`, data: a.data ? longDate(a.data).replace(/^[^,]+, /, "") : "", categoria: a.categoria, titulo: a.titulo, texto: a.texto,
+      naoLido: r ? !Object.values(r.porEmoji).some((e) => e.meu) : false,
+      reacoes: a.id && r ? <Reacoes key={a.id} aviso={a.id} inicial={r.porEmoji} eu={eu.nome.split(" ")[0]} /> : undefined,
+    };
+  });
+  const semReagir = avisosIni.filter((a) => a.naoLido).length;
+  const proxFerias = fora?.proximas[0];
+  const abasGabinete: AbaPaisagem[] = [
+    {
+      id: "avisos", titulo: "Avisos do gabinete", n: avisosIni.length, sempre: true, resumo: avisosIni[0]?.titulo || "Nenhum aviso novo.", alerta: semReagir ? `${semReagir} sem a sua reação` : undefined,
+      conteudo: <>{avisosIni.length > 0 ? <AvisosInicio avisos={avisosIni} /> : <PeAba>Nenhum aviso novo.</PeAba>}<PeAba><Link href="/avisos">Enviar aviso</Link></PeAba></>,
+    },
+    {
+      id: "fotos", titulo: "Fotos da comarca", n: fotosQuadro.length, sempre: true, valor: fotosQuadro[0] ? <img className="ap-foto" src={fotosQuadro[0].url.replace(/=w\d+$/, "=w320")} alt="" /> : undefined,
+      resumo: fotosQuadro.length ? plural(fotosQuadro.length, "foto no quadro", "fotos no quadro") : "Ainda não há fotos no quadro.",
+      conteudo: <>{fotosQuadro.length > 0 ? <AlbumInicio fotos={fotosQuadro} /> : <PeAba>Ainda não há fotos no quadro.</PeAba>}<PeAba><Link href="/fotos">Enviar foto</Link></PeAba></>,
+    },
+    {
+      id: "equipe", titulo: "Quem está na unidade", n: nFora || 0, sempre: true, valor: nFora ? undefined : <IconePessoa size={36} />,
+      resumo: nFora ? `De férias: ${fora!.agora.map((f) => `${f.nome.split(" ")[0]}, até ${ddmm(f.fim)}`).join(" · ")}` : `Equipe completa hoje.${proxFerias ? ` Próximas férias: ${proxFerias.nome.split(" ")[0]}, ${ddmm(proxFerias.inicio)}.` : ""}`,
+      conteudo: <>
+        <div className="eqi">
+          <div>
+            <h3 className="ap-sub">Férias</h3>
+            {fora?.agora.map((f) => <LinhaAba key={f.nome + f.inicio} t={f.nome} d={f.substituto ? `Responde: ${f.substituto.split(";").map((x) => x.trim()).filter(Boolean).join(", ")}` : "De férias"} v={`até ${ddmm(f.fim)}`} forte />)}
+            {fora?.proximas.slice(0, 6).map((f) => <LinhaAba key={f.nome + f.inicio} t={f.nome} d={f.substituto ? `Responde: ${f.substituto.split(";").map((x) => x.trim()).filter(Boolean).join(", ")}` : undefined} v={`${ddmm(f.inicio)} a ${ddmm(f.fim)}`} />)}
+            {fora && !fora.agora.length && !fora.proximas.length && <PeAba>Nenhuma férias marcada para os próximos 60 dias.</PeAba>}
+          </div>
+          <div>
+            <h3 className="ap-sub">Aniversários em {monthName(mesAtual)}</h3>
+            {aniversarios.map((a) => <LinhaAba key={a.nome} t={a.nome} d={a.setor || undefined} v={a.dia === diaAtual ? "hoje" : `${String(a.dia).padStart(2, "0")}/${String(mesAtual).padStart(2, "0")}`} forte={a.dia === diaAtual} />)}
+            {aniversarios.length === 0 && <PeAba>Nenhum aniversário cadastrado neste mês.</PeAba>}
+          </div>
+        </div>
+        <PeAba><Link href="/equipe">Ver o organograma</Link></PeAba>
+      </>,
+    },
+  ];
+
   return (
     <main className="pagina inicio c-inicio rh-inicio">
       <Camadas>
@@ -266,53 +308,16 @@ export default async function Inicio() {
         <section className="cam rh-bl esc" id="agenda" aria-labelledby="t-agenda">
           <div className="rh-wrap">
             <CabSecao n="02" etq="Agenda" a="Compromissos," b="feriados e plantões." id="t-agenda" />
-            <div className="rh-duas">
-              <div className="c-principal">
-          {semana.length > 0 ? (
-            <section aria-labelledby="comps" className="painel comps-home">
-              <div className="painel-topo">
-                <h2 id="comps">Compromissos do juiz em 7 dias</h2>
-                <Link href="/compromissos">Ver e registrar</Link>
-              </div>
-              <ul className="comps-lista painel-corpo">
-                {semana.slice(0, 6).map((c) => (
-                  <li key={c.id} className={c.data < hoje ? "atrasado" : ""}>
-                    <span className="tn comps-q">
-                      <b>{c.data === hoje ? "Hoje" : c.data === addDays(hoje, 1) ? "Amanhã" : ddmm(c.data)}</b>
-                      {c.inicio ? ` ${c.inicio}` : ""}
-                    </span>
-                    <span>
-                      <span className="comps-tipo">{TIPOS_COMP[c.tipo]}</span> {c.titulo}
-                      {c.providencia && <span className="muted"> · {c.providencia}</span>}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ) : (
-            <section aria-labelledby="comps" className="rh-rv painel comps-home">
-              <div className="painel-topo"><h2 id="comps">Compromissos do juiz em 7 dias</h2><Link href="/compromissos">Ver e registrar</Link></div>
-              <div className="painel-corpo"><Vazio tom="ok">Nenhum compromisso do juiz nos próximos 7 dias.</Vazio></div>
-            </section>
-          )}
-
-              </div>
-              <div>
-          <section aria-labelledby="calendario" className="rh-rv painel cal-home">
-            <div className="painel-topo">
-              <h2 id="calendario">Feriados, plantões e férias</h2>
-            </div>
-            <div className="painel-corpo">
-              <Calendario
+            <div className="rh-rv">
+              <AgendaInicio
                 hoje={hoje}
                 extras={unidade.eventos}
+                comps={(comps ? proximos(comps) : []).map((c) => ({ id: c.id, data: c.data, inicio: c.inicio, fim: c.fim, tipo: TIPOS_COMP[c.tipo], titulo: c.titulo, local: c.local, providencia: c.providencia }))}
                 ferias={(mural?.ferias || []).map((f) => ({ nome: f.nome, inicio: f.inicio, fim: f.fim, substituto: f.substituto }))}
-                aniversarios={(mural?.aniversarios || []).map((a) => ({ nome: a.nome, dia: a.dia, mes: a.mes }))}
+                aniversarios={(mural?.aniversarios || []).map((x) => ({ nome: x.nome, dia: x.dia, mes: x.mes }))}
+                semComps={!comps}
+                semFerias={!mural || !!mural.faltaFerias}
               />
-            </div>
-          </section>
-
-              </div>
             </div>
           </div>
         </section>
@@ -321,107 +326,7 @@ export default async function Inicio() {
         <section className="cam rh-bl" id="gabinete" aria-labelledby="t-gab">
           <div className="rh-wrap">
             <CabSecao n="03" etq="Gabinete" a="Avisos, fotos" b="e quem está na unidade." id="t-gab" />
-            <div className="c-grade">
-              <div className="c-principal">
-          <section aria-labelledby="avisos" className="rh-rv painel avisos-home">
-            <div className="painel-topo">
-              <h2 id="avisos">Avisos do gabinete</h2>
-              <Link href="/avisos">Enviar aviso</Link>
-            </div>
-            <div className="painel-corpo">
-              {!mural && <Vazio tom="erro">Não foi possível ler os avisos agora.</Vazio>}
-              {mural?.avisos.length === 0 && <Vazio tom="ok">Nenhum aviso novo.</Vazio>}
-              {mural?.avisos.slice(0, 4).map((a, i) => {
-                const r = a.id ? resumir(reacoes, a.id, meuEmail) : null;
-                const reagi = r ? Object.values(r.porEmoji).some((e) => e.meu) : true;
-                return (
-                  <AvisoHome
-                    key={a.id || i}
-                    data={a.data ? longDate(a.data).replace(/^[^,]+, /, "") : ""}
-                    categoria={a.categoria}
-                    titulo={a.titulo}
-                    texto={a.texto}
-                    naoLido={!reagi}
-                    abertoInicial={i === 0}
-                  >
-                    {a.id && r && <Reacoes aviso={a.id} inicial={r.porEmoji} eu={eu.nome.split(" ")[0]} />}
-                  </AvisoHome>
-                );
-              })}
-            </div>
-          </section>
-
-          <section aria-labelledby="fotos" className="rh-rv painel fotos-home">
-            <div className="painel-topo">
-              <h2 id="fotos">Fotos da comarca</h2>
-              <Link href="/fotos">Enviar foto</Link>
-            </div>
-            <div className="painel-corpo">
-              {fotosQuadro.length > 0 ? (
-                <Carrossel fotos={fotosQuadro} />
-              ) : (
-                <Link href="/fotos" className="foto-vazio">Ainda não há fotos no quadro. <b>Envie a primeira</b></Link>
-              )}
-            </div>
-          </section>
-
-              </div>
-              <aside className="c-lateral" aria-label="Equipe">
-          <section aria-labelledby="fora" className="rh-rv painel equipe">
-            <div className="painel-topo">
-              <h2 id="fora">Equipe</h2>
-              <Link href="/equipe">Organograma</Link>
-            </div>
-            <div className="painel-corpo">
-              {!fora && <Vazio tom="erro">Não foi possível ler a escala agora.</Vazio>}
-              {fora && (
-                <div className={`eq-hoje${fora.agora.length ? "" : " ok"}`}>
-                  <i aria-hidden="true" className={`c-ponto${fora.agora.length ? " ambar" : ""}`} />
-                  {fora.agora.length === 0
-                    ? "Equipe completa hoje."
-                    : fora.agora.map((f, i) => (
-                        <span key={f.nome + f.inicio}>
-                          {i ? "; " : ""}
-                          <b>{f.nome}</b> de férias até {ddmm(f.fim)}
-                          {f.substituto ? <> · responde <b>{f.substituto.split(";").map((x) => x.trim()).filter(Boolean).join(", ")}</b></> : null}
-                        </span>
-                      ))}
-                </div>
-              )}
-              {fora && (
-                <>
-                  <h3 className="c-h3">Próximas férias</h3>
-                  {fora.proximas.length === 0 && <Vazio>Nenhuma férias marcada para os próximos 60 dias.</Vazio>}
-                  {fora.proximas.slice(0, 5).map((f) => (
-                    <div className="eq-prox" key={f.nome + f.inicio}>
-                      <span>
-                        <b>{f.nome}</b>
-                        {f.substituto ? <span className="muted"> · responde {f.substituto.split(";").map((x) => x.trim()).filter(Boolean).join(", ")}</span> : null}
-                      </span>
-                      <span className="eq-datas tn">{ddmm(f.inicio)} a {ddmm(f.fim)}</span>
-                    </div>
-                  ))}
-                </>
-              )}
-              <h3 className="c-h3">Aniversários em {monthName(mesAtual)}</h3>
-              {aniversarios.length === 0 && <Vazio>Nenhum aniversário cadastrado neste mês.</Vazio>}
-              {aniversarios.map((a) => {
-                const ehHoje = a.dia === diaAtual;
-                return (
-                  <div className={`eq-prox aniv ${ehHoje ? "aniv-hoje" : ""}`} key={a.nome}>
-                    <span>
-                      <b>{a.nome}</b>
-                      {ehHoje ? <span className="aniv-tag">hoje</span> : a.setor ? <span className="muted">, {a.setor.toLowerCase()}</span> : null}
-                    </span>
-                    <span className="eq-datas tn">{String(a.dia).padStart(2, "0")}/{String(mesAtual).padStart(2, "0")}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-              </aside>
-            </div>
+            <div className="rh-rv"><AbasPaisagem abas={faltou(abasGabinete, { avisos: !mural, equipe: !mural || !!mural.faltaFerias })} rotulo="Gabinete" inicial="avisos" /></div>
           </div>
         </section>
         <div className="folga" aria-hidden="true" />

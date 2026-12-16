@@ -6,8 +6,8 @@ export type NotaView = { id: string; em: string; texto: string; prazo: string; f
 
 const br = (d: string) => (d ? `${d.slice(8, 10)}/${d.slice(5, 7)}` : "");
 
-/** Prazos e anotações pessoais — o diário de cada um na Minha mesa. Só o dono vê. */
-export function NotasPessoais({ notas, hoje }: { notas: NotaView[]; hoje: string }) {
+/** Prazos e anotações pessoais — o diário de cada um na Minha mesa. Só o dono vê; as do juiz, também quem trabalha na mesa dele (`de`). */
+export function NotasPessoais({ notas, hoje, de = "" }: { notas: NotaView[]; hoje: string; de?: "" | "juiz" }) {
   const [estado, acao, ocupado] = useActionState<EstadoNota, FormData>(mudarNota, {});
   const [quando, setQuando] = useState<"" | "hoje" | "amanha" | "data">("");
   const amanha = new Date(Date.parse(hoje + "T12:00:00Z") + 864e5).toISOString().slice(0, 10);
@@ -22,6 +22,7 @@ export function NotasPessoais({ notas, hoje }: { notas: NotaView[]; hoje: string
   const enviar = (op: "alternar" | "apagar", id: string) => {
     const f = new FormData();
     f.set("op", op);
+    f.set("de", de);
     f.set("id", id);
     startTransition(() => acao(f));
   };
@@ -44,6 +45,7 @@ export function NotasPessoais({ notas, hoje }: { notas: NotaView[]; hoje: string
           e.preventDefault();
           const f = new FormData(e.currentTarget);
           f.set("op", "criar");
+          f.set("de", de);
           f.set("prazo", quando === "data" ? String(f.get("prazo") || "") : quando === "hoje" ? hoje : quando === "amanha" ? amanha : "");
           startTransition(() => acao(f));
         }}
