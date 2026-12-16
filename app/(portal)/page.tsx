@@ -1,3 +1,5 @@
+import { maximasDe } from "@/lib/maximasDe";
+import { JanelaMaxima } from "@/components/inicio/JanelaMaxima";
 import { faltou } from "@/lib/resumoAbas";
 import { AvisoLeitura } from "@/components/AvisoLeitura";
 import Link from "next/link";
@@ -64,6 +66,8 @@ export default async function Inicio() {
     seguro(getCompromissos()),
   ]);
   const [eu, provs, reacoes, preparo, fotos] = await Promise.all([perfil(user), seguro(getProvidencias()), getReacoes().catch(() => []), seguro(getAudienciasPreparo()), seguro(getFotos())]);
+  const mx = await seguro(maximasDe(user));
+  const temMaxima = mx ? mx.acompanha || mx.itens.length > 0 : eu.magistrado;
   const fotosQuadro = (fotos || []).filter((f) => f.situacao === "publicada").map((f) => ({ id: f.id, url: f.url, legenda: f.legenda, por: f.por, em: f.em }));
   const rp = preparo ? resumoPreparo(preparo.lista) : null;
   // "Críticos agora" numa janela de vidro da primeira folha (só para quem vê o Raio-X; mesma regra da faixa do layout).
@@ -254,7 +258,7 @@ export default async function Inicio() {
   return (
     <main className="pagina inicio c-inicio rh-inicio">
       <Camadas>
-        <HeroInicio saudacao={saudacao()} nome={nomeCurto || "bem-vindo"} linha3={linhaHoje(nPauta, proxima?.start)} data={longDate(hoje)} partes={partes} crit={crit} />
+        <HeroInicio saudacao={saudacao()} nome={nomeCurto || "bem-vindo"} linha3={linhaHoje(nPauta, proxima?.start)} data={longDate(hoje)} partes={partes} crit={crit} maxima={temMaxima ? <JanelaMaxima sempre={mx ? mx.acompanha : true} iniciais={mx ? mx.itens.map(({ id, limite, comando, descricao, para, responsavel, setorDestino, situacao }) => ({ id, limite, comando, descricao, para, responsavel, setorDestino, situacao })) : null} /> : undefined} />
         <div className="folga" aria-hidden="true" />
 
         <section className="cam rh-bl" id="hoje" aria-labelledby="t-hoje">

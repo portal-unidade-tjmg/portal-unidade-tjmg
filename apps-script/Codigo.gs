@@ -220,6 +220,7 @@ function copiarPauta() {
   const ini = new Date(); ini.setHours(0, 0, 0, 0);
   const fim = new Date(ini.getTime() + PAUTA_DIAS * 86400000);
   const tz = 'America/Sao_Paulo';
+  try { espelharDespachos_(cal, ini, fim); } catch (err) { console.error('Despachos fora da agenda do gabinete: ' + err); }
   // os despachos agendados pelo portal têm um espelho na agenda do gabinete (tag espelhoDespacho);
   // aqui vale o evento original da agenda de despachos, para o mesmo compromisso não sair duas vezes.
   let eventos = cal.getEvents(ini, fim).filter(function (e) { try { return e.getTag('espelhoDespacho') !== '1'; } catch (err) { return true; } });
@@ -247,6 +248,33 @@ function copiarPauta() {
     ac.setFrozenRows(1);
   }
   return linhas.length;
+}
+
+/**
+ * Copia para a agenda do gabinete os despachos futuros que ainda não estão lá (16/12/2026). O agendamento já cria a cópia;
+ * isto recupera as que falharam, por exemplo quando esta conta só podia ver a agenda. Nunca apaga nem altera o que existe.
+ * Precisa da permissão "Fazer alterações em eventos" na agenda do gabinete para a conta dona deste script.
+ */
+function espelharDespachos_(cal, ini, fim) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(5000)) return 0; // alguém está agendando agora: fica para a próxima volta
+  try {
+    const chave = function (e) { return e.getStartTime().getTime() + '|' + e.getTitle(); };
+    const tem = {};
+    cal.getEvents(ini, fim).forEach(function (e) { tem[chave(e)] = true; });
+    const agora = Date.now();
+    let n = 0;
+    calDespachos_().getEvents(ini, fim).forEach(function (e) {
+      if (e.isAllDayEvent() || e.getEndTime().getTime() < agora || !e.getTag('email') || tem[chave(e)]) return;
+      const c = cal.createEvent(e.getTitle(), e.getStartTime(), e.getEndTime(), { description: e.getDescription(), location: e.getLocation() });
+      c.setTag('espelhoDespacho', '1');
+      c.setTag('email', e.getTag('email'));
+      n++;
+    });
+    return n;
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 function instalarGatilhoPauta() {

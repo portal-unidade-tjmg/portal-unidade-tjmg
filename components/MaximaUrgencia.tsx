@@ -35,6 +35,7 @@ export function MaximaUrgencia() {
       if (!r.ok || !r.headers.get("content-type")?.includes("json")) return;
       const d = (await r.json()) as { itens?: Item[] };
       if (d.itens) setFechadas((f) => [...new Set([...f, ...lerFechadas()])]);
+      if (d.itens) window.dispatchEvent(new CustomEvent("maximas", { detail: d.itens })); // a janela do Início acompanha
       if (d.itens) setItens(d.itens.map((i) => {
         const dada = dadas.current.get(i.id + i.limite);
         return !i.resposta && dada && Date.now() - dada.em < 60_000 ? { ...i, resposta: dada.resposta } : i;
