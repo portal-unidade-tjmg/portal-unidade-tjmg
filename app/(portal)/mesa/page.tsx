@@ -12,23 +12,22 @@ import { getAudienciasPreparo, type AudienciaPreparo } from "@/lib/preparo";
 import { getFila, getPauta, type Pedido } from "@/lib/dados";
 import { getAvisos } from "@/lib/avisos";
 import { getNotas } from "@/lib/notas";
-import { NotasPessoais } from "@/components/NotasPessoais";
+import { NotasPessoais, type NotaView } from "@/components/NotasPessoais";
 import { listarDespachos, type DespachoMarcado } from "@/lib/despachos";
 import { aguardando, listarConferencia, rotuloAto, rotuloSistema, rotuloUrgencia } from "@/lib/conferencia";
 import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { Vazio } from "@/components/Vazio";
-import { FilaDoSetor } from "@/components/PainelProvidencias";
-import { FormProvidencia, ProvidenciaItem } from "@/components/Providencias";
+import { FormProvidencia } from "@/components/Providencias";
 import { LinhaProv } from "@/components/LinhaProv";
 import { PedirAcompanhar } from "@/components/Eventos";
 import { eventoAtivo, getComandos, getEventos, participaDoEvento, type Evento } from "@/lib/eventos";
 import { jaEncaminhada, vaiParaAssinatura } from "@/lib/assinatura-prov";
 import { agruparProv, CRITERIOS, type Criterio } from "@/lib/agruparProv";
 import { ListaConferencia } from "@/components/Conferencia";
-import { BotaoAssinado } from "@/components/BotaoAssinado";
-import { TituloPagina } from "@/components/TituloPagina";
+import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
+import { CabPagina, LinhaAba, PeAba } from "@/components/Paisagem";
+import { distribuicao, prazos, primeira } from "@/lib/resumoAbas";
 import { AtualizarSozinha } from "@/components/mesa/AtualizarSozinha";
-import { AbasMesa } from "@/components/mesa/AbasMesa";
 import { DeslizarAssinado } from "@/components/mesa/DeslizarAssinado";
 import { GraficoMesa } from "@/components/mesa/GraficoMesa";
 import { getNumeros, rotuloMes } from "@/lib/numeros";
@@ -66,42 +65,15 @@ function Tarefa({ tom = "ink", badges, titulo, meta, acao }: { tom?: Tom; badges
 }
 
 type ItemAgora = { k: string; el: React.ReactNode };
-const chave = (urgente: boolean, prazo: string, em: string) => `${urgente ? 0 : 1}|${prazo || "9999-99-99"}|${dataIso(em)}`;
+
+/** Prazos e anotações pessoais: a última aba de toda mesa. */
+function abaNotas(notas: NotaView[], hoje: string): AbaPaisagem {
+  const l = notas.filter((n) => !n.feita).sort((a, b) => (a.prazo || "9999").localeCompare(b.prazo || "9999"));
+  const venc = l.filter((n) => n.prazo && n.prazo <= hoje).length;
+  return { id: "notas", titulo: "Suas anotações", n: l.length, sempre: true, resumo: l[0] ? `Só você vê: ${l[0].texto.slice(0, 50)}` : "Só você vê. Toque para anotar.", alerta: venc ? `${venc} para hoje` : undefined, conteudo: <div className="ap-c"><NotasPessoais notas={notas} hoje={hoje} /></div> };
+}
 
 const addDiasYmd = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
-
-/** Próximos 7 dias: prazos de providências e audiências a preparar. */
-function MinhaSemana({ provs, preparo, hoje }: { provs: Providencia[]; preparo: AudienciaPreparo[]; hoje: string }) {
-  const fim = new Date(hoje + "T12:00:00Z");
-  fim.setUTCDate(fim.getUTCDate() + 7);
-  const ate = fim.toISOString().slice(0, 10);
-  const itens: { d: string; txt: string; urg: boolean }[] = [];
-  for (const p of provs) {
-    if (p.prazo && p.prazo <= ate && comServidor(p)) itens.push({ d: p.prazo, txt: p.descricao.slice(0, 48), urg: p.urgente || p.prazo <= hoje });
-  }
-  for (const x of preparo) {
-    if (x.dia <= ate && x.prep.situacao !== "pronta") itens.push({ d: x.dia, txt: `Audiência: ${x.aud.title.slice(0, 40)}`, urg: x.alerta });
-  }
-  itens.sort((a, b) => a.d.localeCompare(b.d));
-  if (!itens.length) return null;
-  return (
-    <section aria-labelledby="ms-sem">
-      <h2 id="ms-sem" className="sec">Minha semana</h2>
-      <div className="mesa-cartao">
-        <ul className="mesa-lista">
-          {itens.slice(0, 8).map((i, n) => (
-            <li key={n}>
-              <span>{i.txt}</span>
-              <span className={`tn ${i.urg ? "" : "muted"}`} style={i.urg ? { color: "var(--urgent)", fontWeight: 700 } : undefined}>
-                {i.d < hoje ? `venceu ${br(i.d)}` : i.d === hoje ? "hoje" : br(i.d)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
 
 /** Quadro da chefia: a carga do setor, pessoa a pessoa. Só a chefia do setor e o juiz veem. */
 function QuadroCarga({ titulo, prefixo, provs, fichas, hoje }: { titulo: string; prefixo: string; provs: Providencia[]; fichas: Ficha[]; hoje: string }) {
@@ -147,36 +119,6 @@ function QuadroCarga({ titulo, prefixo, provs, fichas, hoje }: { titulo: string;
   );
 }
 
-/** Coluna da direita: os pedidos que eu fiz, compactos. */
-function PedidasPorMim({ provs, eu }: { provs: Providencia[]; eu: { nome: string } }) {
-  const minhas = ordenarProv(provs.filter((p) => p.por === eu.nome && aberta(p)));
-  if (!minhas.length) return null;
-  return (
-    <section aria-labelledby="ms-pm">
-      <h2 id="ms-pm" className="sec">Pedidas por mim</h2>
-      {minhas.slice(0, 4).map((p) => (
-        <div key={p.id} className="mesa-cartao verde">
-          <div className="prov-desc" style={{ fontSize: 14.5 }}>{p.descricao.slice(0, 90)}{p.descricao.length > 90 ? "…" : ""}</div>
-          <p className="sub" style={{ margin: "6px 0 0" }}>
-            {p.para ? <>Para <b>{p.para.split(" ")[0]}</b></> : <>Setor: <b>{p.setorDestino}</b>{p.responsavel ? <> · assumida por <b>{p.responsavel.split(" ")[0]}</b></> : " · ninguém assumiu ainda"}</>}
-            {" · "}{SITUACOES_PROV[p.situacao].toLowerCase()}
-          </p>
-          <p className="sub" style={{ margin: "6px 0 0" }}><Link href="/providencias">Ver a conversa</Link></p>
-        </div>
-      ))}
-    </section>
-  );
-}
-
-function DeOndeVem({ texto }: { texto: string }) {
-  return (
-    <div className="mesa-cartao">
-      <b style={{ fontSize: 14 }}>De onde vem cada coisa</b>
-      <p className="sub">{texto}</p>
-    </div>
-  );
-}
-
 /** Faixa dos grandes eventos (Providências 3.0): botão como os atalhos, para quem está dentro. */
 function FaixaEventos({ eventos, provs, euNome, veTudo, chefia = false, leitor = false, hoje, evAtivo = "" }: { eventos: Evento[]; provs: Providencia[]; euNome: string; veTudo: boolean; chefia?: boolean; leitor?: boolean; hoje: string; evAtivo?: string }) {
   const grandes = eventos.filter((e) => e.grande && eventoAtivo(e, hoje));
@@ -206,7 +148,8 @@ function CaixaEvento({ e, provs, hoje, euNome, magistrado, podeMover, meusSetore
   const doEv = ordenarProv(provs.filter((p) => p.eventoId === e.id));
   const feitas = doEv.filter((p) => !comServidor(p)).length;
   // Finalizada ou cancelada sai da mesa; segue na conta do evento e no histórico, em Providências.
-  const naMesa = doEv.filter(aberta);
+  // Na mesa do servidor, a que ele já cumpriu fica só em "Tarefas cumpridas".
+  const naMesa = doEv.filter((p) => aberta(p) && (magistrado || !(p.situacao === "cumprida" && (p.para === euNome || p.responsavel === euNome))));
   return (
     <section className="pv-caixa" aria-label={`Evento ${e.nome}`} id={`ev-${e.id}`}>
       <div className="pv-caixa-topo pv-ev-topo">
@@ -216,7 +159,7 @@ function CaixaEvento({ e, provs, hoje, euNome, magistrado, podeMover, meusSetore
         <span className="sub-azul">equipe: {e.equipe.map((n) => n.split(" ")[0]).join(", ") || e.criadoPor.split(" ")[0]}</span>
       </div>
       {doEv.length === 0 && <Vazio>Nenhuma providência pendurada neste evento ainda — o formulário de Providências tem o campo Evento.</Vazio>}
-      {doEv.length > 0 && naMesa.length === 0 && <Vazio tom="ok">Tudo deste evento foi encerrado. O histórico fica em Providências.</Vazio>}
+      {doEv.length > 0 && naMesa.length === 0 && <Vazio tom="ok">{doEv.some(aberta) ? "Nada pendente neste evento: o que você cumpriu aguarda a conferência de quem pediu." : "Tudo deste evento foi encerrado. O histórico fica em Providências."}</Vazio>}
       {naMesa.map((p) => (
         <LinhaProv key={p.id} p={p} hoje={hoje} mostrarEvento={false} euNome={euNome} magistrado={magistrado} equipe={equipe} podeMover={podeMover && (magistrado || p.para === euNome || p.responsavel === euNome || p.por === euNome)} podeAssumir={!magistrado && podeMover && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
       ))}
@@ -275,19 +218,6 @@ function CargaUnidade({ provs, fichas, hoje, aberto = false }: { provs: Providen
   );
 }
 
-/** Uma caixa do painel de providências do juiz (15/12/2026): título, contagem e as linhas que abrem. */
-function CaixaProv({ id, titulo, sub, vazio, lista, hoje, euNome, leitor, equipe, meusSetores, nomeEv }: { id: string; titulo: string; sub: string; vazio: string; lista: Providencia[]; hoje: string; euNome: string; leitor: boolean; equipe: string[]; meusSetores: string[]; nomeEv: Map<string, string> }) {
-  return (
-    <div className="pv-caixa" role="region" aria-labelledby={id}>
-      <h3 className="pv-caixa-topo" id={id} style={{ margin: 0 }}>{titulo} — {lista.length}<span className="sub-azul">{sub}</span></h3>
-      {lista.length === 0 && <p className="sub" style={{ margin: 0, padding: "12px 16px" }}>{vazio}</p>}
-      {lista.map((p) => (
-        <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={nomeEv.get(p.eventoId) || ""} euNome={euNome} magistrado={!leitor} equipe={equipe} podeMover={!leitor} podeAssumir={!leitor && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
-      ))}
-    </div>
-  );
-}
-
 /** Canal — painel consolidado (10/12; linhas fechadinhas e agrupamentos desde 11/12):
     cada pedido numa linha que abre com a conversa, agrupado pelo critério dos chips. */
 function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = [], leitor = false, ag, equipe = [], magistrado = true }: { magistrado?: boolean; provs: Providencia[]; demais: Providencia[]; eventos: Evento[]; hoje: string; euNome: string; meusSetores?: string[]; leitor?: boolean; ag: Criterio; equipe?: string[] }) {
@@ -309,7 +239,7 @@ function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = 
       <div className="pv-chips" style={{ margin: "0 0 10px" }}>
         <span className="rotulo">Agrupar por:</span>
         {(Object.keys(CRITERIOS) as Criterio[]).map((c) => (
-          <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`/mesa?ag=${c}#${magistrado ? "providencias" : "ms-canal"}`} scroll={false}>{CRITERIOS[c]}</Link>
+          <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`/mesa?ag=${c}#unidade`} scroll={false}>{CRITERIOS[c]}</Link>
         ))}
       </div>
       <div className="pv-caixa" style={{ borderTop: "3px solid var(--ink)" }}>
@@ -378,12 +308,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const fichas = fichasT || [];
   const fichaMinha = fichas.find((f) => f.email.trim().toLowerCase() === u.email.toLowerCase());
   const chefeContadoria = !eu.magistrado && !eu.chefia && /chefe de contadoria/i.test(`${fichaMinha?.cargo || ""} ${fichaMinha?.perfil || ""}`);
-  const cab = (sub: string) => (
-    <div>
-      <TituloPagina etq="Minha mesa" a="Tudo o que pede você," b="numa tela só." />
-      <p className="sub">{saudacao()}, {eu.nome.split(" ")[0]} — {diaLongo(hoje)}. {sub}</p>
-    </div>
-  );
+  const cab = (sub: string) => <CabPagina titulo="Minha mesa" sub={`${saudacao()}, ${eu.nome.split(" ")[0]}. ${diaLongo(hoje)}.${sub ? ` ${sub}` : ""}`} />;
   const erro = !provsT && <Vazio tom="erro">Não foi possível ler as providências agora. Tente de novo em alguns minutos.</Vazio>;
 
   /* ---------------- Mesa do magistrado (o juiz visitante vê a mesma mesa, em leitura) ---------------- */
@@ -403,7 +328,6 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
     const emCaixa = new Set([...minhasJuiz, ...conferir, ...pedidasJuiz]);
     const demais = ordenarProv(provs.filter((p) => aberta(p) && !emCaixa.has(p)));
     const nomeEv = new Map(eventos.map((e) => [e.id, e.nome]));
-    const caixa = { hoje, euNome: eu.nome, leitor, equipe, meusSetores, nomeEv };
     const avisosPend = (avisosT || []).filter((a) => a.situacao === "pendente");
     const despachosT: DespachoMarcado[] | null = demoMode
       ? [
@@ -428,187 +352,83 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
       return `${dia} ${hora(iso)}`;
     };
 
-    // Ordem do dia: a caixa da fila de assinaturas entra na posição do pedido mais urgente (réu preso = 1);
-    // despacho de hoje (3); avisos por último (6). A conferência das cumpridas fica no painel consolidado do canal.
-    const agora: ItemAgora[] = [];
-    // A fila inteira fica na aba "Assinar" (com o botão de deslizar); no "Agora", só o primeiro da fila.
     const pedidos = fila.slice(0, 40) as Pedido[];
-    if (pedidos.length) {
-      const p0 = pedidos[0];
-      agora.push({
-        k: `${p0.prioridade}|1|a`,
-        el: (
-          <Tarefa
-            key="fila"
-            tom={urgentes.length ? "terra" : "ink"}
-            badges={[{ txt: "1 · Assinar primeiro", tom: p0.cor === "urgente" ? "urgente" : undefined }, { txt: p0.urgencia || "Normal" }, { txt: p0.sistema }]}
-            titulo={p0.ato}
-            meta={`Pedido por ${p0.servidor} · ${p0.processo} · ${p0.recebido}${pedidos.length > 1 ? ` · e mais ${pedidos.length - 1} na fila` : ""}`}
-            acao={<a href="#assinar" className="btn btn-principal btn-p">Ir assinar</a>}
-          />
+    const linhas = (l: Providencia[]) => l.map((p) => (
+      <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={nomeEv.get(p.eventoId) || ""} euNome={eu.nome} magistrado={!leitor} equipe={equipe} podeMover={!leitor} podeAssumir={!leitor && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
+    ));
+    const naUnidade = provs.filter(aberta);
+    const meses = numerosT?.meses || [];
+    const ultimo = meses[meses.length - 1];
+    const proxAud = pautaHoje.find((a) => a.start.getTime() > Date.now());
+    const abas: AbaPaisagem[] = [
+      {
+        id: "assinar", titulo: "Para assinar", n: fila.length, sempre: !filaT,
+        resumo: !filaT ? "A fila não pôde ser lida agora." : pedidos[0] ? `Primeiro: ${pedidos[0].ato.toLowerCase()}, pedido por ${pedidos[0].servidor.split(" ")[0]}` : "Tudo assinado.",
+        alerta: urgentes.length ? `${urgentes.length} urgente${urgentes.length === 1 ? "" : "s"}` : undefined,
+        conteudo: !filaT ? <PeAba>Não foi possível ler a fila agora. Tente de novo em alguns minutos.</PeAba> : (
+          <ul className="mesa-fila">
+            {pedidos.map((p) => (
+              <li key={`${p.recebido}-${p.processo}`}>
+                <div className="mesa-fila-info">
+                  <div className="comp-topo">
+                    <span className={`comp-sit ${p.cor === "urgente" ? "s-atrasado" : p.cor === "hoje" ? "s-pendente" : ""}`}>{p.urgencia || "Normal"}</span>
+                    <span className="comp-sit">{p.sistema}</span>
+                  </div>
+                  <div className="prov-desc" style={{ fontSize: 15 }}>{p.ato}</div>
+                  <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · <span className="mono">{p.processo}</span> · {p.recebido}</div>
+                </div>
+                {!leitor && <DeslizarAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
+              </li>
+            ))}
+          </ul>
         ),
-      });
-    }
-    // Providências pedidas AO juiz (por servidor, direto ou pelo setor "Juiz"): entram no Agora dele.
-    for (const p of minhasJuiz.slice(0, 8)) {
-      agora.push({ k: `${p.urgente ? 2 : 4}|2|${dataIso(p.em)}`, el: <ProvidenciaItem key={p.id} p={p} hoje={hoje} podeMover={!leitor} magistrado={!leitor} euNome={eu.nome} equipe={equipe} podeAssumir={!leitor && Boolean(p.setorDestino) && !p.responsavel} /> });
-    }
-    for (const d of despHoje) {
-      agora.push({
-        k: `3|0|${d.inicio}`,
-        el: <Tarefa key={d.id} tom="azul" badges={[{ txt: `hoje, ${hora(d.inicio)}`, tom: "info" }, { txt: "despacho com advogado" }]} titulo={d.titulo} meta={d.processo ? `Processo ${d.processo}` : undefined} acao={leitor ? undefined : <p className="sub" style={{ margin: 0 }}><Link href="/magistrado">Ver na área do magistrado</Link></p>} />,
-      });
-    }
-    if (avisosPend.length) {
-      agora.push({
-        k: `6|9|z`,
-        el: <Tarefa key="avisos" badges={[{ txt: `${avisosPend.length} aviso${avisosPend.length === 1 ? "" : "s"} a validar` }]} titulo={avisosPend.map((a) => `"${a.titulo}"`).join(" · ").slice(0, 120)} acao={leitor ? undefined : <p className="sub" style={{ margin: 0 }}><Link href="/magistrado">Validar na área do magistrado</Link></p>} />,
-      });
-    }
-    agora.sort((a, b) => a.k.localeCompare(b.k));
+      },
+      ...(leitor ? [] : [{ id: "comigo", tambem: ["providencias"], titulo: "Providências com você", n: minhasJuiz.length, resumo: minhasJuiz.length ? primeira(minhasJuiz, eu.nome) : "Ninguém pediu nada a você.", alerta: prazos(minhasJuiz, hoje), conteudo: linhas(minhasJuiz) }]),
+      { id: "conferir", titulo: "Para conferir", n: conferir.length, resumo: conferir.length ? `Cumpridas por ${distribuicao(conferir)}` : "Nada aguardando conferência.", conteudo: linhas(conferir) },
+      ...(leitor ? [] : [{ id: "pedidas", titulo: "Pedidas por você", n: pedidasJuiz.length, resumo: pedidasJuiz.length ? `Com ${distribuicao(pedidasJuiz)}` : "Nenhum pedido seu em aberto.", alerta: prazos(pedidasJuiz, hoje), conteudo: linhas(pedidasJuiz) }]),
+      {
+        id: "pauta", titulo: "Pauta de hoje", n: pautaHoje.length,
+        resumo: proxAud ? `Próxima às ${hora(proxAud.start.toISOString())}: ${proxAud.title}` : pautaHoje.length ? "Todas encerradas." : pautaT ? "Pauta livre hoje." : "A pauta não pôde ser lida agora.",
+        conteudo: <>{pautaHoje.map((a) => <LinhaAba key={a.id} t={a.title} d={a.proc || undefined} v={hora(a.start.toISOString())} />)}<PeAba><Link href="/pauta">Abrir a Pauta</Link></PeAba></>,
+      },
+      {
+        id: "despachos", titulo: "Despachos com advogados", n: despachosProximos.length,
+        resumo: despachosProximos[0] ? `Próximo: ${rotuloDesp(despachosProximos[0].inicio)}` : "Nenhum marcado.",
+        alerta: despHoje.length ? `${despHoje.length} hoje` : undefined,
+        conteudo: <>{despachosProximos.map((d) => <LinhaAba key={d.id} t={d.titulo.replace(/^Despacho\s*[–-]\s*/, "")} d={d.processo || undefined} v={rotuloDesp(d.inicio)} />)}{!leitor && <PeAba><Link href="/magistrado#desp">Ver na Área do magistrado</Link></PeAba>}</>,
+      },
+      {
+        id: "avisos", titulo: "Avisos a validar", n: avisosPend.length,
+        resumo: avisosPend[0] ? `${avisosPend[0].titulo}${avisosPend[0].por ? `, enviado por ${avisosPend[0].por.split(" ")[0]}` : ""}` : "Nenhum aviso esperando.",
+        conteudo: <>{avisosPend.map((a) => <LinhaAba key={a.id} t={a.titulo} d={a.por ? `Enviado por ${a.por}` : undefined} />)}{!leitor && <PeAba><Link href="/magistrado#valid">Validar na Área do magistrado</Link></PeAba>}</>,
+      },
+      {
+        id: "unidade", tambem: ["ms-canal"], titulo: "Toda a unidade", n: naUnidade.length, sempre: true,
+        resumo: naUnidade.length ? `Com ${distribuicao(naUnidade.filter(comServidor)) || "ninguém; tudo cumprido"}` : "Nada em aberto.", alerta: prazos(naUnidade, hoje),
+        conteudo: <div className="ap-c"><CargaUnidade provs={provs} fichas={fichas} hoje={hoje} /><CanalConsolidado provs={provs} demais={demais} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} leitor={leitor} ag={ag} equipe={equipe} /></div>,
+      },
+      {
+        id: "numeros", titulo: "Números do TJMG", n: ultimo?.pendentes || 0, resumo: ultimo ? `Processos no acervo, em ${rotuloMes(ultimo.mes)}` : "Ainda não carregados.",
+        conteudo: <><div className="ap-c"><GraficoMesa meses={meses.map((m) => ({ mes: m.mes, rot: rotuloMes(m.mes), pendentes: m.pendentes, conclusos: m.conclusosDecisao + m.conclusosJulgamento, baixados: m.baixados, casosNovos: m.casosNovos }))} /></div><PeAba><Link href="/numeros">Todos os números</Link></PeAba></>,
+      },
+      abaNotas(notas, hoje),
+    ];
 
     return (
       <main className="pagina">
         <AtualizarSozinha />
-        <div className="mesa-topo">
-          {cab(leitor ? "Visão de leitura do juiz visitante — você acompanha a unidade, sem alterar nada." : "Tudo o que espera a sua decisão, na ordem.")}
-          <ul className="mesa-chips">
-            <li className={urgentes.length ? "terra" : ""}><a href="#assinar"><b>{fila.length}</b>assinatura{fila.length === 1 ? "" : "s"}{urgentes.length ? ` (${urgentes.length} urgente${urgentes.length === 1 ? "" : "s"})` : ""}</a></li>
-            <li className={conferir.length ? "verde" : ""}><a href="#providencias"><b>{conferir.length}</b>para conferir</a></li>
-            {!leitor && <li className={minhasJuiz.length ? "terra" : ""}><a href="#providencias"><b>{minhasJuiz.length}</b>providência{minhasJuiz.length === 1 ? "" : "s"} comigo</a></li>}
-            <li><b>{avisosPend.length}</b>aviso{avisosPend.length === 1 ? "" : "s"} a validar</li>
-            <li className="azul"><b>{despHoje.length}</b>despacho{despHoje.length === 1 ? "" : "s"} hoje</li>
-          </ul>
-        </div>
+        {cab(leitor ? "Visão de leitura: você acompanha a unidade, sem alterar nada." : "")}
         {erro}
         <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo leitor={leitor} hoje={hoje} evAtivo={evSel?.id || ""} />
-        <div className="mesa-grid">
-          <div className="mesa-main">
-            {evSel && <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado podeMover={!leitor} meusSetores={meusSetores} equipe={equipe} />}
-            <AbasMesa
-              abas={[
-                {
-                  id: "agora",
-                  rotulo: "Agora",
-                  conteudo: (
-                    <section aria-labelledby="ms-agora">
-                      <h2 id="ms-agora" className="sr-only">Agora — na ordem</h2>
-                      {agora.length === 0 && <Vazio tom="ok">Nada esperando a sua decisão. Bom sinal.</Vazio>}
-                      {agora.map((i) => i.el)}
-                    </section>
-                  ),
-                },
-                {
-                  id: "assinar",
-                  rotulo: "Assinar",
-                  n: fila.length,
-                  urg: urgentes.length > 0,
-                  conteudo: (
-                    <section aria-labelledby="ms-assinar">
-                      <h2 id="ms-assinar" className="sr-only">Fila de assinaturas</h2>
-                      {leitor && <p className="sub mesa-painel-sub">Visão de leitura.</p>}
-                      {!filaT && <Vazio tom="erro">Não foi possível ler a fila agora.</Vazio>}
-                      {filaT && pedidos.length === 0 && <Vazio tom="ok">Nenhum pedido pendente. Tudo assinado.</Vazio>}
-                      {pedidos.length > 0 && (
-                        <div className={`mesa-cartao ${urgentes.length ? "terra" : ""}`}>
-                          <ul className="mesa-fila">
-                            {pedidos.map((p) => (
-                              <li key={`${p.recebido}-${p.processo}`}>
-                                <div className="mesa-fila-info">
-                                  <div className="comp-topo">
-                                    <span className={`comp-sit ${p.cor === "urgente" ? "s-atrasado" : p.cor === "hoje" ? "s-pendente" : ""}`}>{p.urgencia || "Normal"}</span>
-                                    <span className="comp-sit">{p.sistema}</span>
-                                  </div>
-                                  <div className="prov-desc" style={{ fontSize: 15 }}>{p.ato}</div>
-                                  <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · <span className="mono">{p.processo}</span> · {p.recebido}</div>
-                                </div>
-                                {!leitor && <DeslizarAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      )}
-                    </section>
-                  ),
-                },
-                {
-                  id: "providencias",
-                  rotulo: "Providências",
-                  n: minhasJuiz.length + conferir.length,
-                  urg: minhasJuiz.some((p) => p.urgente || (p.prazo && p.prazo <= hoje)),
-                  conteudo: (
-                    <>
-                      {!leitor && (
-                        <details className="comp-novo">
-                          <summary className="btn btn-principal">Nova providência</summary>
-                          <FormProvidencia equipe={equipe} setores={setoresT} juizes={juizes} comandos={comandosT || []} eventos={eventos.filter((e) => eventoAtivo(e, hoje)).map((e) => ({ id: e.id, nome: e.nome }))} />
-                        </details>
-                      )}
-                      {!leitor && <CaixaProv id="pj-comigo" titulo="Com você" sub="o que a equipe pediu a você" vazio="Ninguém pediu nada a você." lista={minhasJuiz} {...caixa} />}
-                      <CaixaProv id="pj-conf" titulo="Para conferir" sub="cumpridas: finalize ou reabra" vazio="Nada aguardando conferência." lista={conferir} {...caixa} />
-                      {!leitor && <CaixaProv id="pj-pedidas" titulo="Pedidas por você" sub="ainda com a equipe" vazio="Nenhum pedido seu em aberto." lista={pedidasJuiz} {...caixa} />}
-                      <CanalConsolidado provs={provs} demais={demais} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} leitor={leitor} ag={ag} equipe={equipe} />
-                    </>
-                  ),
-                },
-                {
-                  id: "unidade",
-                  rotulo: "Unidade",
-                  conteudo: (
-                    <>
-                      <p className="sub mesa-painel-sub">Quem está com o quê, por setor. Só você vê a unidade inteira.</p>
-                      <CargaUnidade provs={provs} fichas={fichas} hoje={hoje} aberto />
-                    </>
-                  ),
-                },
-                {
-                  id: "numeros",
-                  rotulo: "Números",
-                  conteudo: (
-                    <section aria-labelledby="ms-num">
-                      <h2 id="ms-num" className="sr-only">Números do TJMG</h2>
-                      <p className="sub mesa-painel-sub">Do painel do TJMG, coletados toda semana. <Link href="/numeros">Todos os números</Link></p>
-                      <div className="mesa-cartao">
-                        <GraficoMesa
-                          meses={(numerosT?.meses || []).map((m) => ({ mes: m.mes, rot: rotuloMes(m.mes), pendentes: m.pendentes, conclusos: m.conclusosDecisao + m.conclusosJulgamento, baixados: m.baixados, casosNovos: m.casosNovos }))}
-                        />
-                      </div>
-                    </section>
-                  ),
-                },
-              ]}
-            />
-          </div>
-          <aside className="mesa-lado">
-            {pautaHoje.length > 0 && (
-              <section aria-labelledby="ms-pauta">
-                <h2 id="ms-pauta" className="sec">Pauta de hoje</h2>
-                <div className="mesa-cartao azul">
-                  <ul className="mesa-lista">
-                    {pautaHoje.map((a) => <li key={a.id}><span>{a.title}</span><b className="tn">{hora(a.start.toISOString())}</b></li>)}
-                  </ul>
-                </div>
-              </section>
-            )}
-            {despachosProximos.length > 0 && (
-              <section aria-labelledby="ms-desp">
-                <h2 id="ms-desp" className="sec">Despachos com advogados</h2>
-                <div className="mesa-cartao azul">
-                  <ul className="mesa-lista">
-                    {despachosProximos.map((d) => (
-                      <li key={d.id}>
-                        <span>{d.titulo.replace(/^Despacho\s*[–-]\s*/, "")}{d.processo ? <span className="muted tn"> · {d.processo}</span> : null}</span>
-                        <b className="tn">{rotuloDesp(d.inicio)}</b>
-                      </li>
-                    ))}
-                  </ul>
-                  {!leitor && <p className="sub" style={{ margin: "10px 0 0" }}><Link href="/magistrado">Ver na área do magistrado</Link></p>}
-                </div>
-              </section>
-            )}
-            <NotasPessoais notas={notas} hoje={hoje} />
-            <DeOndeVem texto="Em Agora, o que espera você, na ordem; em Assinar, a fila de assinaturas; em Providências, o que pediram a você, o que falta conferir, o que você pediu e as demais da unidade. As anotações pessoais só você vê." />
-          </aside>
+        <div className="mesa-main pag-abas">
+          {evSel && <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado podeMover={!leitor} meusSetores={meusSetores} equipe={equipe} />}
+          {!leitor && (
+            <details className="comp-novo">
+              <summary className="btn btn-principal">Nova providência</summary>
+              <FormProvidencia equipe={equipe} setores={setoresT} juizes={juizes} comandos={comandosT || []} eventos={eventos.filter((e) => eventoAtivo(e, hoje)).map((e) => ({ id: e.id, nome: e.nome }))} />
+            </details>
+          )}
+          <AbasPaisagem abas={abas} rotulo="Partes da sua mesa" inicial={sp.ag ? "unidade" : ""} />
         </div>
       </main>
     );
@@ -619,16 +439,20 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   // O assessor do juiz acompanha as providências da unidade inteira (15/12/2026); age só nas dele e nas que pediu.
   const assessor = await ehAssessorDoJuiz(u);
   const meuPreparo = preparo.filter((x) => x.prep.responsavel === eu.nome && x.prep.situacao !== "pronta");
-  const paraHoje = minhas.filter((p) => p.urgente || (p.prazo && p.prazo <= hoje)).length;
-  const filaSetor = provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel && comServidor(p)).length;
-  const pedidasPorMim = provs.filter((p) => p.por === eu.nome && aberta(p)).length;
+  const filaSetor = ordenarProv(provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel && comServidor(p)));
+  const comColegas = ordenarProv(provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && p.responsavel && p.responsavel !== eu.nome && comServidor(p)));
+  const pedidas = ordenarProv(provs.filter((p) => p.por === eu.nome && aberta(p) && p.para !== eu.nome && p.responsavel !== eu.nome));
   const emApoio = ordenarProv(provs.filter((p) => p.apoios.includes(eu.nome) && p.para !== eu.nome && p.responsavel !== eu.nome && comServidor(p)));
   // Minutas cumpridas cujo pedido de assinatura ainda não saiu (15/12/2026).
   const prontas = ordenarProv(provs.filter((p) => p.situacao === "cumprida" && (p.para === eu.nome || p.responsavel === eu.nome) && vaiParaAssinatura(p)));
   // As encaminhadas hoje ficam à vista, como confirmação.
   const minutas = prontas.filter((p) => !jaEncaminhada(p) || dataIso(p.alteradoEm).slice(0, 10) === hoje);
   const nFalta = minutas.filter((p) => !jaEncaminhada(p)).length;
-  const jaNaMesa = new Set([...minhas, ...emApoio, ...minutas, ...provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel)]);
+  // Cumpridas por mim, à espera de quem pediu finalizar (16/12/2026): caixa própria, fechada; finalizada some, reaberta volta ao "Agora".
+  const cumpridas = provs
+    .filter((p) => p.situacao === "cumprida" && (p.para === eu.nome || p.responsavel === eu.nome) && !minutas.includes(p))
+    .sort((a, b) => dataIso(b.alteradoEm || b.em).localeCompare(dataIso(a.alteradoEm || a.em)));
+  const jaNaMesa = new Set([...minhas, ...emApoio, ...minutas, ...cumpridas, ...provs.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel)]);
   const daUnidade = assessor ? ordenarProv(provs.filter((p) => aberta(p) && !jaNaMesa.has(p))) : [];
   // Substitutos (14/12/2026): as providências dos colegas que a pessoa substitui aparecem sempre, e ela pode concluí-las.
   const substAtivo = substitutosAtivos(fichas);
@@ -638,7 +462,8 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   }));
   const nSubst = substituo.reduce((a, x) => a + x.provs.length, 0);
 
-  const agora: ItemAgora[] = minhas.map((p) => ({ k: chave(p.urgente, p.prazo, p.em), el: <ProvidenciaItem key={p.id} p={p} hoje={hoje} podeMover magistrado={false} mostrarPara={false} euNome={eu.nome} /> }));
+  const agora: ItemAgora[] = [];
+  const em7 = addDiasYmd(hoje, 7);
   // preparo: cada marco que vence hoje ou está atrasado vira um item; a 7 dias, a audiência não pronta também
   for (const x of meuPreparo) {
     const abrir = <p className="sub" style={{ margin: 0 }}><Link href="/pauta/preparo?ver=minhas">Abrir o preparo desta audiência</Link></p>;
@@ -650,10 +475,10 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
         el: <Tarefa key={`${x.prep.id}-${m.d}`} tom="azul" badges={[{ txt: m.atraso ? `atrasado desde ${br(venc)}` : "vence hoje", tom: m.atraso ? "urgente" : "info" }, { txt: `preparo · D−${m.d}` }]} titulo={m.alerta} meta={meta} acao={abrir} />,
       });
     }
-    if (!x.marcosAgora.length && x.alerta) {
+    if (!x.marcosAgora.length && (x.alerta || x.dia <= em7)) {
       agora.push({
         k: `0|${x.dia}|p`,
-        el: <Tarefa key={x.prep.id} tom="azul" badges={[{ txt: `audiência em ${x.diasFaltam} dia${x.diasFaltam === 1 ? "" : "s"}`, tom: "urgente" }, { txt: "preparo" }]} titulo={x.aud.title} meta={x.aud.proc ? `Processo ${x.aud.proc}` : undefined} acao={abrir} />,
+        el: <Tarefa key={x.prep.id} tom="azul" badges={[{ txt: `audiência em ${x.diasFaltam} dia${x.diasFaltam === 1 ? "" : "s"}`, tom: x.alerta ? "urgente" : "info" }, { txt: "preparo" }]} titulo={x.aud.title} meta={x.aud.proc ? `Processo ${x.aud.proc}` : undefined} acao={abrir} />,
       });
     }
   }
@@ -666,88 +491,51 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
     const emConf = aguardando(confs || null).map((p) => ({ id: p.id, recebido: p.recebido, urgencia: rotuloUrgencia(p.urgencia), urgente: /^🔴/.test(p.urgencia) || /preso|alvar|liminar|tutela|cgj|cnj/i.test(p.urgencia), ato: rotuloAto(p), sistema: rotuloSistema(p), processo: p.processo, nome: p.nome, obs: p.obs }));
     emConfN = emConf.length;
     urgConf = emConf.filter((c) => c.urgente).length;
-    confChefia = emConf.length > 0 && (
-      <section aria-labelledby="ms-conf">
-        <h2 id="ms-conf" className="sec">Conferir antes da assinatura</h2>
-        <ListaConferencia itens={emConf} />
-      </section>
-    );
+    confChefia = <div className="ap-c"><ListaConferencia itens={emConf} /></div>;
   }
+
+  const linhas = (l: Providencia[], o: { mover?: boolean; assumir?: boolean; abrir?: boolean } = {}) => l.map((p) => (
+    <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} magistrado={false} podeMover={o.mover} podeAssumir={o.assumir} abrir={o.abrir && !jaEncaminhada(p)} />
+  ));
+  const urgPrep = agora.filter((i) => i.k.startsWith("0")).length;
+  const carga = eu.chefia ? { titulo: "Secretaria", prefixo: "Secretaria" } : chefeContadoria ? { titulo: "Contadoria", prefixo: "Contadoria" } : null;
+  const naUnidade = provs.filter(aberta);
+  const nCarga = carga ? provs.filter((p) => comServidor(p) && (p.setorDestino.startsWith(carga.prefixo) || fichas.some((f) => f.setor.startsWith(carga.prefixo) && (f.nome === p.para || f.nome === p.responsavel)))) : [];
+  // Só aparecem as abas que têm algo; ficam sempre as de base (com você, fila, pedidas, anotações).
+  const abas: AbaPaisagem[] = [
+    ...(emConfN ? [{ id: "conferencia", titulo: "Conferir antes da assinatura", n: emConfN, resumo: "Documentos que dependem da sua conferência", alerta: urgConf ? `${urgConf} urgente${urgConf === 1 ? "" : "s"}` : undefined, conteudo: confChefia }] : []),
+    { id: "comigo", tambem: ["providencias"], titulo: "Com você", n: minhas.length, resumo: minhas.length ? primeira(minhas, eu.nome) : "Nada pendente com você.", alerta: prazos(minhas, hoje), conteudo: linhas(minhas, { mover: true }) },
+    ...(minutas.length ? [{ id: "prontas", titulo: assessor ? "Minutas por encaminhar" : "Documentos prontos", n: nFalta, sempre: true, resumo: nFalta ? "Prontos; falta mandar para a assinatura" : "Encaminhados hoje para a assinatura", conteudo: linhas(minutas, { mover: true, abrir: nFalta === 1 }) }] : []),
+    ...(meusSetores.length ? [{
+      id: "fila", titulo: meusSetores.length === 1 ? `Fila: ${meusSetores[0]}` : "Fila dos seus setores", n: filaSetor.length, sempre: comColegas.length > 0,
+      resumo: filaSetor.length ? "Sem responsável; quem puder, assume" : "Nenhum pedido aguardando no seu setor.", alerta: prazos(filaSetor, hoje),
+      conteudo: <>{filaSetor.length ? linhas(filaSetor, { assumir: true }) : <PeAba>Nenhum pedido aguardando no seu setor.</PeAba>}{comColegas.length > 0 && <><h3 className="ap-sub">Assumidas por colegas do setor ({comColegas.length})</h3>{linhas(comColegas)}</>}</>,
+    }] : []),
+    ...(agora.length ? [{ id: "preparo", titulo: "Preparo das audiências", n: agora.length, resumo: "O que falta conferir nas audiências que estão com você", alerta: urgPrep ? `${urgPrep} exige${urgPrep === 1 ? "" : "m"} atenção` : undefined, conteudo: <div className="ap-c">{agora.map((i) => i.el)}</div> }] : []),
+    ...(emApoio.length ? [{ id: "apoio", titulo: "Em apoio", n: emApoio.length, resumo: `A conclusão é do colega: ${distribuicao(emApoio)}`, alerta: prazos(emApoio, hoje), conteudo: linhas(emApoio) }] : []),
+    ...(substAtivo && substituo.length ? [{
+      id: "substituto", tambem: ["ms-subst"], titulo: "Como substituto", n: nSubst, sempre: true, resumo: `Você substitui ${substituo.map((x) => x.titular.nome.split(" ")[0]).join(", ")}`,
+      alerta: prazos(substituo.flatMap((x) => x.provs), hoje),
+      conteudo: <>{substituo.map((x) => <div key={x.titular.nome}><h3 className="ap-sub">{x.titular.nome} <small className="muted">· você é o {x.ordem}º substituto{x.provs.length ? "" : " · nada em aberto"}</small></h3>{linhas(x.provs, { mover: true })}</div>)}</>,
+    }] : []),
+    { id: "pedidas", titulo: "Pedidas por você", n: pedidas.length, resumo: pedidas.length ? `Com ${distribuicao(pedidas)}` : "Nenhum pedido seu em aberto.", alerta: prazos(pedidas, hoje), conteudo: linhas(pedidas, { mover: true }) },
+    ...(carga ? [{ id: "carga", titulo: `${carga.titulo}: quem está com o quê`, n: nCarga.length, resumo: nCarga.length ? distribuicao(nCarga) : "Nada em aberto.", alerta: prazos(nCarga, hoje), conteudo: <div className="ap-c"><QuadroCarga titulo={carga.titulo} prefixo={carga.prefixo} provs={provs} fichas={fichas} hoje={hoje} /></div> }] : []),
+    ...(assessor ? [{ id: "unidade", tambem: ["ms-canal"], titulo: "Toda a unidade", n: naUnidade.length, resumo: "Você acompanha e responde", alerta: prazos(naUnidade, hoje), conteudo: <div className="ap-c"><CanalConsolidado magistrado={false} provs={provs} demais={daUnidade} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} ag={ag} /></div> }] : []),
+    ...(cumpridas.length ? [{ id: "cumpridas", titulo: "Tarefas cumpridas", n: cumpridas.length, resumo: "Aguardando quem pediu conferir", conteudo: linhas(cumpridas) }] : []),
+    abaNotas(notas, hoje),
+  ];
 
   return (
     <main className="pagina">
       <AtualizarSozinha />
-      <div className="mesa-topo">
-        {cab(eu.chefia ? "As suas tarefas e a carga da Secretaria, numa página." : chefeContadoria ? "As suas tarefas e a carga da Contadoria, numa página." : assessor ? "O que está com você, na ordem, e as providências de toda a unidade." : "Tudo o que está com você, na ordem do que vence primeiro.")}
-        <ul className="mesa-chips">
-          {eu.chefia && <li className={urgConf ? "terra" : ""}><b>{emConfN}</b>para conferir{urgConf ? ` (${urgConf} urgente${urgConf === 1 ? "" : "s"})` : ""}</li>}
-          <li className={paraHoje ? "terra" : ""}><b>{paraHoje}</b>para hoje</li>
-          {!eu.chefia && <li><b>{minhas.length}</b>comigo</li>}
-          {emApoio.length > 0 && <li className="azul"><b>{emApoio.length}</b>em apoio</li>}
-          {nSubst > 0 && <li className="azul"><b>{nSubst}</b>como substituto</li>}
-          <li><b>{filaSetor}</b>na fila do setor</li>
-          {assessor && <li className="azul"><a href="#ms-canal"><b>{provs.filter(aberta).length}</b>em aberto na unidade</a></li>}
-          <li className="verde"><b>{pedidasPorMim}</b>pedida{pedidasPorMim === 1 ? "" : "s"} por mim</li>
-        </ul>
-      </div>
+      {cab("")}
       {erro}
       <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo={false} chefia={eu.chefia || chefeContadoria || assessor} hoje={hoje} evAtivo={evSel?.id || ""} />
-      <div className="mesa-grid">
-        <div className="mesa-main">
-          {confChefia}
-          {evSel && (participaDoEvento(evSel, eu.nome) || eu.chefia || chefeContadoria || assessor) && (
-            <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado={false} podeMover meusSetores={meusSetores} />
-          )}
-          <section aria-labelledby="ms-agora">
-            <h2 id="ms-agora" className="sec">Agora — na ordem</h2>
-            {agora.length === 0 && <Vazio tom="ok">Nada pendente com você. Bom sinal.</Vazio>}
-            {agora.map((i) => i.el)}
-          </section>
-          {minutas.length > 0 && (
-            <section aria-labelledby="ms-assin">
-              <h2 id="ms-assin" className="sec">Documentos prontos — {nFalta ? `${nFalta} por encaminhar para assinatura` : "encaminhados hoje"}</h2>
-              <div className="pv-caixa">
-                {minutas.map((p) => <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} podeMover magistrado={false} abrir={nFalta === 1 && !jaEncaminhada(p)} />)}
-              </div>
-            </section>
-          )}
-          {emApoio.length > 0 && (
-            <section aria-labelledby="ms-apoio">
-              <h2 id="ms-apoio" className="sec">Em apoio — a conclusão é do colega</h2>
-              <div className="pv-caixa">
-                {emApoio.map((p) => <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} podeMover={false} magistrado={false} />)}
-              </div>
-            </section>
-          )}
-          <section aria-labelledby="ms-subst" className="ms-subst">
-            <h2 id="ms-subst" className="sec">Como substituto — providências de quem você substitui</h2>
-            {!substAtivo ? (
-              <Vazio>Funcionalidade disponível em breve: quando a lista de substitutos estiver no portal, aparecem aqui as providências dos colegas que você substitui, e você poderá concluí-las.</Vazio>
-            ) : !substituo.length ? (
-              <Vazio>Você não está como substituto de ninguém.</Vazio>
-            ) : (
-              substituo.map((x) => (
-                <div key={x.titular.nome} className="pv-caixa">
-                  <div className="ms-subst-tit">
-                    <b>{x.titular.nome}</b>
-                    <span>você é o {x.ordem}º substituto · {x.provs.length ? `${x.provs.length} em aberto` : "nada em aberto"}</span>
-                  </div>
-                  {x.provs.map((p) => <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} podeMover magistrado={false} />)}
-                </div>
-              ))
-            )}
-          </section>
-          <FilaDoSetor eu={eu} lista={provs} hoje={hoje} setores={meusSetores} />
-          {assessor && <CanalConsolidado magistrado={false} provs={provs} demais={daUnidade} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} ag={ag} />}
-          {eu.chefia && <QuadroCarga titulo="Secretaria" prefixo="Secretaria" provs={provs} fichas={fichas} hoje={hoje} />}
-          {chefeContadoria && <QuadroCarga titulo="Contadoria" prefixo="Contadoria" provs={provs} fichas={fichas} hoje={hoje} />}
-        </div>
-        <aside className="mesa-lado">
-          <MinhaSemana provs={minhas} preparo={meuPreparo} hoje={hoje} />
-          <PedidasPorMim provs={provs} eu={eu} />
-          <NotasPessoais notas={notas} hoje={hoje} />
-          <DeOndeVem texto="A mesa reúne as providências, a fila do setor, o preparo das audiências e os seus pedidos — que já existem no portal — e ordena por urgência e prazo. As anotações pessoais só você vê. Para pedir uma providência, use a página Providências." />
-        </aside>
+      <div className="mesa-main pag-abas">
+        {evSel && (participaDoEvento(evSel, eu.nome) || eu.chefia || chefeContadoria || assessor) && (
+          <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado={false} podeMover meusSetores={meusSetores} />
+        )}
+        <AbasPaisagem abas={abas} rotulo="Partes da sua mesa" inicial={sp.ag && assessor ? "unidade" : ""} />
       </div>
     </main>
   );

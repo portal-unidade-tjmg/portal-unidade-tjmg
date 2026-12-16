@@ -3,6 +3,7 @@ import { apresentarTexto } from "@/lib/texto";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { vaiParaAssinatura, type DadosAssinatura } from "@/lib/assinatura-prov";
 import { CamposAssinatura, EncaminharAssinatura } from "./EncaminharAssinatura";
+import { recado } from "@/components/Recado";
 import { interagirProvidencia, mudarProvidencia, pedirProvidencia, type EstadoProv } from "@/app/(portal)/providencias/acao";
 
 export const ORIGENS = ["Despacho com advogado", "Audiência", "Análise de processo", "Outro"];
@@ -221,7 +222,7 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
       </div>
       <p className="comp-msg" aria-live="polite">
         {estado.erro ? <span className="erro">{estado.erro}</span> : estado.ok && !i ? (
-          <span className="ok">Providência enviada{ultimoPara ? ` para ${ultimoPara}` : ""}{estado.avisado === 0 ? " (sem e-mail cadastrado: ela verá no portal)" : ""}.</span>
+          <span className="ok">Providência enviada{ultimoPara ? ` para ${ultimoPara}` : ""}{estado.avisado === 0 ? " (o e-mail não saiu — confira o cadastro; o pedido está no portal)" : ""}.</span>
         ) : null}
       </p>
     </form>
@@ -232,7 +233,12 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
 const tomFio = (s: string) => (s === "cumprida" || s === "finalizada" ? "verde" : s === "pendente" || s === "devolvida" || s === "ajuste" || s === "cancelada" ? "terra" : "");
 
 export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = true, equipe = [], euNome = "", podeAssumir = false, conversa = false }: { p: ProvView; hoje: string; podeMover: boolean; magistrado: boolean; mostrarPara?: boolean; equipe?: string[]; euNome?: string; podeAssumir?: boolean; conversa?: boolean }) {
-  const [estado, acao, enviando] = useActionState<EstadoProv, FormData>(mudarProvidencia, {});
+  // Ao cumprir, o cartão muda de caixa na mesma hora: a confirmação vai no recado do pé da tela. Sem conexão, avisa e mantém o texto.
+  const [estado, acao, enviando] = useActionState<EstadoProv, FormData>(async (antes, f) => {
+    const r = await mudarProvidencia(antes, f).catch((): EstadoProv => ({ erro: "Não salvou: sem conexão com o portal. Tente de novo." }));
+    if (r.ok && f.get("situacao") === "cumprida") recado("Tarefa cumprida.");
+    return r;
+  }, {});
   const [estadoI, acaoI, enviandoI] = useActionState<EstadoProv, FormData>(interagirProvidencia, {});
   const [escolher, setEscolher] = useState<"" | "atribuir" | "apoio">("");
   const [alvoSel, setAlvoSel] = useState("");
@@ -349,7 +355,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
             <button type="button" className="btn-texto perigo" disabled={ocupado} onClick={() => mudar("cancelada")}>Cancelar</button>
           )}
           <span aria-live="polite" className="comp-msg-in">
-            {ocupado ? "Salvando…" : estado.erro || estadoI.erro ? <span className="erro">{estado.erro || estadoI.erro}</span> : null}
+            {ocupado ? "Salvando…" : estado.erro || estadoI.erro ? <span className="erro">{estado.erro || estadoI.erro}</span> : estadoI.avisado === 0 ? "Salvo, mas o e-mail não saiu — confira o cadastro." : null}
           </span>
         </div>
       )}
@@ -376,11 +382,11 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
           />
           <button
             type="button"
-            className="btn btn-linha"
+            className={nota === "cumprida" ? `btn btn-principal btn-estado${ocupado ? " salvando" : estado.erro ? " falhou" : ""}` : "btn btn-linha"}
             disabled={ocupado}
             onClick={() => (nota === "comentar" ? interagir("comentar", true) : mudar(nota, true))}
           >
-            {nota === "cumprida" ? "Confirmar" : nota === "comentar" ? "Enviar" : nota === "aguardando" ? "Marcar" : "Reabrir"}
+            {nota === "cumprida" ? (ocupado ? "Salvando" : estado.erro ? "Tentar de novo" : "Confirmar") : nota === "comentar" ? "Enviar" : nota === "aguardando" ? "Marcar" : "Reabrir"}
           </button>
         </div>
       )}

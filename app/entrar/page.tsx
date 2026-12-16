@@ -2,20 +2,32 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { authConfigured, demoMode } from "@/lib/config";
 import { getUnidade } from "@/lib/unidade";
-import { entrar, entrarOAB } from "@/app/acoes";
+import { entrar, entrarNaMesa, entrarNasProvidencias, entrarOAB } from "@/app/acoes";
+import { isAllowed } from "@/lib/acessos";
 import { FormEntrada } from "@/components/entrada/FormEntrada";
 
 export const metadata: Metadata = { title: "Entrar" };
 export const dynamic = "force-dynamic";
+
+/** Destinos aceitos em /entrar?para=… (links dos e-mails do portal); qualquer outro valor é ignorado. */
+const DESTINOS = new Map([
+  ["mesa", { rota: "/mesa", acao: entrarNaMesa }],
+  ["providencias", { rota: "/providencias", acao: entrarNasProvidencias }],
+]);
 
 const ERROS: Record<string, string> = {
   AccessDenied: "Este e-mail ainda não tem acesso à área da equipe. Peça ao gabinete para incluí-lo na lista.",
   config: "O login do portal ainda não foi configurado. Avise o gabinete.",
 };
 
-export default async function Entrar({ searchParams }: { searchParams: Promise<{ error?: string; erro?: string }> }) {
-  if (demoMode) redirect("/");
+export default async function Entrar({ searchParams }: { searchParams: Promise<{ error?: string; erro?: string; para?: string | string[] }> }) {
   const sp = await searchParams;
+  const destino = DESTINOS.get(String(sp.para || ""));
+  if (demoMode) redirect(destino?.rota || "/");
+  if (destino && authConfigured) {
+    const { auth } = await import("@/auth");
+    if (await isAllowed((await auth())?.user?.email)) redirect(destino.rota);
+  }
   const codigo = sp.erro || sp.error;
   const u = await getUnidade();
   const msg = codigo ? ERROS[codigo] || "Não foi possível entrar. Tente de novo." : null;
@@ -34,7 +46,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
             <span className="entr-etq entr-in" style={{ ["--d" as string]: "100ms" }}>Portal dos Servidores</span>
             <h1 className="entr-tt entr-in" style={{ ["--d" as string]: "200ms" }}>Boas-vindas.<span>Por onde você entra?</span></h1>
             <p className="entr-desc entr-in" style={{ ["--d" as string]: "300ms" }}>Escolha o seu painel e continue com a sua conta Google.</p>
-            <FormEntrada equipe={entrar} advocacia={entrarOAB} erro={msg} ativo={authConfigured} />
+            <FormEntrada equipe={destino?.acao || entrar} advocacia={entrarOAB} erro={msg} ativo={authConfigured} />
           </div>
         </main>
       </section>

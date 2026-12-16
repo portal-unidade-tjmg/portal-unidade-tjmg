@@ -4,18 +4,22 @@ import { requireUser } from "@/lib/user";
 import { ehAssessorDoJuiz, perfil } from "@/lib/papel";
 import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { setoresDe, setoresProvidencia } from "@/lib/pessoas";
-import { aberta, comServidor, getProvidencias, type Providencia } from "@/lib/providencias";
+import { aberta, comServidor, getProvidencias, ordenarProv, type Providencia } from "@/lib/providencias";
 import { eventoAtivo, getComandos, getEventos, participaDoEvento, type Evento } from "@/lib/eventos";
 import { agruparProv, CRITERIOS, type Criterio } from "@/lib/agruparProv";
 import { LinhaProv } from "@/components/LinhaProv";
+import { BuscaProvidencias } from "@/components/BuscaProvidencias";
 import { EquipeEvento, PedirAcompanhar } from "@/components/Eventos";
 import Link from "next/link";
-import { ymd } from "@/lib/datas";
+import { addDays, ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
 import { FormProvidencia } from "@/components/Providencias";
 import { AtualizarSozinha } from "@/components/mesa/AtualizarSozinha";
-import { TituloPagina } from "@/components/TituloPagina";
+import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
+import { CabPagina, LinhaAba } from "@/components/Paisagem";
+import { distribuicao, prazos, primeira } from "@/lib/resumoAbas";
+import { IconeRelogio } from "@/components/icones";
 
 export const metadata: Metadata = { title: "Providências" };
 
@@ -39,22 +43,16 @@ function UltimasInteracoes({ lista }: { lista: Providencia[] }) {
     .flatMap((p) => p.historico.map((h) => ({ ...h, titulo: p.descricao.slice(0, 70) + (p.descricao.length > 70 ? "…" : ""), processo: p.processo })))
     .sort((a, b) => iso(b.em).localeCompare(iso(a.em)))
     .slice(0, 12);
-  if (!eventos.length) return null;
   return (
-    <section aria-labelledby="ult-int">
-      <h2 id="ult-int" className="sec">Últimas interações no canal</h2>
-      <div className="mesa-cartao">
-        <ul className="mesa-lista mesa-feed">
-          {eventos.map((e, i) => (
-            <li key={i}>
-              <b>{e.por || "—"}</b> {VERBO[e.situacao] || e.situacao} &quot;{e.titulo}&quot;
-              {e.nota && e.nota !== "Pedido criado" ? <span> — {e.nota.slice(0, 90)}{e.nota.length > 90 ? "…" : ""}</span> : null}
-              <span className="tn"> · {e.em}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <ul className="mesa-lista mesa-feed">
+      {eventos.map((e, i) => (
+        <li key={i}>
+          <b>{e.por || "—"}</b> {VERBO[e.situacao] || e.situacao} &quot;{e.titulo}&quot;
+          {e.nota && e.nota !== "Pedido criado" ? <span>: {e.nota.slice(0, 90)}{e.nota.length > 90 ? "…" : ""}</span> : null}
+          <span className="tn"> · {e.em}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -86,7 +84,7 @@ function Chips({ rota, ag, filtro }: { rota: string; ag: Criterio; filtro: strin
     <div className="pv-chips">
       <span className="rotulo">Agrupar por:</span>
       {(Object.keys(CRITERIOS) as Criterio[]).map((c) => (
-        <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`${rota}?ag=${c}${filtro ? `&para=${encodeURIComponent(filtro)}` : ""}`} aria-current={ag === c ? "page" : undefined}>
+        <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`${rota}?ag=${c}${filtro ? `&para=${encodeURIComponent(filtro)}` : ""}#todas`} scroll={false} aria-current={ag === c ? "page" : undefined}>
           {CRITERIOS[c]}
         </Link>
       ))}
@@ -95,15 +93,14 @@ function Chips({ rota, ag, filtro }: { rota: string; ag: Criterio; filtro: strin
 }
 
 /** A lista agrupada, em linhas fechadinhas. */
-function CaixaAgrupada({ titulo, sub, grupos, eventos, eu, euNome, hoje, meusSetores, nomes }: {
-  titulo: string; sub?: string; grupos: { chave: string; rotulo: string; itens: Providencia[] }[];
+function CaixaAgrupada({ titulo, grupos, eventos, eu, euNome, hoje, meusSetores, nomes }: {
+  titulo: string; grupos: { chave: string; rotulo: string; itens: Providencia[] }[];
   eventos: Evento[]; eu: { magistrado: boolean; chefia: boolean; visitante: boolean }; euNome: string; hoje: string; meusSetores: string[]; nomes: string[];
 }) {
   const nomeEv = new Map(eventos.map((e) => [e.id, e.nome]));
   const leitor = eu.visitante;
   return (
-    <section className="pv-caixa" aria-label={titulo}>
-      <div className="pv-caixa-topo">{titulo}{sub && <span className="sub-azul">{sub}</span>}</div>
+    <div aria-label={titulo} role="group">
       {grupos.length === 0 && <div style={{ padding: "12px 16px" }}><Vazio tom="ok">Nada por aqui. Bom sinal.</Vazio></div>}
       {grupos.map((g) => {
         const ev = eventos.find((e) => e.id === g.chave);
@@ -139,7 +136,7 @@ function CaixaAgrupada({ titulo, sub, grupos, eventos, eu, euNome, hoje, meusSet
           </div>
         );
       })}
-    </section>
+    </div>
   );
 }
 
@@ -180,42 +177,53 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   const visiveis = evSel ? vePorPapel.filter((p) => p.eventoId === evSel.id) : vePorPapel;
 
   const abertas = visiveis.filter(aberta);
-  const encerradas = visiveis.filter((p) => !aberta(p));
+  // Da mais recente para a mais antiga: são as 30 primeiras que aparecem; as demais, pela busca.
+  const isoData = (s: string) => s.replace(/^(\d{2})\/(\d{2})\/(\d{4})(.*)$/, "$3-$2-$1$4");
+  const encerradas = visiveis.filter((p) => !aberta(p)).sort((a, b) => isoData(b.alteradoEm || b.em).localeCompare(isoData(a.alteradoEm || a.em)));
   const grupos = agruparProv(abertas, ag, eventos);
   const eventosForm = eventos.filter((e) => eventoAtivo(e, hoje)).map((e) => ({ id: e.id, nome: e.nome }));
-  const chips = veTudo && !assessor
-    ? [
-        { n: abertas.length, t: "em aberto" },
-        { n: abertas.filter((p) => p.setorDestino && !p.responsavel && p.situacao !== "cumprida").length, t: "sem responsável", tom: "terra" },
-        { n: abertas.filter((p) => p.urgente).length, t: abertas.filter((p) => p.urgente).length === 1 ? "urgente" : "urgentes", tom: "terra" },
-        { n: abertas.filter((p) => p.situacao === "cumprida").length, t: "para conferir", tom: "verde" },
-      ]
-    : [
-        { n: visiveis.filter((p) => p.setorDestino && meusSetores.includes(p.setorDestino) && !p.responsavel && comServidor(p)).length, t: "na fila do setor", tom: "terra" },
-        { n: visiveis.filter((p) => (p.para === eu.nome || p.responsavel === eu.nome) && comServidor(p)).length, t: "para mim" },
-        ...(visiveis.some((p) => p.apoios.includes(eu.nome) && comServidor(p)) ? [{ n: visiveis.filter((p) => p.apoios.includes(eu.nome) && comServidor(p)).length, t: "em apoio", tom: "azul" }] : []),
-        { n: visiveis.filter((p) => p.por === eu.nome && aberta(p)).length, t: "pedidas por mim", tom: "verde" },
-      ];
+  // Cada pedido em aberto cai numa aba só, na primeira que couber (16/12/2026).
+  const na = ordenarProv(abertas);
+  const fazer = na.filter(comServidor);
+  const amanha = addDays(hoje, 1);
+  const conferir = na.filter((p) => p.situacao === "cumprida");
+  const urgentes = fazer.filter((p) => p.urgente);
+  const perto = fazer.filter((p) => !p.urgente && p.prazo && p.prazo <= amanha);
+  const resto = fazer.filter((p) => !urgentes.includes(p) && !perto.includes(p));
+  const semResp = resto.filter((p) => p.setorDestino && !p.responsavel);
+  const equipeCom = resto.filter((p) => !semResp.includes(p));
+  const nomeEv = new Map(eventos.map((e) => [e.id, e.nome]));
+  const linhas = (l: Providencia[], enc = false) => l.map((p) => (
+    <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={nomeEv.get(p.eventoId) || ""} euNome={eu.nome} magistrado={eu.magistrado} equipe={equipe || []}
+      podeMover={!enc && !eu.visitante && (eu.magistrado || p.para === eu.nome || p.responsavel === eu.nome || p.por === eu.nome)}
+      podeAssumir={!enc && !eu.visitante && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
+  ));
+  const arquivados = eventos.filter((e) => !eventoAtivo(e, hoje) && (veTudo || participaDoEvento(e, eu.nome)));
+  const abas: AbaPaisagem[] = [
+    { id: "urgentes", titulo: "Urgentes", n: urgentes.length, resumo: urgentes.length ? primeira(urgentes, eu.nome) : "Nenhuma urgente.", alerta: prazos(urgentes, hoje), conteudo: linhas(urgentes) },
+    { id: "prazo", titulo: "Prazo vencido ou até amanhã", n: perto.length, resumo: perto.length ? primeira(perto, eu.nome) : "Nada vencendo.", alerta: prazos(perto, hoje), conteudo: linhas(perto) },
+    { id: "conferir", titulo: eu.magistrado || eu.chefia ? "Para conferir" : "Cumpridas, em conferência", n: conferir.length, resumo: conferir.length ? `Cumpridas por ${distribuicao(conferir)}` : "Nada aguardando conferência.", conteudo: linhas(conferir) },
+    { id: "sem-responsavel", titulo: "Sem responsável", n: semResp.length, resumo: semResp.length ? `Na fila: ${distribuicao(semResp)}` : "Nenhuma, fora as urgentes e as com prazo.", conteudo: linhas(semResp) },
+    { id: "equipe", titulo: "Com a equipe", n: equipeCom.length, resumo: equipeCom.length ? `Com ${distribuicao(equipeCom)}` : "Nada em andamento sem urgência.", conteudo: linhas(equipeCom) },
+    {
+      id: "todas", titulo: "Todas em aberto", n: abertas.length, resumo: "Agrupe por evento, processo, setor, pessoa ou situação", alerta: evSel ? `Só ${evSel.nome}` : undefined,
+      conteudo: <><Chips rota="/providencias" ag={ag} filtro={filtro} /><CaixaAgrupada titulo="Todas em aberto" grupos={grupos} eventos={eventos} eu={eu} euNome={eu.nome} hoje={hoje} meusSetores={meusSetores} nomes={equipe || []} /></>,
+    },
+    {
+      id: "encerradas", titulo: "Finalizadas e canceladas", n: encerradas.length, sempre: arquivados.length > 0,
+      resumo: encerradas.length ? (encerradas.length > 30 ? "Abre as 30 mais recentes; as outras, pela busca" : `Última em ${(encerradas[0].alteradoEm || encerradas[0].em).slice(0, 5)}`) : "Nenhuma ainda.",
+      conteudo: <>{linhas(encerradas.slice(0, 30), true)}{arquivados.length > 0 && <><h3 className="ap-sub">Eventos passados e arquivados</h3>{arquivados.map((e) => { const n = todas.filter((p) => p.eventoId === e.id).length; return <LinhaAba key={e.id} t={e.nome} d={[e.data && e.data.split("-").reverse().join("/"), e.processo, e.situacao === "encerrada" ? "arquivado" : "a data passou"].filter(Boolean).join(" · ")} v={n === 1 ? "1 providência" : `${n} providências`} />; })}</>}</>,
+    },
+    ...(veTudo ? [{ id: "interacoes", titulo: "Últimas movimentações", valor: <IconeRelogio size={36} />, resumo: "Quem pediu, cumpriu, comentou ou finalizou", conteudo: <UltimasInteracoes lista={visiveis} /> }] : []),
+  ];
 
   return (
     <main className="pagina">
       <AtualizarSozinha />
-      <div className="mesa-topo">
-        <div>
-          <TituloPagina etq="Providências" a="Pedidos" b="entre os setores." />
-          <p className="sub">
-            {veTudo
-              ? "O canal de providências da comarca: cada pedido numa linha, com o comando, o processo, o evento e de quem para quem — e você vê tudo por aqui."
-              : "O canal de providências da comarca. Peça com um comando do catálogo, pendure no evento quando houver, e acompanhe tudo em linhas que abrem num clique."}
-          </p>
-        </div>
-        <ul className="mesa-chips">
-          {chips.map((c) => <li key={c.t} className={c.n && c.tom ? c.tom : ""}><b>{c.n}</b>{c.t}</li>)}
-        </ul>
-      </div>
+      <CabPagina titulo="Providências" sub={`${abertas.length} em aberto ${evSel ? `no evento ${evSel.nome}` : veTudo ? "na unidade" : "entre as suas, as do seu setor e as dos seus eventos"}.`} />
       {erro}
       <FaixaEventos eventos={eventos} euNome={eu.nome} veTudo={veTudo} hoje={hoje} rota="/providencias" evAtivo={evSel?.id || ""} />
-      <div className="mesa-main" style={{ marginTop: 14 }}>
+      <div className="mesa-main pag-abas">
         {evSel && !eu.visitante && (
           <div className="pv-caixa" style={{ padding: "10px 14px" }}>
             <EquipeEvento id={evSel.id} criadoPor={evSel.criadoPor} equipe={evSel.equipe} pedidos={evSel.pedidos} gerencia={eu.magistrado || eu.chefia || evSel.criadoPor === eu.nome} nomes={equipe || []} />
@@ -227,48 +235,9 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
             <FormProvidencia equipe={equipe || []} setores={setores} juizes={juizes} comandos={comandos} eventos={eventosForm} />
           </details>
         )}
-        <Chips rota="/providencias" ag={ag} filtro={filtro} />
-        <CaixaAgrupada
-          titulo={`Em aberto — ${abertas.length}`}
-          sub={evSel ? `só as do evento “${evSel.nome}” — aperte o botão do evento de novo para ver tudo` : veTudo ? "tudo da unidade" : "o que você vê: as suas, a fila do seu setor e os eventos de que participa"}
-          grupos={grupos}
-          eventos={eventos}
-          eu={eu}
-          euNome={eu.nome}
-          hoje={hoje}
-          meusSetores={meusSetores}
-          nomes={equipe || []}
-        />
-        {encerradas.length > 0 && (
-          <details className="mesa-encerradas">
-            <summary>Finalizadas e canceladas ({Math.min(encerradas.length, 30)})</summary>
-            <section className="pv-caixa">
-              {agruparProv(encerradas.slice(0, 30), "ordem", eventos).flatMap((g) => g.itens).map((p) => (
-                <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={new Map(eventos.map((e) => [e.id, e.nome])).get(p.eventoId) || ""} euNome={eu.nome} magistrado={eu.magistrado} podeMover={false} />
-              ))}
-            </section>
-          </details>
-        )}
-        {(() => {
-          const arquivados = eventos.filter((e) => !eventoAtivo(e, hoje) && (veTudo || participaDoEvento(e, eu.nome)));
-          if (!arquivados.length) return null;
-          return (
-            <details className="mesa-encerradas">
-              <summary>Eventos passados e arquivados ({arquivados.length})</summary>
-              <section className="pv-caixa">
-                {arquivados.map((e) => {
-                  const n = todas.filter((p) => p.eventoId === e.id).length;
-                  return (
-                    <p key={e.id} className="sub" style={{ margin: "10px 14px" }}>
-                      ⚖ <b>{e.nome}</b>{e.data ? ` · ${e.data.split("-").reverse().join("/")}` : ""}{e.processo ? ` · ${e.processo}` : ""} · {e.situacao === "encerrada" ? "arquivado" : "a data passou"} · {n === 0 ? "sem providências" : n === 1 ? "1 providência" : `${n} providências`} (nada se apaga; tudo segue no histórico)
-                    </p>
-                  );
-                })}
-              </section>
-            </details>
-          );
-        })()}
-        {veTudo && <UltimasInteracoes lista={visiveis} />}
+        <BuscaProvidencias itens={visiveis} hoje={hoje} eventos={eventos.map((e) => ({ id: e.id, nome: e.nome }))} euNome={eu.nome} magistrado={eu.magistrado} leitor={eu.visitante} meusSetores={meusSetores} equipe={equipe || []}>
+          <AbasPaisagem abas={abas} rotulo="Providências por situação" inicial={sp.ag ? "todas" : ""} />
+        </BuscaProvidencias>
       </div>
     </main>
   );

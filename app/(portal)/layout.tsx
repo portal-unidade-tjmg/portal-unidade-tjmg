@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Topo } from "@/components/Topo";
 import { Marca } from "@/components/Marca";
+import { Recado } from "@/components/Recado";
 import { SISTEMAS } from "@/lib/conteudo";
 import { requireUser } from "@/lib/user";
 import { googleConfigured } from "@/lib/config";
@@ -45,6 +46,7 @@ export default async function PortalLayout({ children }: { children: React.React
         <FaixaCriticos criticas={crit.filter((c) => c.st === "critico").length} serias={crit.filter((c) => c.st === "serio").length} corte={corte} />
       )}
       <div id="conteudo">{children}</div>
+      <Recado />
       <footer className="rodape">
         <div className="rodape-in">
           <div className="rodape-marca">
