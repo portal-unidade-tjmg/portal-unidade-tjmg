@@ -1,8 +1,9 @@
 import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import { getEquipe, type Pessoa } from "@/lib/equipe";
+import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
+import { CabPagina } from "@/components/CabPagina";
 import { getUnidade } from "@/lib/unidade";
-import { TituloPagina } from "@/components/TituloPagina";
 
 export const metadata: Metadata = { title: "Equipe" };
 
@@ -40,30 +41,26 @@ function Cartao({ p, grande }: { p: Pessoa; grande?: boolean }) {
 export default async function Equipe() {
   await requireUser();
   const [{ juiz, setores, total, exemplo }, u] = await Promise.all([getEquipe(), getUnidade()]);
+  const abas: AbaPaisagem[] = setores.map((s) => ({
+    id: s.nome.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\W+/g, "-"), titulo: s.nome, n: s.total,
+    resumo: s.coord.length ? `Coordenação: ${s.coord.map((p) => p.nome).join(", ")}` : [...new Set(s.grupos.flatMap((g) => g.pessoas).map((p) => p.nome.split(" ")[0]))].slice(0, 4).join(", "),
+    conteudo: (
+      <div className={`ap-c tom-${TOM[s.nome] || "roxo"}`}>
+        {s.coord.length > 0 && <div className="eq-grade">{s.coord.map((p) => <Cartao key={p.nome} p={p} />)}</div>}
+        {s.grupos.map((g) => (
+          <div key={g.nome || "-"}>
+            {g.nome && <h3 className="eq-grupo">{g.nome}</h3>}
+            <div className="eq-grade">{g.pessoas.map((p) => <Cartao key={p.nome + p.subsetor} p={p} />)}</div>
+          </div>
+        ))}
+      </div>
+    ),
+  }));
   return (
     <main className="pagina">
-      <div>
-        <TituloPagina etq="Equipe" a="Quem é quem" b="na unidade." />
-        <p className="sub">Quem é quem na {u.nomeCurto}: {total} pessoas em {setores.length} setores. Toque em uma pessoa para ver o que ela faz.</p>
-      </div>
+      <CabPagina titulo="Equipe" sub={`Quem é quem na ${u.nomeCurto}: ${total} pessoas em ${setores.length} setores.${juiz ? ` Juiz: ${juiz.nome}.` : ""} Toque em uma pessoa para ver o que ela faz.`} />
       {exemplo && <p className="org-aviso">Composição a partir de 07/01/2027. A página passa a ler a aba <b>Equipe</b> da planilha assim que ela for preenchida.</p>}
-      <section className="org" aria-label="Organograma">
-        {juiz && <div className="org-topo"><Cartao p={juiz} grande /></div>}
-        <ul className="org-ramos" style={{ ["--n" as string]: setores.length }}>
-          {setores.map((s) => (
-            <li key={s.nome} className={`org-ramo tom-${TOM[s.nome] || "roxo"}`}>
-              <h2 className="org-setor">{s.nome} <span>{s.total}</span></h2>
-              {s.coord.map((p) => <Cartao key={p.nome} p={p} />)}
-              {s.grupos.map((g) => (
-                <div key={g.nome || "-"} className={s.coord.length ? "org-sub" : "org-lista"}>
-                  {g.nome && <h3 className="org-grupo">{g.nome}</h3>}
-                  {g.pessoas.map((p) => <Cartao key={p.nome + p.subsetor} p={p} />)}
-                </div>
-              ))}
-            </li>
-          ))}
-        </ul>
-      </section>
+      <AbasPaisagem abas={abas} rotulo="Setores" />
     </main>
   );
 }

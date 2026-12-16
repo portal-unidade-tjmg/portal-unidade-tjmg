@@ -1,6 +1,6 @@
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
-import { readSheet } from "./google";
+import { readSheet, soSeNaoExiste } from "./google";
 import { chamar } from "./despachos";
 
 /** Acompanhamento interno das prioridades da OAB: setor, responsável e situação de cada processo. */
@@ -53,8 +53,8 @@ export async function getTarefas(): Promise<Map<string, Tarefa>> {
   else {
     try {
       linhas = await readSheet(config.sheetMuralId, `'${ABA}'!A2:H5000`, 0);
-    } catch {
-      linhas = []; // aba ainda não existe: tudo pendente
+    } catch (e) {
+      linhas = soSeNaoExiste(e); // aba ainda não existe: tudo pendente
     }
   }
   const mapa = new Map<string, Tarefa>();

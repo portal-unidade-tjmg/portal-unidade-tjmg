@@ -19,3 +19,13 @@ export function apresentarTexto(s: string): string {
   if (!/[.!?…:,;]$/.test(t)) t += ".";
   return t;
 }
+
+/** Números de processo digitados sem pontuação (20 dígitos) aparecem no padrão do CNJ; só na exibição. */
+export const apresentarProcesso = (s: string) =>
+  (s || "").replace(/(?<!\d)(\d{7})(\d{2})(\d{4})(\d)(\d{2})(\d{4})(?!\d)/g, "$1-$2.$3.$4.$5.$6");
+
+/** Dois primeiros nomes, sem parar na partícula ("Isabel de Souza", e não "Isabel de"). */
+export function nomeCurto(n: string) {
+  const p = (n || "").trim().split(/\s+/);
+  return p.slice(0, /^(de|da|do|das|dos|e)$/i.test(p[1] || "") ? 3 : 2).join(" ");
+}

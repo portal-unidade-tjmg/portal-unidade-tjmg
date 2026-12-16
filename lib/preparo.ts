@@ -1,6 +1,6 @@
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
-import { readSheet } from "./google";
+import { readSheet, soSeNaoExiste } from "./google";
 import { chamar } from "./despachos";
 import { getPauta, type Audiencia } from "./dados";
 import { ymd } from "./datas";
@@ -59,8 +59,8 @@ async function lerPreparos(): Promise<Map<string, Preparo>> {
       readSheet(config.sheetMuralId, "'Preparo audiências'!A2:L5000", 0),
       readSheet(config.sheetMuralId, "'Preparo – histórico'!A2:D30000", 0).catch(() => []),
     ]);
-  } catch {
-    return new Map(); // aba criada no primeiro registro
+  } catch (e) {
+    return new Map(soSeNaoExiste(e)); // aba criada no primeiro registro
   }
   const m = new Map<string, Preparo>();
   for (const r of rows) {

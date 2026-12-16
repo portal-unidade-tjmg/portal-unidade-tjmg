@@ -1,3 +1,5 @@
+import { faltou } from "@/lib/resumoAbas";
+import { AvisoLeitura } from "@/components/AvisoLeitura";
 import Link from "next/link";
 import { Suspense } from "react";
 import { getFila, getMural, getPauta, quemEstaFora } from "@/lib/dados";
@@ -115,6 +117,7 @@ export default async function Inicio() {
     l.sigla === "PDPJ" ? "SISBAJUD, RENAJUD e outros" : l.sigla === "2º grau" ? "Recursos no TJMG" : l.sigla === "eproc" ? "Processos eletrônicos" : l.sigla === "PJe" ? "Processos antigos" : l.sigla === "BNMP" ? "Mandados de prisão" : l.desc;
 
   // Minha mesa: o que está com a pessoa (juiz: assinaturas, providências para conferir e as pedidas a ele).
+  const mesaFalhou = !provs || (eu.magistrado && !fila);
   const comigo = minhasProv.length + (eu.magistrado ? (nFila || 0) + nConferir : 0);
   const mesaUrg = (eu.magistrado && urgentes > 0) || minhasProv.some((p) => p.urgente);
   const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um : varios}`;
@@ -125,7 +128,7 @@ export default async function Inicio() {
   ].filter(Boolean).join(" · ");
   const nomeCurto = eu.nome ? eu.nome.split(" ")[0] : user.firstName || "";
   const partes: Parte[] = [
-    { id: "hoje", nome: "Hoje", frase: "A pauta de hoje, quem está de férias e o preparo das audiências.", num: String(comigo), texto: comigo ? `com você na Minha mesa${mesaUrg ? " · urgente" : ""}` : "nada com você na Minha mesa" },
+    { id: "hoje", nome: "Hoje", frase: "A pauta de hoje, quem está de férias e o preparo das audiências.", num: mesaFalhou ? "–" : String(comigo), texto: mesaFalhou ? "não foi possível ler a Minha mesa agora" : comigo ? `com você na Minha mesa${mesaUrg ? " · urgente" : ""}` : "nada com você na Minha mesa" },
     { id: "agenda", nome: "Agenda", frase: "Compromissos do juiz em sete dias e o calendário de feriados, plantões e férias.", num: proxima ? hm(proxima.start) : String(semana.length), texto: proxima ? "próximo compromisso de hoje" : "compromissos do juiz em 7 dias" },
     { id: "gabinete", nome: "Gabinete", frase: "Avisos do gabinete, fotos da comarca e quem está na unidade.", num: mural ? String(mural.avisos.length) : "–", texto: `avisos do gabinete${nFora ? ` · ${nFora} de férias` : ""}` },
     { id: "noticias", nome: "Notícias", frase: "O que saiu no TJMG, no STJ e no STF.", num: "3", texto: "tribunais acompanhados" },
@@ -242,7 +245,8 @@ export default async function Inicio() {
               );
             })}
 
-            <div className="rh-rv"><AbasPaisagem abas={abasHoje} rotulo="A unidade hoje" inicial="hoje" /></div>
+            <AvisoLeitura />
+            <div className="rh-rv"><AbasPaisagem abas={faltou(abasHoje, { hoje: !pauta, mesa: mesaFalhou, ferias: !mural || !!mural.faltaFerias, preparo: !preparo })} rotulo="A unidade hoje" inicial="hoje" /></div>
             <nav className="rh-rv sis" aria-labelledby="sistemas">
               <div className="sis-t"><h2 id="sistemas">Sistemas</h2><Link href="/sistemas">Todos os sistemas e serviços</Link></div>
               <div className="sis-f">

@@ -1,6 +1,6 @@
 import "server-only";
 import { config, googleConfigured } from "./config";
-import { readSheet } from "./google";
+import { planilhaMudou, readSheet } from "./google";
 
 /**
  * Agendamento de despachos com advogados.
@@ -23,6 +23,9 @@ async function cfg(): Promise<Cfg | null> {
   }
 }
 
+/** Ações que só leem; as demais gravam, e a próxima leitura tem de buscar na planilha. */
+const SO_LEEM = new Set(["horarios", "despachos", "fotosPasta", "produtividade"]);
+
 export async function chamar<T>(corpo: Record<string, unknown>): Promise<T | null> {
   const c = await cfg();
   if (!c) return null;
@@ -38,6 +41,9 @@ export async function chamar<T>(corpo: Record<string, unknown>): Promise<T | nul
     return (await res.json()) as T;
   } catch {
     return null;
+  } finally {
+    // Também na falha: a gravação pode ter chegado à planilha antes de a resposta se perder.
+    if (!SO_LEEM.has(String(corpo.acao)) && !(corpo.acao === "raiox" && corpo.op === "ler")) planilhaMudou();
   }
 }
 

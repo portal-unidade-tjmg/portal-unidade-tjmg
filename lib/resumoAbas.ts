@@ -28,3 +28,7 @@ export function prazos(l: Providencia[], hoje: string): string | undefined {
   const h = l.filter((p) => faz(p) && p.prazo === hoje).length;
   return [v && `${v} com prazo vencido`, h && `${h} ${h === 1 ? "vence" : "vencem"} hoje`].filter(Boolean).join(" · ") || undefined;
 }
+
+/** Marca as abas cuja fonte não pôde ser lida (id → a leitura falhou): elas mostram "–" em vez de zero. */
+export const faltou = <A extends { id: string }>(abas: A[], falhas: Record<string, boolean>): (A & { faltou?: boolean })[] =>
+  abas.map((a) => (falhas[a.id] ? { ...a, faltou: true } : a));

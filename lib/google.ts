@@ -1,4 +1,7 @@
 import "server-only";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { cache } from "react";
+import { revalidateTag, unstable_cache } from "next/cache";
 import { JWT } from "google-auth-library";
 import { config } from "./config";
 
@@ -35,8 +38,80 @@ export type CalEvent = {
   status?: string;
 };
 
+/*
+ * Leitura segura da planilha (16/12/2026). O Google aceita 60 leituras por minuto para o site inteiro; acima disso,
+ * recusa, e a tela mostrava zero como se não houvesse nada. Agora:
+ * 1. as leituras "na hora" (revalidate 0) são divididas por todos durante FATIA segundos, e qualquer gravação pelo
+ *    site as descarta na mesma hora;
+ * 2. se o Google falhar, vale a última leitura boa (até uma hora), e a página diz de que horas ela é;
+ * 3. sem nenhuma leitura guardada, o erro sobe: a aba mostra "–", nunca zero (ver `faltou`, em lib/resumoAbas).
+ */
+const FATIA = 30;
+const GUARDA = 600; // a última leitura boa é guardada em fatias de 10 minutos
+const ETIQUETA = "planilha";
+type Guardada = { em: number; rows: string[][] };
+
+/** Grava (com valor) ou recupera (sem valor) a última leitura boa. A mesma função nos dois casos: faz parte da chave. */
+const ultima = (url: string, fatia: number, valor?: Guardada) =>
+  unstable_cache(async (): Promise<Guardada> => { if (!valor) throw new Error("sem leitura guardada"); return valor; }, ["ultima-leitura", url, String(fatia)], { revalidate: 3600 })();
+
+/** Hora da leitura mais antiga usada neste pedido, quando o Google não respondeu. */
+const velhas = cache((): { em: number } => ({ em: 0 }));
+export const leituraGuardadaDe = () => velhas().em;
+
+const emAndamento = new Map<string, Promise<string[][]>>();
+const direta = new AsyncLocalStorage<boolean>();
+
+/** Para quem vai gravar a partir do que leu: lê na hora, sem cópia guardada. null = não deu para ler; não grave. */
+export async function aoVivo<T>(ler: () => Promise<T>): Promise<T | null> {
+  try { return await direta.run(true, ler); } catch { return null; }
+}
+export const SEM_LEITURA = "Não foi possível ler a planilha agora. Nada foi alterado; tente de novo em um minuto.";
+
+/** Depois de gravar: a próxima leitura busca na planilha. */
+export function planilhaMudou() {
+  emAndamento.clear();
+  try { revalidateTag(ETIQUETA, { expire: 0 }); } catch { /* fora de uma ação */ }
+}
+
+/** A aba ainda não foi criada na planilha (não é falha de leitura). */
+export const abaNaoExiste = (e: unknown) => /Unable to parse range/i.test(String((e as Error)?.message || e));
+/** Para o catch das leituras: aba que ainda não existe é lista vazia; qualquer outra falha sobe. */
+export function soSeNaoExiste(e: unknown): never[] {
+  if (abaNaoExiste(e)) return [];
+  throw e;
+}
+
 export async function readSheet(sheetId: string, range: string, revalidate = 300): Promise<string[][]> {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(range)}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`;
-  const data = await gget<{ values?: string[][] }>(url, revalidate);
-  return data.values || [];
+  const buscar = async () => (await gget<{ values?: string[][] }>(url, revalidate)).values || [];
+  if (direta.getStore()) return (await gget<{ values?: string[][] }>(url, 0)).values || [];
+  const agora = Date.now();
+  const fatiaG = Math.floor(agora / 1000 / GUARDA);
+  let leu = false;
+  try {
+    let p = emAndamento.get(url);
+    if (!p) {
+      p = revalidate > 0
+        ? buscar().then((r) => { leu = true; return r; })
+        : unstable_cache(async () => { const r = await buscar(); leu = true; return r; }, ["leitura", url, String(Math.floor(agora / 1000 / FATIA))], { revalidate: FATIA * 2, tags: [ETIQUETA] })();
+      emAndamento.set(url, p);
+      const tirar = () => { if (emAndamento.get(url) === p) emAndamento.delete(url); };
+      p.then(tirar, tirar);
+    }
+    const rows = await p;
+    if (leu) await ultima(url, fatiaG, { em: agora, rows }).catch(() => null);
+    return rows.slice();
+  } catch (e) {
+    if (abaNaoExiste(e)) throw e;
+    console.error(`Leitura da planilha falhou (${range}): ${String((e as Error)?.message || e).slice(0, 160)}`);
+    for (let k = 0; k <= 6; k++) {
+      const g = await ultima(url, fatiaG - k).catch(() => null);
+      if (!g) continue;
+      const v = velhas();
+      v.em = v.em ? Math.min(v.em, g.em) : g.em;
+      return g.rows.slice();
+    }
+    throw e;
+  }
 }

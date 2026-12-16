@@ -39,8 +39,7 @@
 /* Fila de assinaturas do magistrado: todos os pedidos pendentes numa caixa só. */
 .mesa-fila { list-style: none; margin: 0; padding: 0; display: grid; }
 .mesa-fila > li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
-.mesa-fila > li:first-child { border-top: 0; padding-top: 0; }
-.mesa-fila > li:last-child { padding-bottom: 0; }
+.mesa-fila > li:first-child { border-top: 0; }
 .mesa-fila .mesa-fila-info { flex: 1 1 320px; min-width: 0; display: grid; gap: 4px; }
 .mesa-fila .comp-topo { margin: 0; }
 
@@ -195,16 +194,6 @@
 @keyframes mesa-e { from { opacity: 0; transform: translateX(-22px); } }
 .mesa-painel-sub { margin: 0; }
 
-/* deslizar para marcar assinado (Cristal, 50 px) */
-.desliza { position: relative; width: 210px; height: 50px; border-radius: 99px; background: #2A211B; overflow: hidden; flex: none; touch-action: none; user-select: none; }
-.desliza::before { content: ""; position: absolute; inset: 0; width: calc(40px + (100% - 40px) * var(--p, 0)); background: var(--rede-verde, #2F5D4C); border-radius: 99px; transition: width .45s cubic-bezier(.34, 1.4, .64, 1); }
-.desliza.arrasta::before { transition: none; }
-.desliza-txt { position: absolute; inset: 0; display: grid; place-items: center; padding-left: 40px; color: #FFF7EC; font: 600 13.5px var(--sans); opacity: calc(1 - var(--p, 0) * 1.4); pointer-events: none; }
-.desliza-bola { position: absolute; top: 5px; left: 5px; width: 40px; height: 40px; border-radius: 50%; border: 0; background: var(--terra); color: #fff; font-size: 17px; cursor: grab; transition: transform .45s cubic-bezier(.34, 1.4, .64, 1); touch-action: none; }
-.desliza.arrasta .desliza-bola { transition: none; cursor: grabbing; }
-.desliza.envia .desliza-bola { animation: desliza-pulsa .9s ease-in-out infinite; }
-@keyframes desliza-pulsa { 50% { opacity: .6; } }
-.desliza-ok { display: inline-flex; align-items: center; height: 50px; padding: 0 18px; border-radius: 99px; background: var(--rede-verde-tint, #E7EFEA); color: var(--rede-verde, #2F5D4C); font-weight: 700; animation: mesa-d .4s cubic-bezier(.16, 1, .3, 1); }
 @media (max-width: 600px) { .mesa-fila li { flex-wrap: wrap; } .mesa-fila li .assin-acao { display: block; flex: 1 1 100%; } .desliza { width: 100%; } }
 .mesa-fila .mono { white-space: nowrap; }
 

@@ -1,6 +1,6 @@
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
-import { readSheet } from "./google";
+import { readSheet, soSeNaoExiste } from "./google";
 
 /** Números da comarca, copiados do painel "Estatísticas da 1ª Instância" do TJMG (um registro por mês). */
 
@@ -56,8 +56,8 @@ export async function getNumeros(): Promise<{ meses: MesNumeros[]; exemplo: bool
     const meses = rows.map(montar).filter(Boolean) as MesNumeros[];
     meses.sort((a, b) => a.mes.localeCompare(b.mes));
     return { meses, exemplo: false };
-  } catch {
-    return { meses: [], exemplo: false };
+  } catch (e) {
+    return { meses: soSeNaoExiste(e), exemplo: false };
   }
 }
 

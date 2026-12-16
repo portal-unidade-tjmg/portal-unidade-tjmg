@@ -1,3 +1,4 @@
+import { faltou } from "@/lib/resumoAbas";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/user";
@@ -27,7 +28,9 @@ import { FilaAssinaturas } from "@/components/FilaAssinaturas";
 import { AvisoItem, FormAviso, type AvisoView } from "@/components/Avisos";
 import { CompromissoItem, FormCompromisso, type CompView } from "@/components/Compromissos";
 import "../assinaturas/fila.css";
-import { TituloPagina } from "@/components/TituloPagina";
+import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
+import { CabPagina } from "@/components/CabPagina";
+import { LinhaAba, PeAba } from "@/components/Paisagem";
 
 export const metadata: Metadata = { title: "Magistrado" };
 
@@ -37,7 +40,7 @@ export default async function Magistrado() {
   if (!eu.magistrado) {
     return (
       <main className="pagina">
-        <TituloPagina etq="Magistrado" a="Área" b="do magistrado." />
+        <CabPagina titulo="Área do magistrado" sub="" />
         <Vazio>Esta área é só do juiz.</Vazio>
       </main>
     );
@@ -80,96 +83,25 @@ export default async function Magistrado() {
   const av = ({ email: _e, ...a }: NonNullable<typeof avisos>[number]): AvisoView => ({ ...a, alcance: a.situacao === "publicado" ? alcance(a.id) : undefined });
   const cv = ({ email: _e, ...c }: NonNullable<typeof comps>[number]): CompView => c;
 
-  return (
-    <main className="pagina">
-      <div>
-        <TituloPagina etq="Magistrado" a="Área" b="do magistrado." />
-        <p className="sub">Só você vê esta página. Aqui você marca assinaturas, valida avisos e cuida dos compromissos.</p>
-      </div>
+  const pedidos = fila?.pedidos || [];
+  const urg = pedidos.filter((p) => p.cor === "urgente").length;
+  const abas: AbaPaisagem[] = [
+    { id: "assin", titulo: "Pedidos de assinatura", n: pedidos.length, sempre: !fila, resumo: !fila ? "A fila não pôde ser lida agora." : pedidos[0] ? `Primeiro: ${pedidos[0].ato.toLowerCase()}, pedido por ${pedidos[0].servidor.split(" ")[0]}` : "Tudo assinado.", alerta: urg ? `${urg} urgente${urg === 1 ? "" : "s"}` : undefined, conteudo: <FilaAssinaturas pedidos={pedidos} comBotao /> },
+    { id: "valid", titulo: "Avisos", n: pendentes.length, sempre: true, resumo: pendentes[0] ? `Para validar: ${pendentes[0].titulo}` : `Nenhum para validar · ${noPainel.length} no painel`, alerta: pendentes.length ? "Esperam a sua validação" : undefined, conteudo: <div className="ap-c">
+        {pendentes.length === 0 && <Vazio tom="ok">Nenhum aviso aguardando.</Vazio>}
+        {pendentes.map((a) => <AvisoItem key={a.id} a={av(a)} magistrado podeEditar podeTirar publicaDireto />)}
 
-      <ul className="mag-resumo">
-        <li><a href="#assin"><b className="tn">{fila ? fila.pedidos.length : "–"}</b> pedidos de assinatura</a></li>
-        <li><a href="#valid" className={pendentes.length ? "alerta" : ""}><b className="tn">{pendentes.length}</b> aviso{pendentes.length === 1 ? "" : "s"} para validar</a></li>
-        <li><a href="/providencias" className={provConferir ? "alerta" : ""}><b className="tn">{provAbertas.length}</b> providência{provAbertas.length === 1 ? "" : "s"} em aberto{provConferir ? ` (${provConferir} para conferir)` : ""}</a></li>
-        <li><a href="#desp"><b className="tn">{despachos ? despachos.length : "–"}</b> despacho{despachos?.length === 1 ? "" : "s"} com a advocacia</a></li>
-        <li><a href="#prep" className={rp && (rp.alerta || rp.risco) ? "alerta" : ""}><b className="tn">{rp ? rp.total - rp.prontas : "–"}</b> audiência{rp && rp.total - rp.prontas === 1 ? "" : "s"} a conferir{rp?.risco ? ` (${rp.risco} em risco)` : ""}</a></li>
-        <li><a href="#comp"><b className="tn">{abertos.length}</b> compromisso{abertos.length === 1 ? "" : "s"} em aberto</a></li>
-        {admin && (
-          <li><Link href="/magistrado/aniversarios" className={parabPend ? "alerta" : ""}><b className="tn">{anivHoje.length}</b> aniversário{anivHoje.length === 1 ? "" : "s"} hoje{parabPend ? ` (${parabPend} mensage${parabPend === 1 ? "m" : "ns"} para aprovar)` : ""}</Link></li>
-        )}
-      </ul>
+        <h3 className="sub-sec">No painel agora</h3>
+        {noPainel.length === 0 && <Vazio>Nenhum aviso publicado.</Vazio>}
+        {noPainel.map((a) => <AvisoItem key={a.id} a={av(a)} magistrado podeEditar podeTirar publicaDireto />)}
 
-      {fotosPend.length > 0 && (
-        <section aria-labelledby="fotos">
-          <div className="sec-topo">
-            <h2 id="fotos" className="sec">Fotos para aprovar ({fotosPend.length})</h2>
-            <Link href="/fotos" className="mais-link">Ver o quadro</Link>
-          </div>
-          <div className="foto-grade">
-            {fotosPend.map((f) => (
-              <figure key={f.id}>
-                <img src={f.url} alt={f.legenda || "Foto enviada"} loading="lazy" />
-                <figcaption>{f.legenda || <span className="muted">Sem legenda</span>}<span className="muted"> · {f.por.split(" ")[0]}, {f.em}</span></figcaption>
-                <DecisaoFoto id={f.id} pendente />
-              </figure>
-            ))}
-          </div>
-        </section>
-      )}
-
-      <section aria-labelledby="prep">
-        <div className="sec-topo">
-          <h2 id="prep" className="sec">Preparo das audiências (próximos 60 dias)</h2>
-          <Link href="/pauta/preparo" className="mais-link">Abrir o preparo</Link>
-        </div>
-        {!preparo && <Vazio tom="erro">Não foi possível ler a pauta agora.</Vazio>}
-        {preparo && prepVer.length === 0 && <Vazio tom="ok">Todas as audiências dos próximos 60 dias estão prontas.</Vazio>}
-        {prepVer.length > 0 && (
-          <ul className="prep-semaforo">
-            {prepVer.map((x) => (
-              <li key={x.aud.id} className={`s-${x.prep.situacao}${x.alerta ? " alerta" : ""}`}>
-                <span className="tn"><b>{ddmm(x.dia)}</b> {hm(x.aud.start)}</span>
-                <span>{x.aud.title}{x.aud.proc ? <span className="muted"> · {x.aud.proc}</span> : null}</span>
-                <span className="prep-sem-sit">{SIT_PREP[x.prep.situacao]}{x.prep.responsavel ? ` · ${x.prep.responsavel.split(" ")[0]}` : " · sem responsável"}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section aria-labelledby="prov">
-        <div className="sec-topo">
-          <h2 id="prov" className="sec">Providências</h2>
-          <Link href="/providencias" className="mais-link">Acompanhar providências</Link>
-        </div>
         <details className="comp-novo">
-          <summary className="btn btn-principal">Nova providência</summary>
-          <FormProvidencia equipe={equipe} comandos={comandos} eventos={eventosForm} />
+          <summary className="btn btn-linha">Novo aviso</summary>
+          <FormAviso publicaDireto magistrado />
         </details>
-      </section>
-
-      {admin && (
-        <section aria-labelledby="catalogo">
-          <h2 id="catalogo" className="sec">Catálogo de comandos das providências</h2>
-          <p className="sub">A lista que a equipe escolhe ao pedir uma providência. Só você mexe aqui; vale na hora, sem publicar nada.</p>
-          <CatalogoComandos comandos={comandos} />
-        </section>
-      )}
-
-      <section aria-labelledby="assin">
-        <h2 id="assin" className="sec">Pedidos de assinatura</h2>
-        <p className="sub">Ao marcar como assinado, o pedido sai da fila e vai para a aba Assinados da planilha.</p>
-        {!fila && <Vazio tom="erro">Não foi possível ler a fila agora.</Vazio>}
-        {fila?.pedidos.length === 0 && <Vazio tom="ok">Nenhum pedido pendente.</Vazio>}
-        {fila && fila.pedidos.length > 0 && <FilaAssinaturas pedidos={fila.pedidos} comBotao />}
-      </section>
-
-      <section aria-labelledby="desp">
-        <h2 id="desp" className="sec">Despachos marcados pela advocacia</h2>
-        <p className="sub">
-          Ao cancelar, o horário é liberado, sai da Pauta e o advogado recebe um e-mail avisando, com o motivo se você escrever.
-          A equipe também pode <Link href="/despachos/agendar">agendar um despacho em nome de um advogado</Link> — ele recebe a confirmação por e-mail.
-        </p>
+    </div> },
+    { id: "desp", titulo: "Despachos da advocacia", n: despachos?.length || 0, sempre: !despachos, resumo: !despachos ? "A agenda não pôde ser lida agora." : despachos[0] ? `Próximo: ${quando(despachos[0].inicio)}` : "Nenhum marcado.", conteudo: <div className="ap-c">
+        <p className="sub">Ao cancelar, o horário é liberado, sai da Pauta e o advogado recebe um e-mail. A equipe também pode <Link href="/despachos/agendar">agendar em nome de um advogado</Link>.</p>
         {!despachos && <Vazio tom="erro">Não foi possível consultar a agenda de despachos agora.</Vazio>}
         {despachos?.length === 0 && <Vazio tom="ok">Nenhum despacho marcado.</Vazio>}
         {despachos && despachos.length > 0 && (
@@ -191,10 +123,8 @@ export default async function Magistrado() {
             </table>
           </div>
         )}
-      </section>
-
-      <section aria-labelledby="sempres">
-        <h2 id="sempres" className="sec">Dias com restrição de despacho</h2>
+    </div> },
+    { id: "sempres", titulo: "Dias com restrição de despacho", n: semPresencial.length, sempre: true, resumo: semPresencial[0] ? `Próximo: ${diaLongo(semPresencial[0].data).replace(/ de \d{4}$|\/\d{4}$/, "")}` : "Nenhum dia marcado.", conteudo: <div className="ap-c">
         <p className="sub">Escolha o alcance: <b>só videoconferência</b> (o presencial sai do ar nesses dias) ou <b>sem atendimento</b> (nem videoconferência — o dia simplesmente não aparece para a advocacia, sem mensagem de indisponibilidade). Para uma semana inteira, preencha o primeiro e o último dia; entram só os dias úteis. Despachos já marcados não são cancelados.</p>
         <form action={incluirSemPresencial} className="sp-form">
           <label className="campo">
@@ -233,28 +163,9 @@ export default async function Magistrado() {
             ))}
           </ul>
         )}
-      </section>
-
-      <section aria-labelledby="valid">
-        <h2 id="valid" className="sec">Avisos para validar</h2>
-        {pendentes.length === 0 && <Vazio tom="ok">Nenhum aviso aguardando.</Vazio>}
-        {pendentes.map((a) => <AvisoItem key={a.id} a={av(a)} magistrado podeEditar podeTirar publicaDireto />)}
-
-        <h3 className="sub-sec">No painel agora</h3>
-        {noPainel.length === 0 && <Vazio>Nenhum aviso publicado.</Vazio>}
-        {noPainel.map((a) => <AvisoItem key={a.id} a={av(a)} magistrado podeEditar podeTirar publicaDireto />)}
-
-        <details className="comp-novo">
-          <summary className="btn btn-linha">Novo aviso</summary>
-          <FormAviso publicaDireto magistrado />
-        </details>
-      </section>
-
-      <section aria-labelledby="comp">
-        <div className="sec-topo">
-          <h2 id="comp" className="sec">Compromissos e eventos</h2>
-          <Link href="/compromissos" className="mais-link">Ver cumpridos e cancelados</Link>
-        </div>
+    </div> },
+    { id: "prep", titulo: "Preparo das audiências", n: rp ? rp.total - rp.prontas : 0, resumo: !rp ? "Não pôde ser lido agora." : rp.total === rp.prontas ? "Todas prontas." : `${rp.prontas} de ${rp.total} prontas`, alerta: rp?.risco ? `${rp.risco} em risco` : rp?.alerta ? `${rp.alerta} em até 7 dias` : undefined, conteudo: <>{prepVer.map((x) => <LinhaAba key={x.aud.id} t={x.aud.title} d={[x.aud.proc, SIT_PREP[x.prep.situacao].toLowerCase(), x.prep.responsavel ? `com ${x.prep.responsavel.split(" ")[0]}` : "sem responsável"].filter(Boolean).join(" · ")} v={`${ddmm(x.dia)}, ${hm(x.aud.start)}`} forte={x.alerta} />)}<PeAba><Link href="/pauta/preparo">Abrir o preparo</Link></PeAba></> },
+    { id: "comp", titulo: "Compromissos", n: abertos.length, sempre: true, resumo: abertos[0] ? `${ddmm(abertos[0].data)}${abertos[0].inicio ? ` às ${abertos[0].inicio}` : ""}: ${abertos[0].titulo}` : "Nenhum em aberto.", conteudo: <div className="ap-c">
         {!comps && <Vazio tom="erro">Não foi possível ler os compromissos agora.</Vazio>}
         {comps && abertos.length === 0 && <Vazio tom="ok">Nenhum compromisso em aberto.</Vazio>}
         {abertos.map((c) => <CompromissoItem key={c.id} c={cv(c)} podeEditar hoje={hoje} />)}
@@ -262,7 +173,34 @@ export default async function Magistrado() {
           <summary className="btn btn-linha">Novo compromisso ou evento</summary>
           <FormCompromisso />
         </details>
-      </section>
+    </div> },
+    ...(fotosPend.length ? [{ id: "fotos", titulo: "Fotos para aprovar", n: fotosPend.length, resumo: `Enviadas por ${[...new Set(fotosPend.map((f) => f.por.split(" ")[0]))].slice(0, 3).join(", ")}`, conteudo: <div className="ap-c">
+          <div className="foto-grade">
+            {fotosPend.map((f) => (
+              <figure key={f.id}>
+                <img src={f.url} alt={f.legenda || "Foto enviada"} loading="lazy" />
+                <figcaption>{f.legenda || <span className="muted">Sem legenda</span>}<span className="muted"> · {f.por.split(" ")[0]}, {f.em}</span></figcaption>
+                <DecisaoFoto id={f.id} pendente />
+              </figure>
+            ))}
+          </div>
+    </div> }] : []),
+    ...(admin ? [{ id: "catalogo", titulo: "Comandos das providências", n: comandos.length, sempre: true, resumo: "A lista que a equipe escolhe ao pedir", conteudo: <div className="ap-c"><p className="sub">Só você mexe aqui; vale na hora.</p><CatalogoComandos comandos={comandos} /></div> }] : []),
+    ...(admin ? [{ id: "aniversarios", titulo: "Aniversários", n: anivHoje.length, sempre: true, resumo: anivHoje.length ? `Hoje: ${anivHoje.map((x) => x.nome.split(" ")[0]).join(", ")}` : "Nenhum hoje.", alerta: parabPend ? `${parabPend} ${parabPend === 1 ? "mensagem" : "mensagens"} para aprovar` : undefined, conteudo: <PeAba><Link href="/magistrado/aniversarios">Abrir os aniversários e as mensagens</Link></PeAba> }] : []),
+  ];
+
+  return (
+    <main className="pagina">
+      <CabPagina titulo="Área do magistrado" sub={`Só você vê esta página. A unidade tem ${provAbertas.length} providência${provAbertas.length === 1 ? "" : "s"} em aberto${provConferir ? `, ${provConferir} para conferir` : ""}.`}>
+        <Link href="/providencias" className="btn btn-linha">Ver providências</Link>
+      </CabPagina>
+      <div className="pag-abas">
+        <details className="comp-novo">
+          <summary className="btn btn-principal">Nova providência</summary>
+          <FormProvidencia equipe={equipe} comandos={comandos} eventos={eventosForm} />
+        </details>
+        <AbasPaisagem abas={faltou(abas, { assin: !fila, valid: !avisos, desp: !despachos, prep: !preparo, comp: !comps })} rotulo="Área do magistrado" />
+      </div>
     </main>
   );
 }

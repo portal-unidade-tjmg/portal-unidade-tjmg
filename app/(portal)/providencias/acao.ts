@@ -1,4 +1,5 @@
 "use server";
+import { aoVivo, SEM_LEITURA } from "@/lib/google";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { ehVisitante, perfil } from "@/lib/papel";
@@ -15,6 +16,7 @@ const t = (f: FormData, k: string, max = 300) => String(f.get(k) || "").trim().s
 
 function revalidar() {
   for (const p of ["/providencias", "/mesa", "/", "/magistrado", "/chefia"]) revalidatePath(p);
+  revalidatePath("/eventos/[id]", "page");
 }
 
 /** Quem pediu (ou o juiz) pode conferir, reabrir, finalizar, cancelar e editar. */
@@ -75,7 +77,9 @@ export async function pedirProvidencia(antes: EstadoProv, f: FormData): Promise<
   if (erro) return { erro };
   const id = t(f, "id", 40);
   if (id) {
-    const atual = (await getProvidencias()).find((p) => p.id === id);
+    const lidas = await aoVivo(getProvidencias);
+    if (!lidas) return { erro: SEM_LEITURA };
+    const atual = lidas.find((p) => p.id === id);
     if (!atual) return { erro: "Providência não encontrada. Recarregue a página." };
     if (!podeConferir(eu, atual)) return { erro: "Só quem pediu (ou o juiz) pode editar." };
     if (atual.setorDestino) return { erro: "Providência de setor não pode ser editada; cancele e peça de novo." };
@@ -105,7 +109,7 @@ export async function pedirProvidencia(antes: EstadoProv, f: FormData): Promise<
     const ev = await gravarEvento("criar", { por: eu.nome, nome, processo: d.processo, data: dataEv, grande: t(f, "eventoGrande") === "1" });
     if (!ev.ok || !ev.id) return { erro: ev.erro || "Não foi possível criar o evento." };
     eventoId = ev.id;
-  } else if (eventoId && !(await getEventos()).some((e) => e.id === eventoId)) {
+  } else if (eventoId && !((await getEventos().catch(() => null)) || [{ id: eventoId }]).some((e) => e.id === eventoId)) {
     return { erro: "Evento não encontrado. Recarregue a página." };
   }
   const r = await gravarProvidencia("criar", { ...d, eventoId, por: eu.nome });
@@ -126,7 +130,9 @@ export async function mudarProvidencia(antes: EstadoProv, f: FormData): Promise<
   const situacao = t(f, "situacao") as SituacaoProv;
   const nota = t(f, "nota", 1000);
   if (!(situacao in SITUACOES_PROV)) return { erro: "Situação inválida." };
-  const atual = (await getProvidencias()).find((p) => p.id === id);
+  const lidas = await aoVivo(getProvidencias);
+  if (!lidas) return { erro: SEM_LEITURA };
+  const atual = lidas.find((p) => p.id === id);
   if (!atual) return { erro: "Providência não encontrada. Recarregue a página." };
   // Substituto (14/12/2026): age nas providências do titular mesmo com ele presente — às vezes o site e a realidade
   // têm uma janela de diferença. O histórico registra "substituindo Fulano".
@@ -163,7 +169,9 @@ export async function interagirProvidencia(antes: EstadoProv, f: FormData): Prom
   const op = t(f, "op", 20);
   const nota = t(f, "nota", 1000);
   const alvo = t(f, "alvo", 120);
-  const atual = (await getProvidencias()).find((p) => p.id === id);
+  const lidas = await aoVivo(getProvidencias);
+  if (!lidas) return { erro: SEM_LEITURA };
+  const atual = lidas.find((p) => p.id === id);
   if (!atual) return { erro: "Providência não encontrada. Recarregue a página." };
   const emAberto = ["pendente", "andamento", "aguardando", "ajuste"].includes(atual.situacao);
   if (op === "atribuir") {
@@ -212,7 +220,9 @@ export async function equipeEvento(antes: EstadoProv, f: FormData): Promise<Esta
   const op = t(f, "op", 20) as "equipe" | "acompanhar" | "aprovar" | "recusar" | "encerrar";
   const quem = t(f, "quem", 120);
   const acaoEq = t(f, "acaoEq", 10) as "incluir" | "retirar";
-  const ev = (await getEventos()).find((e) => e.id === id);
+  const lidos = await aoVivo(getEventos);
+  if (!lidos) return { erro: SEM_LEITURA };
+  const ev = lidos.find((e) => e.id === id);
   if (!ev) return { erro: "Evento não encontrado. Recarregue a página." };
   const gerencia = eu.magistrado || eu.chefia || ev.criadoPor === eu.nome;
   if (op === "acompanhar") {
@@ -220,7 +230,7 @@ export async function equipeEvento(antes: EstadoProv, f: FormData): Promise<Esta
     const r = await gravarEvento("acompanhar", { por: eu.nome, id, quem: eu.nome });
     if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
   } else if (op === "equipe" || op === "aprovar" || op === "recusar" || op === "encerrar") {
-    if (!gerencia) return { erro: "Só quem criou o evento, a chefia ou o juiz mexem na equipe." };
+    if (!gerencia) return { erro: op === "encerrar" ? "Só quem criou o evento, a chefia ou o juiz podem encerrar." : "Só quem criou o evento, a chefia ou o juiz mexem na equipe." };
     if (op !== "encerrar" && !quem) return { erro: "Diga quem." };
     if (op === "equipe" && acaoEq === "incluir" && !(await nomesEquipe()).includes(quem)) return { erro: "Pessoa não encontrada na equipe da unidade." };
     const r = await gravarEvento(op, { por: eu.nome, id, quem, acaoEq });
@@ -246,7 +256,9 @@ export async function encaminharAssinatura(antes: EstadoProv, f: FormData): Prom
   const u = await requireUser();
   if (await ehVisitante(u)) return { erro: "Juiz visitante tem acesso somente de leitura." };
   const eu = await perfil(u);
-  const p = (await getProvidencias()).find((x) => x.id === t(f, "id", 40));
+  const lidas = await aoVivo(getProvidencias);
+  if (!lidas) return { erro: SEM_LEITURA };
+  const p = lidas.find((x) => x.id === t(f, "id", 40));
   if (!p) return { erro: "Providência não encontrada. Recarregue a página." };
   const titular = p.responsavel || p.para;
   const comoSubst = !!titular && titular !== eu.nome && substitui(eu.nome, titular, await getFichas().catch(() => []));
