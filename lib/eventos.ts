@@ -1,6 +1,6 @@
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
-import { readSheet } from "./google";
+import { readSheet, soSeNaoExiste } from "./google";
 import { chamar } from "./despachos";
 
 /**
@@ -49,8 +49,8 @@ export async function getEventos(): Promise<Evento[]> {
   let rows: string[][] = [];
   try {
     rows = await readSheet(config.sheetMuralId, "'Eventos'!A2:J1000", 60);
-  } catch {
-    return []; // aba ainda não criada (migração pendente)
+  } catch (e) {
+    return soSeNaoExiste(e); // aba ainda não criada (migração pendente)
   }
   return rows
     .filter((r) => r[0] && r[1])
@@ -87,6 +87,17 @@ export const participaDoEvento = (ev: Evento, nome: string) => ev.criadoPor === 
 
 /** Evento que ainda aparece como botão: aberto e com a data de hoje em diante (ou sem data). */
 export const eventoAtivo = (ev: Evento, hoje: string) => ev.situacao === "aberta" && (!ev.data || ev.data >= hoje);
+
+/** Na faixa dos grandes eventos: os ativos e os que passaram há até 30 dias e ainda não foram encerrados (16/12/2026). */
+export const eventoNaFaixa = (ev: Evento, hoje: string) =>
+  ev.grande && ev.situacao === "aberta" && (!ev.data || ev.data >= hoje || Date.parse(hoje) - Date.parse(ev.data) <= 30 * 864e5);
+
+/** "hoje", "amanhã", "em 12 dias", "passou há 3 dias". */
+export function quandoEvento(data: string, hoje: string): string {
+  if (!data) return "sem data";
+  const n = Math.round((Date.parse(data) - Date.parse(hoje)) / 864e5);
+  return n === 0 ? "hoje" : n === 1 ? "amanhã" : n > 1 ? `em ${n} dias` : n === -1 ? "foi ontem" : `passou há ${-n} dias`;
+}
 
 export async function gravarEvento(
   op: "criar" | "equipe" | "acompanhar" | "aprovar" | "recusar" | "encerrar",

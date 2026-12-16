@@ -1,5 +1,5 @@
 "use client";
-import { apresentarTexto } from "@/lib/texto";
+import { apresentarProcesso, apresentarTexto } from "@/lib/texto";
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { vaiParaAssinatura, type DadosAssinatura } from "@/lib/assinatura-prov";
 import { CamposAssinatura, EncaminharAssinatura } from "./EncaminharAssinatura";
@@ -60,14 +60,14 @@ const VERBO: Record<string, string> = {
 };
 const br = (ymd: string) => (ymd ? ymd.split("-").reverse().join("/") : "");
 
-export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = [], eventos = [], inicial, aoSalvar, sugestao }: { equipe: string[]; setores?: string[]; juizes?: string[]; comandos?: string[]; eventos?: { id: string; nome: string }[]; inicial?: ProvView; aoSalvar?: () => void; sugestao?: { para?: string; processo?: string; origem?: string; descricao?: string; prazo?: string } }) {
+export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = [], eventos = [], inicial, aoSalvar, sugestao, eventoFixo = "" }: { equipe: string[]; setores?: string[]; juizes?: string[]; comandos?: string[]; eventos?: { id: string; nome: string }[]; inicial?: ProvView; aoSalvar?: () => void; sugestao?: { para?: string; processo?: string; origem?: string; descricao?: string; prazo?: string }; eventoFixo?: string }) {
   const [estado, acao, enviando] = useActionState<EstadoProv, FormData>(pedirProvidencia, {});
   const form = useRef<HTMLFormElement>(null);
   const ultimo = useRef(0);
   const [ultimoPara, setUltimoPara] = useState("");
   const [destino, setDestino] = useState<"servidor" | "setor">("servidor");
   const [comando, setComando] = useState("");
-  const [eventoSel, setEventoSel] = useState("");
+  const [eventoSel, setEventoSel] = useState(eventoFixo);
   const paraSetor = !inicial && setores.length > 0 && destino === "setor";
   useEffect(() => {
     if (estado.ok && estado.vez && estado.vez !== ultimo.current) {
@@ -283,7 +283,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
       {mostrarPara && <div className="prov-para">Para <b>{p.para || `o setor ${p.setorDestino}`}</b>{semResponsavel && comServidor ? <span className="muted"> · ninguém assumiu ainda</span> : null}</div>}
       {p.apoios.length > 0 && <div className="prov-para prov-apoios">Apoio de <b>{p.apoios.join(" · ")}</b><span className="muted"> · a conclusão é de {p.para ? p.para.split(" ").slice(0, 2).join(" ") : "quem assumir"}</span></div>}
       <div className="prov-desc">{apresentarTexto(p.descricao)}</div>
-      {p.processo && <div className="item-m"><span className="proc-inline">{p.processo}</span></div>}
+      {p.processo && <div className="item-m"><span className="proc-inline">{apresentarProcesso(p.processo)}</span></div>}
       {!conversa && ultimoAjuste?.nota && <p className="comp-prov prov-ajuste"><b>Ajuste pedido:</b> {ultimoAjuste.nota}</p>}
       {!conversa && p.situacao === "cumprida" && p.resposta && <p className="comp-prov"><b>O que foi feito:</b> {p.resposta}</p>}
       <div className="comp-rodape muted">

@@ -1,5 +1,5 @@
 "use client";
-import { startTransition, useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useEffect, useRef, useState } from "react";
 import { equipeEvento, type EstadoProv } from "@/app/(portal)/providencias/acao";
 
 /** Botão "pedir para acompanhar" de um evento de que a pessoa não participa. */
@@ -11,11 +11,9 @@ export function PedirAcompanhar({ id, nome }: { id: string; nome: string }) {
     f.set("op", "acompanhar");
     startTransition(() => acao(f));
   };
-  if (estado.ok) return <span className="pv-evento-btn pedir" aria-live="polite">{nome} — pedido enviado ✓</span>;
+  if (estado.ok) return <span className="ev-ok" role="status">Pedido enviado</span>;
   return (
-    <button type="button" className="pv-evento-btn pedir" disabled={enviando} onClick={enviar} title="Quem criou o evento, a chefia ou o juiz aprovam">
-      {nome} — pedir para acompanhar{estado.erro ? ` (${estado.erro})` : ""}
-    </button>
+    <button type="button" className="ev-enc" disabled={enviando} onClick={enviar} aria-label={`Pedir para acompanhar ${nome}`} title="Quem criou o evento, a chefia ou o juiz aprovam">{estado.erro || "Pedir para acompanhar"}</button>
   );
 }
 
@@ -58,24 +56,36 @@ export function EquipeEvento({ id, criadoPor, equipe, pedidos, gerencia, nomes }
           <button type="button" aria-label={`Recusar ${n}`} disabled={enviando} onClick={() => mandar("recusar", n)}>✕</button>
         </span>
       ))}
-      {gerencia && <BotaoArquivar enviando={enviando} aoConfirmar={() => mandar("encerrar", "")} />}
       <span aria-live="polite" className="tn">{enviando ? "Salvando…" : estado.erro || ""}</span>
     </div>
   );
 }
 
-/** Arquivar o evento quando ele passar: dois cliques (o segundo confirma). Nada é apagado — o evento
- *  sai da faixa e fica guardado em "Eventos passados e arquivados", com as providências no histórico. */
-function BotaoArquivar({ enviando, aoConfirmar }: { enviando: boolean; aoConfirmar: () => void }) {
-  const [confirma, setConfirma] = useState(false);
-  if (!confirma) {
-    return <button type="button" className="btn btn-linha btn-p" disabled={enviando} onClick={() => setConfirma(true)} title="O evento sai da faixa, mas fica arquivado; nada é apagado">Arquivar evento</button>;
-  }
+/** Encerrar o evento (16/12/2026): o botão fica na faixa e na tela do evento; o segundo toque confirma. Nada é apagado. */
+export function EncerrarEvento({ id, nome, faltam, destaque = false }: { id: string; nome: string; faltam: number; destaque?: boolean }) {
+  const [estado, acao, enviando] = useActionState<EstadoProv, FormData>(equipeEvento, {});
+  const [aberto, setAberto] = useState(false);
+  const caixa = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (aberto) caixa.current?.showModal(); else caixa.current?.close(); }, [aberto]);
+  const confirmar = () => {
+    const f = new FormData();
+    f.set("id", id);
+    f.set("op", "encerrar");
+    startTransition(() => acao(f));
+  };
+  if (estado.ok) return <span className="ev-ok" role="status">Encerrado</span>;
   return (
-    <span className="nome" style={{ background: "#FBEAE7" }}>
-      arquivar?
-      <button type="button" aria-label="Confirmar arquivamento" disabled={enviando} onClick={aoConfirmar} style={{ color: "var(--c-verde)" }}>✓</button>
-      <button type="button" aria-label="Cancelar" disabled={enviando} onClick={() => setConfirma(false)}>✕</button>
-    </span>
+    <>
+      <button type="button" className={`ev-enc${destaque ? " forte" : ""}`} onClick={() => setAberto(true)} aria-label={`Encerrar ${nome}`}>Encerrar</button>
+      <dialog ref={caixa} className="ev-dlg" onClose={() => setAberto(false)} aria-labelledby={`enc-${id}`}>
+        <h2 id={`enc-${id}`}>Encerrar {nome}?</h2>
+        <p>{faltam ? `Ainda ${faltam === 1 ? "falta 1 providência" : `faltam ${faltam} providências`}. ${faltam === 1 ? "Ela continua na mesa de quem está com ela" : "Elas continuam nas mesas de quem está com elas"}; só o evento sai da faixa.` : "Todas as providências foram cumpridas. O evento sai da faixa."} O histórico fica guardado em Providências.</p>
+        {estado.erro && <p className="erro" role="alert">{estado.erro}</p>}
+        <div>
+          <button type="button" className="btn btn-linha" onClick={() => setAberto(false)}>Voltar</button>
+          <button type="button" className="btn btn-principal" disabled={enviando} onClick={confirmar}>{enviando ? "Encerrando…" : "Encerrar evento"}</button>
+        </div>
+      </dialog>
+    </>
   );
 }

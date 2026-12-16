@@ -6,7 +6,7 @@ import { addDays, longDate, startOfDay, ymd } from "@/lib/datas";
 import { AgendaDia, Legenda } from "@/components/LinhaDoTempo";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
-import { TituloPagina } from "@/components/TituloPagina";
+import { CabPagina } from "@/components/CabPagina";
 
 export const metadata: Metadata = { title: "Pauta" };
 
@@ -20,15 +20,9 @@ export default async function Pauta() {
   });
   return (
     <main className="pagina">
-      <div className="cabeca">
-        <div>
-        <TituloPagina etq="Pauta" a="Audiências" b="das próximas duas semanas." />
-        <p className="sub">
-          Audiências da agenda do gabinete, de hoje até {longDate(addDays(hoje, 13)).toLowerCase()}. Alterações feitas na agenda aparecem aqui em até 20 minutos.
-        </p>
-        </div>
-        <Link href="/pauta/preparo" className="btn btn-principal">Conferir o preparo das audiências</Link>
-      </div>
+      <CabPagina titulo="Pauta" sub={`Audiências da agenda do gabinete, de hoje até ${longDate(addDays(hoje, 13)).toLowerCase()}. Mudanças na agenda aparecem aqui em até 20 minutos.`}>
+        <Link href="/pauta/preparo" className="btn btn-principal">Conferir o preparo</Link>
+      </CabPagina>
       {pauta && <Legenda tipos={[...new Set(dias.flatMap((d) => d.audiencias.map((a) => a.tipo)))]} />}
       {!pauta && <Vazio tom="erro">Não foi possível ler a agenda agora. Tente de novo em alguns minutos.</Vazio>}
       <section aria-label="Dias">

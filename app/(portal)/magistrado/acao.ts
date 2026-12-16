@@ -1,4 +1,5 @@
 "use server";
+import { aoVivo } from "@/lib/google";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { ehMagistrado } from "@/lib/papel";
@@ -13,7 +14,8 @@ const t = (f: FormData, k: string, max = 200) => String(f.get(k) || "").trim().s
 async function finalizarPelaAssinatura(u: Awaited<ReturnType<typeof requireUser>>, pedido: { recebido: string; processo: string; ato: string }) {
   try {
     const [{ getProvidencias, gravarProvidencia }, { daAssinatura }, { perfil }] = await Promise.all([import("@/lib/providencias"), import("@/lib/assinatura-prov"), import("@/lib/papel")]);
-    const p = daAssinatura(await getProvidencias(), pedido);
+    const lidas = await aoVivo(getProvidencias);
+    const p = lidas && daAssinatura(lidas, pedido);
     if (!p) return false;
     const r = await gravarProvidencia("situacao", { id: p.id, situacao: "finalizada", nota: "Finalizada pela assinatura do juiz", por: (await perfil(u)).nome });
     if (r.ok) for (const x of ["/mesa", "/providencias", "/chefia", "/"]) revalidatePath(x);

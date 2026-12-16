@@ -17,6 +17,8 @@ export type AbaPaisagem = {
   /** Outros endereços que levam a esta aba. */
   tambem?: string[];
   conteudo: React.ReactNode;
+  /** A leitura falhou e não há cópia guardada: mostra "–" no lugar do número. */
+  faltou?: boolean;
 };
 
 export function AbasPaisagem({ abas, rotulo, inicial = "" }: { abas: AbaPaisagem[]; rotulo: string; inicial?: string }) {
@@ -53,14 +55,15 @@ export function AbasPaisagem({ abas, rotulo, inicial = "" }: { abas: AbaPaisagem
   const porLinha = q <= 6 ? q : q <= 8 ? 4 : 5;
   return (
     <div className="ap" data-n={porLinha} style={{ ["--q" as string]: porLinha }} role="group" aria-label={rotulo} ref={raiz}>
-      {abas.map((a, i) => {
-        const vazia = !a.n && a.valor === undefined && !a.sempre;
+      {abas.map((x, i) => {
+        const a = x.faltou ? { ...x, n: undefined, valor: "–", resumo: "Não foi possível ler agora. Tente de novo em um minuto.", alerta: undefined } : x;
+        const vazia = x.faltou || !a.n && a.valor === undefined && !a.sempre;
         const ativa = aberta === a.id && !vazia;
         const txt = a.valor ?? (a.n || 0).toLocaleString("pt-BR");
         const tam = typeof txt !== "string" || txt.length < 3 ? "" : txt.length === 3 ? " me" : txt.length > 6 ? " mi" : " gr";
         return (
           <Fragment key={a.id}>
-            <button type="button" id={`ap-${a.id}`} className={`ap-aba${i >= porLinha ? " baixo" : ""}${i % porLinha === 0 ? " prim" : ""}`} aria-expanded={ativa} aria-controls={ativa ? `app-${a.id}` : undefined} disabled={vazia} onClick={() => tocar(a.id, ativa)}>
+            <button type="button" id={`ap-${a.id}`} className={`ap-aba${x.faltou ? " falta" : ""}${i >= porLinha ? " baixo" : ""}${i % porLinha === 0 ? " prim" : ""}`} aria-expanded={ativa} aria-controls={ativa ? `app-${a.id}` : undefined} disabled={vazia} onClick={() => tocar(a.id, ativa)}>
               <span className={`ap-n${tam}`}>{txt}</span>
               <span className="ap-tx">
                 <span className="ap-tit">{a.titulo}</span>

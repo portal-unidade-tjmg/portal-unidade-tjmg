@@ -1,3 +1,4 @@
+import { seguro } from "@/lib/seguro";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/user";
@@ -56,7 +57,9 @@ export default async function Historico({ searchParams }: { searchParams: Promis
   const atual = `${j.ano}-${String(j.mes).padStart(2, "0")}`;
   const sp = await searchParams;
   const mes = /^\d{4}-\d{2}$/.test(sp.mes || "") ? sp.mes! : atual;
-  const [{ itens, meses }, avulsos, tarefas] = await Promise.all([getPrioridades(mes), pedidosAvulsos(mes), getTarefas()]);
+  const lido = await seguro(Promise.all([getPrioridades(mes), pedidosAvulsos(mes), getTarefas()]));
+  if (!lido) return <main className="pagina"><Vazio tom="erro">Não foi possível ler os pedidos agora. Tente de novo em um minuto.</Vazio></main>;
+  const [{ itens, meses }, avulsos, tarefas] = lido;
 
   const linhas: Linha[] = [
     ...itens.map((p) => ({

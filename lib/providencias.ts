@@ -1,6 +1,6 @@
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
-import { readSheet } from "./google";
+import { readSheet, soSeNaoExiste } from "./google";
 import { chamar } from "./despachos";
 import { addDays, ymd } from "./datas";
 import { juntarAssinatura, separarAssinatura, type DadosAssinatura } from "./assinatura-prov";
@@ -110,8 +110,8 @@ export async function getProvidencias(): Promise<Providencia[]> {
       readSheet(config.sheetMuralId, "'Providências'!A2:S3000", 0),
       readSheet(config.sheetMuralId, "'Providências – histórico'!A2:E20000", 0).catch(() => []),
     ]);
-  } catch {
-    return []; // aba ainda não criada
+  } catch (e) {
+    return soSeNaoExiste(e); // aba ainda não criada
   }
   const porId = new Map<string, Movimento[]>();
   for (const h of hist) {

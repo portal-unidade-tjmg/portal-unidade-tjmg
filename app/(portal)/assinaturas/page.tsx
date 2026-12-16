@@ -1,15 +1,18 @@
 import { requireUser } from "@/lib/user";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getAssinados, getFila, type Assinado } from "@/lib/dados";
+import { corDe, getAssinados, getFila, limpaUrgencia, type Assinado, type Pedido } from "@/lib/dados";
 import { seguro } from "@/lib/seguro";
+import { ymd } from "@/lib/datas";
 import { ehMagistrado } from "@/lib/papel";
 import { IconeCaneta } from "@/components/icones";
 import { Vazio } from "@/components/Vazio";
 import { FilaAssinaturas } from "@/components/FilaAssinaturas";
-import { aguardando, listarConferencia } from "@/lib/conferencia";
+import { aguardando, listarConferencia, rotuloAto, rotuloSistema } from "@/lib/conferencia";
 import "./fila.css";
-import { TituloPagina } from "@/components/TituloPagina";
+import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
+import { CabPagina } from "@/components/CabPagina";
+import { PeAba } from "@/components/Paisagem";
 
 export const metadata: Metadata = { title: "Assinaturas" };
 
@@ -17,31 +20,38 @@ export default async function Assinaturas() {
   const u = await requireUser();
   const [fila, confs, souJuiz] = await Promise.all([seguro(getFila()), listarConferencia(), ehMagistrado(u)]);
   const assinados = souJuiz ? await seguro(getAssinados(7)) : null;
-  const emConf = aguardando(confs).length;
+  const emConfLista = aguardando(confs);
+  const emConf = emConfLista.length;
+  // prévia para o juiz do que ainda está com a Chefe de Secretaria (mesmo desenho da fila, sem o botão)
+  const previa: Pedido[] = emConfLista
+    .map((p) => {
+      const { cor, prioridade } = corDe(p.urgencia);
+      return { recebido: p.recebido, urgencia: limpaUrgencia(p.urgencia), cor, prioridade, sistema: rotuloSistema(p), processo: p.processo, ato: rotuloAto(p), servidor: p.nome, obs: p.obs };
+    })
+    .sort((a, b) => a.prioridade - b.prioridade);
+  const pedidos = fila?.pedidos || [];
+  const grupo = (id: string, titulo: string, prioridade: number, vazio: string, alerta = ""): AbaPaisagem => {
+    const l = pedidos.filter((p) => p.prioridade === prioridade);
+    return { id, titulo, n: l.length, resumo: l[0] ? `${l[0].ato}, pedido por ${l[0].servidor.split(" ")[0]}` : vazio, alerta: l.length && alerta ? alerta : undefined, conteudo: <FilaAssinaturas pedidos={l} comBotao={souJuiz} /> };
+  };
+  const hoje = ymd();
+  const deHoje = (assinados || []).filter((a) => a.dia === hoje).length;
+  const abas: AbaPaisagem[] = [
+    grupo("preso", "Réu preso e alvará", 1, "Nenhum.", "Assinar primeiro"),
+    grupo("liminar", "Liminar e tutela", 2, "Nenhuma."),
+    grupo("prazo", "Prazo vence hoje", 3, "Nenhum."),
+    grupo("audiencia", "Audiência próxima", 4, "Nenhuma."),
+    grupo("normal", "Sem urgência", 5, "Nenhum pedido."),
+    { id: "conferencia", titulo: "Em conferência", n: emConf, resumo: emConf ? "Com a chefia; depois entram na fila" : "Nada com a chefia.", conteudo: souJuiz ? <FilaAssinaturas pedidos={previa} /> : <PeAba>Entram na fila assim que forem conferidos.</PeAba> },
+    ...(souJuiz ? [{ id: "assinadas", titulo: "Assinadas por você", n: assinados?.length || 0, resumo: `${deHoje ? `${deHoje} hoje` : "Nada hoje"}, nos últimos 7 dias`, conteudo: <div className="ap-c"><AssinadasPorVoce lista={assinados} /></div> }] : []),
+  ];
   return (
     <main className="pagina">
-      <div className="cabeca">
-        <div>
-          <TituloPagina etq="Assinaturas" a="Fila" b="de assinaturas." />
-          <p className="sub">Pedidos ainda não assinados, na ordem de prioridade. Quando o juiz assina, o pedido sai desta lista.</p>
-        </div>
-        <Link href="/assinaturas/pedir" className="btn btn-urgente">
-          <IconeCaneta size={17} />
-          Pedir assinatura
-        </Link>
-      </div>
-      {emConf > 0 && (
-        <p className="conf-faixa">
-          <b>{emConf === 1 ? "1 pedido em conferência" : `${emConf} pedidos em conferência`}</b> com a Chefe de Secretaria. Entram nesta fila assim que forem conferidos.
-        </p>
-      )}
-      <section aria-labelledby="fila-t">
-        <h2 id="fila-t" className="sec">Pedidos pendentes</h2>
-        {!fila && <Vazio tom="erro">Não foi possível ler a fila agora. Tente de novo em alguns minutos.</Vazio>}
-        {fila?.pedidos.length === 0 && <Vazio tom="ok">Nenhum pedido pendente. Tudo assinado.</Vazio>}
-        {fila && fila.pedidos.length > 0 && <FilaAssinaturas pedidos={fila.pedidos} comBotao={souJuiz} />}
-      </section>
-      {souJuiz && <AssinadasPorVoce lista={assinados} />}
+      <CabPagina titulo="Assinaturas" sub={!fila ? "A fila não pôde ser lida agora." : pedidos.length ? `${pedidos.length} ${pedidos.length === 1 ? "pedido espera" : "pedidos esperam"} a assinatura do juiz, na ordem de prioridade.` : "Tudo assinado."}>
+        <Link href="/assinaturas/pedir" className="btn btn-principal"><IconeCaneta size={17} /> Pedir assinatura</Link>
+      </CabPagina>
+      {!fila && <Vazio tom="erro">Não foi possível ler a fila agora. Tente de novo em alguns minutos.</Vazio>}
+      {fila && <AbasPaisagem abas={abas} rotulo="Fila de assinaturas" />}
     </main>
   );
 }
@@ -53,12 +63,8 @@ function AssinadasPorVoce({ lista }: { lista: Assinado[] | null }) {
   const nomeDia = (d: string) =>
     d === hoje ? "Hoje" : d === ontem ? "Ontem" : new Date(`${d}T12:00:00-03:00`).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit", timeZone: "America/Sao_Paulo" });
   const dias = [...new Set((lista || []).map((a) => a.dia))];
-  const deHoje = (lista || []).filter((a) => a.dia === hoje).length;
   return (
-    <section aria-labelledby="ass-t" className="ass-janela">
-      <h2 id="ass-t" className="sec">
-        Assinadas por você <small>{deHoje ? `${deHoje} hoje` : "nada hoje"} · últimos 7 dias</small>
-      </h2>
+    <div className="ass-janela">
       {!lista && <Vazio tom="erro">Não foi possível ler as assinadas agora.</Vazio>}
       {lista && !lista.length && <Vazio>Nada assinado nos últimos 7 dias.</Vazio>}
       {dias.map((d, k) => {
@@ -80,6 +86,6 @@ function AssinadasPorVoce({ lista }: { lista: Assinado[] | null }) {
           </details>
         );
       })}
-    </section>
+    </div>
   );
 }

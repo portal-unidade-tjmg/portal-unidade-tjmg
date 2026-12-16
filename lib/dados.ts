@@ -1,7 +1,7 @@
 import "server-only";
 import { config, googleConfigured } from "./config";
 import { curto, getFichas } from "./pessoas";
-import { readSheet, type CalEvent } from "./google";
+import { abaNaoExiste, readSheet, type CalEvent } from "./google";
 import { addDays, ddmm, hm, parseBrDate, startOfDay, ymd } from "./datas";
 import { getAvisos, visiveis } from "./avisos";
 import { getCompromissos, TIPOS_COMP } from "./compromissos";
@@ -166,11 +166,11 @@ export type Pedido = {
   prioridade: number;
 };
 
-function limpaUrgencia(u: string) {
+export function limpaUrgencia(u: string) {
   return u.replace(/^[^\p{L}]+/u, "").trim();
 }
 
-function corDe(u: string): { cor: Cor; prioridade: number } {
+export function corDe(u: string): { cor: Cor; prioridade: number } {
   const s = u.toLowerCase();
   if (s.includes("preso") || s.includes("alvar")) return { cor: "urgente", prioridade: 1 };
   if (s.includes("liminar") || s.includes("tutela")) return { cor: "urgente", prioridade: 2 };
@@ -227,7 +227,9 @@ function exemploFila(): Pedido[] {
 export type Aviso = { id?: string; data: string; titulo: string; texto: string; categoria?: string; validade?: string };
 export type Aniversario = { nome: string; dia: number; mes: number; setor: string };
 export type Ferias = { nome: string; inicio: string; fim: string; substituto: string; obs: string };
-export type Mural = { avisos: Aviso[]; aniversarios: Aniversario[]; ferias: Ferias[]; exemplo: boolean };
+export type Mural = {
+  /** A lista de férias não pôde ser lida agora. */
+  faltaFerias?: boolean; avisos: Aviso[]; aniversarios: Aniversario[]; ferias: Ferias[]; exemplo: boolean };
 
 export async function getMural(): Promise<Mural> {
   if (!googleConfigured || !config.sheetMuralId) {
@@ -238,7 +240,7 @@ export async function getMural(): Promise<Mural> {
   const [av, an, fe] = await Promise.all([
     getAvisos().catch(() => []),
     readSheet(config.sheetMuralId, "Aniversariantes!A2:D300").catch(() => []),
-    readSheet(config.sheetMuralId, "Férias!A2:E300").catch(() => []),
+    readSheet(config.sheetMuralId, "Férias!A2:E300").catch((e) => (abaNaoExiste(e) ? [] : null)),
   ]);
   const avisos = visiveis(av).map((a) => ({ id: a.id, data: a.data, titulo: a.titulo, texto: a.texto, categoria: a.categoria, validade: a.validade }));
   // Aniversários: da ficha (aba Equipe); enquanto ela estiver vazia, da aba antiga Aniversariantes.
@@ -250,7 +252,7 @@ export async function getMural(): Promise<Mural> {
     : an
         .map((r) => ({ nome: (r[0] || "").trim(), dia: Number(r[1]), mes: Number(r[2]), setor: (r[3] || "").trim() }))
         .filter((a) => a.nome && a.dia >= 1 && a.dia <= 31 && a.mes >= 1 && a.mes <= 12);
-  const ferias = fe
+  const ferias = (fe || [])
     .map((r) => ({
       nome: (r[0] || "").trim(),
       inicio: parseBrDate(r[1]) || "",
@@ -259,7 +261,7 @@ export async function getMural(): Promise<Mural> {
       obs: (r[4] || "").trim(),
     }))
     .filter((f) => f.nome && f.inicio && f.fim);
-  return { avisos, aniversarios, ferias, exemplo: false };
+  return { avisos, aniversarios, ferias, faltaFerias: !fe, exemplo: false };
 }
 
 function exemploMural(): Mural {

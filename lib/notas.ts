@@ -1,6 +1,6 @@
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
-import { readSheet } from "./google";
+import { readSheet, soSeNaoExiste } from "./google";
 import { chamar } from "./despachos";
 import { addDays, ymd } from "./datas";
 
@@ -32,8 +32,8 @@ export async function getNotas(email: string): Promise<Nota[]> {
   let rows: string[][] = [];
   try {
     rows = await readSheet(config.sheetMuralId, "'Notas pessoais'!A2:F3000", 0);
-  } catch {
-    return []; // aba ainda não criada
+  } catch (e) {
+    return soSeNaoExiste(e); // aba ainda não criada
   }
   return rows
     .filter((r) => r[0] && (r[1] || "").trim().toLowerCase() === e)

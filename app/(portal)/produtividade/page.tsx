@@ -7,7 +7,9 @@ import { Vazio } from "@/components/Vazio";
 import { getProdutividadeGabinete, planilhaGabinete, TIPOS, type Mes } from "@/lib/produtividade";
 import { getMovimento, recortar, type ColMes, type Item as ItemMov, type Movimento as Mov } from "@/lib/movimento";
 import { curto, getFichas, semAcento } from "@/lib/pessoas";
-import { TituloPagina } from "@/components/TituloPagina";
+import { AbasPaisagem } from "@/components/AbasPaisagem";
+import { CabPagina } from "@/components/CabPagina";
+import { IconeDocumento } from "@/components/icones";
 
 export const metadata: Metadata = { title: "Produtividade" };
 export const dynamic = "force-dynamic";
@@ -45,17 +47,13 @@ function diasUteisAteHoje() {
   return n;
 }
 
-function Spark({ valores }: { valores: number[] }) {
-  if (valores.length < 2) return <span className="pv-spark" />;
-  const mx = Math.max(...valores), mn = Math.min(...valores), amp = mx - mn || 1;
-  const pts = valores.map((v, i) => [(i * 200) / (valores.length - 1), 30 - ((v - mn) / amp) * 26]);
-  const [ux, uy] = pts[pts.length - 1];
-  return (
-    <svg viewBox="0 0 200 34" width="100%" height="34" aria-hidden="true" className="pv-spark">
-      <polyline points={pts.map((p) => p.map((x) => x.toFixed(1)).join(",")).join(" ")} fill="none" stroke="#1F8A5F" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={ux} cy={uy} r="3.5" fill="#1F8A5F" />
-    </svg>
-  );
+/** Dias úteis (seg. a sex.) do mês corrente inteiro. */
+function diasUteisDoMes() {
+  const [a, m] = ymd().split("-").map(Number);
+  const fim = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  let n = 0;
+  for (let i = 1; i <= fim; i++) { const w = new Date(Date.UTC(a, m - 1, i)).getUTCDay(); if (w > 0 && w < 6) n++; }
+  return n;
 }
 
 /** Barra de proporção (tipo, sistema, justiça): os 3 maiores e "Outros". */
@@ -92,9 +90,13 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
   const antRef = iRef > 0 ? meses[iRef - 1] : null;
   const correnteParcial = ult.mes === Number(ymd().slice(5, 7));
   const refParcial = ref === ult && correnteParcial;
-  const delta = antRef && !refParcial ? Math.round(((ref.total - antRef.total) / (antRef.total || 1)) * 100) : null;
   const uteis = diasUteisAteHoje();
-  const acum = meses.reduce<number[]>((a, m, i) => [...a, (a[i - 1] || 0) + m.total], []);
+  const uteisMes = diasUteisDoMes();
+  // Mês corrente: projeção pro rata pelos dias úteis (o parcial não se compara com meses fechados).
+  const fator = correnteParcial && uteis > 0 ? uteisMes / uteis : 1;
+  const proj = (m: Mes, v: number) => (m === ult && correnteParcial ? Math.round(v * fator) : v);
+  const refProj = proj(ref, ref.total);
+  const delta = antRef ? Math.round(((refProj - antRef.total) / (antRef.total || 1)) * 100) : null;
 
   // Período escolhido (mês ou ano inteiro)
   const per = ano ? null : ref;
@@ -122,7 +124,7 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
   const mxCel = Math.max(1, ...calor.flatMap((c) => c.v));
   const nivel = (v: number) => (v <= 0 ? -1 : Math.min(4, Math.floor((v / mxCel) * 5)));
 
-  const mxMes = Math.max(...meses.map((m) => m.total));
+  const mxMes = Math.max(...meses.map((m) => proj(m, m.total)));
   const semTipo = meses.reduce((a, m) => a + m.semTipo, 0);
   const fora = meses.reduce((a, m) => a + m.foraDoMes, 0);
   const invalida = meses.reduce((a, m) => a + m.dataInvalida, 0);
@@ -137,45 +139,24 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
         <Link href={link("periodo=ano")} className={ano ? "ativo" : ""} aria-current={ano ? "true" : undefined}>Ano inteiro</Link>
       </div>
 
-      <ul className="pv-kpis">
-        <li>
-          <span>{monthName(ref.mes)}{refParcial ? " (até hoje)" : ""}</span>
-          <div><b className="tn">{fmt(ref.total)}</b>{delta !== null && <em className={delta >= 0 ? "sobe" : "desce"}>{delta >= 0 ? "+" : ""}{delta}% sobre {monthName(antRef!.mes).toLowerCase()}</em>}</div>
-          <Spark valores={meses.slice(0, iRef + 1).map((m) => m.total)} />
-          <small>{refParcial && uteis ? `ritmo de ${fmt(Math.round(ref.total / uteis))} por dia útil (${uteis} dias úteis)` : `${fmt(ref.tipo["Sentença"] || 0)} sentenças no mês`}</small>
-        </li>
-        <li>
-          <span>Total no ano</span>
-          <div><b className="tn">{fmt(total)}</b><em>desde {monthName(meses[0].mes).toLowerCase()}</em></div>
-          <Spark valores={acum} />
-          <small>média de {fmt(media)} por mês completo</small>
-        </li>
-        <li>
-          <span>Sentenças no ano</span>
-          <div><b className="tn">{fmt(tipoAno["Sentença"] || 0)}</b><em>{pct(tipoAno["Sentença"] || 0, total)}% das minutas</em></div>
-          <Spark valores={meses.map((m) => m.tipo["Sentença"] || 0)} />
-          <small>pico em {monthName(pico.mes).toLowerCase()} ({fmt(pico.tipo["Sentença"] || 0)})</small>
-        </li>
-        <li>
-          <span>Decisões no ano</span>
-          <div><b className="tn">{fmt(tipoAno["Decisão"] || 0)}</b><em>{pct(tipoAno["Decisão"] || 0, total)}% das minutas</em></div>
-          <Spark valores={meses.map((m) => m.tipo["Decisão"] || 0)} />
-          <small>{fmt(tipoAno["Despacho"] || 0)} despachos no ano</small>
-        </li>
-      </ul>
-
-      <section className="painel pv-sec" aria-labelledby="pv-mes">
+      <AbasPaisagem rotulo="Produtividade do gabinete" abas={[
+        { id: "minutas", titulo: `Minutas em ${monthName(ref.mes).toLowerCase()}`, n: ref.total, sempre: true, resumo: refParcial ? `Projeção do mês: ${fmt(refProj)}${delta !== null ? ` (${delta >= 0 ? "+" : ""}${delta}% sobre ${monthName(antRef!.mes).toLowerCase()})` : ""}` : `${fmt(ref.tipo["Sentença"] || 0)} sentenças no mês`, conteudo: <div className="ap-c pv-sec">
         <div className="pv-cab">
           <h2 id="pv-mes">Minutas por mês</h2>
-          <div className="pv-legenda">{TIPOS.map((t) => <span key={t}><i style={{ background: COR[t] }} />{t}</span>)}<span><i style={{ background: COR["Outros"] }} />Outros e sem tipo</span></div>
+          <div className="pv-legenda">{TIPOS.map((t) => <span key={t}><i style={{ background: COR[t] }} />{t}</span>)}<span><i style={{ background: COR["Outros"] }} />Outros e sem tipo</span>{correnteParcial && <span><i className="pv-i-proj" />Projeção do mês corrente</span>}</div>
         </div>
         <div className="pv-colunas" role="img" aria-label="Minutas por mês, empilhadas por tipo de documento">
           {meses.map((m) => {
             const outros = (m.tipo["Outros"] || 0) + (m.tipo["Sem tipo"] || 0);
+            const pm = proj(m, m.total);
+            const parcial = pm !== m.total;
             return (
-              <Link key={m.mes} href={link(`mes=${m.mes}`)} className={`pv-col${!ano && m === ref ? " sel" : ""}`}
-                title={`${monthName(m.mes)}: ${fmt(m.total)} minutas · ${TIPOS.map((t) => `${fmt(m.tipo[t] || 0)} ${t.toLowerCase()}`).join(", ")}${outros ? `, ${outros} outros/sem tipo` : ""}`}>
-                <span className="pv-area"><span className="pv-col-total tn">{fmt(m.total)}</span><span className="pv-pilha" style={{ height: `${Math.max(2, Math.round((m.total / mxMes) * 100))}%` }}>
+              <Link key={m.mes} href={link(`mes=${m.mes}`)} className={`pv-col${!ano && m === ref ? " sel" : ""}${parcial ? " parcial" : ""}`}
+                title={`${monthName(m.mes)}: ${fmt(m.total)} minutas${parcial ? ` até hoje · projeção pro rata ${fmt(pm)}` : ""} · ${TIPOS.map((t) => `${fmt(m.tipo[t] || 0)} ${t.toLowerCase()}`).join(", ")}${outros ? `, ${outros} outros/sem tipo` : ""}`}>
+                <span className="pv-area">
+                  <span className="pv-col-total tn">{parcial ? <>≈{fmt(pm)}<small>projeção</small></> : fmt(m.total)}</span>
+                  {parcial && <span className="pv-proj" style={{ height: `${Math.max(2, Math.round(((pm - m.total) / mxMes) * 100))}%` }} />}
+                  <span className="pv-pilha" style={{ height: `${Math.max(2, Math.round((m.total / mxMes) * 100))}%` }}>
                   {outros > 0 && <span style={{ flex: outros, background: COR["Outros"] }} />}
                   {[...TIPOS].reverse().map((t) => (m.tipo[t] ? <span key={t} style={{ flex: m.tipo[t], background: COR[t] }} /> : null))}
                 </span></span>
@@ -198,17 +179,8 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
             </table>
           </div>
         </details>
-      </section>
-
-      <div className="pv-dupla">
-        <section className="painel pv-sec" aria-labelledby="pv-comp">
-          <div className="pv-cab"><h2 id="pv-comp">Composição · {rotPer}</h2></div>
-          <Proporcao titulo="Tipo de documento" dados={tipoPer} />
-          <Proporcao titulo="Sistema" dados={sisPer} />
-          <Proporcao titulo="Justiça" dados={justPer} />
-        </section>
-
-        <section className="painel pv-sec" aria-labelledby="pv-rank">
+</div> },
+        { id: "servidores", titulo: "Por servidor", n: ranking.length, resumo: ranking.slice(0, 3).map(({ p, r }) => `${p.split(" ")[0]} ${fmt(r.total)}`).join(" · ") || "Nenhuma minuta no período.", conteudo: <div className="ap-c pv-sec">
           <div className="pv-cab"><h2 id="pv-rank">Por servidor · {rotPer}</h2></div>
           {ranking.length === 0 && <Vazio>Nenhuma minuta no período.</Vazio>}
           <ul className="pv-rank">
@@ -236,10 +208,14 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
               </table>
             </div>
           </details>
-        </section>
-      </div>
-
-      <section className="painel pv-sec" aria-labelledby="pv-calor">
+</div> },
+        { id: "composicao", titulo: "De sentenças", valor: `${pct(tipoPer["Sentença"] || 0, per ? per.total : total)}%`, resumo: `Em ${rotPer}. No ano, ${fmt(tipoAno["Sentença"] || 0)} sentenças, com pico em ${monthName(pico.mes).toLowerCase()}`, conteudo: <div className="ap-c pv-sec">
+          <div className="pv-cab"><h2 id="pv-comp">Composição · {rotPer}</h2></div>
+          <Proporcao titulo="Tipo de documento" dados={tipoPer} />
+          <Proporcao titulo="Sistema" dados={sisPer} />
+          <Proporcao titulo="Justiça" dados={justPer} />
+</div> },
+        { id: "ano", titulo: "Minutas no ano", n: total, resumo: `Média de ${fmt(media)} por mês completo`, conteudo: <div className="ap-c pv-sec">
         <div className="pv-cab">
           <h2 id="pv-calor">Mapa de calor · servidor × mês <small>equipe do gabinete e quem lançou minuta</small></h2>
           <div className="pv-escala" aria-hidden="true">menos{RAMPA.map((c) => <i key={c} style={{ background: c }} />)}mais</div>
@@ -261,9 +237,8 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
             </tbody>
           </table>
         </div>
-      </section>
-
-      <section className="painel pv-sec" aria-labelledby="pv-conf">
+</div> },
+        { id: "conferir", titulo: "Dados a conferir", n: semTipo + fora + invalida + duplicadas, sempre: true, resumo: semTipo + fora + invalida + duplicadas ? "Linhas da planilha com falha de preenchimento" : "Nada a conferir.", conteudo: <div className="ap-c pv-sec">
         <div className="pv-chips">
           <b id="pv-conf">Conferência dos dados</b>
           {semTipo > 0 && <span className="pv-chip">{fmt(semTipo)} sem tipo de documento</span>}
@@ -284,7 +259,8 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
         <p className="muted prod-fonte">
           Os números saem das próprias linhas da planilha. Fonte: <a href={planilha} target="_blank" rel="noreferrer">planilha de produtividade do gabinete</a> · lido em {geradoEm} (atualiza a cada 10 minutos).
         </p>
-      </section>
+</div> },
+      ]} />
     </>
   );
 }
@@ -355,34 +331,8 @@ function MovimentoPainel({ mv, rec, ver, proc, magistrado }: { mv: Mov; rec: { t
         </section>
       )}
 
-      <ul className="pv-kpis">
-        <li>
-          <span>OAB em {ult ? monthName(ult.mes).toLowerCase() : "—"}</span>
-          <div><b className="tn">{fmt(oabMes)}</b><em>pedidos de toda espécie</em></div>
-          <Spark valores={meses.map((m) => m.oabIndicacoes + m.oabAvulsos + m.despachos)} />
-          <small>{ult ? `${fmt(ult.oabIndicacoes)} indicações · ${fmt(ult.oabAvulsos)} avulsos · ${fmt(ult.despachos)} despachos` : "sem registros ainda"}</small>
-        </li>
-        <li>
-          <span>Assinaturas em {ult ? monthName(ult.mes).toLowerCase() : "—"}</span>
-          <div><b className="tn">{fmt(ult?.assPedidas || 0)}</b><em>{fmt(ult?.assAssinadas || 0)} assinadas</em></div>
-          <Spark valores={meses.map((m) => m.assPedidas)} />
-          <small>{fmt(soma((m) => m.assPedidas))} pedidas e {fmt(soma((m) => m.assAssinadas))} assinadas no ano</small>
-        </li>
-        <li>
-          <span>Audiências preparadas</span>
-          <div><b className="tn">{fmt(soma((m) => m.audProntas))}</b><em>no ano</em></div>
-          <Spark valores={meses.map((m) => m.audProntas)} />
-          <small>{fmt(ult?.audProntas || 0)} em {ult ? monthName(ult.mes).toLowerCase() : "—"}</small>
-        </li>
-        <li>
-          <span>Providências em {ult ? monthName(ult.mes).toLowerCase() : "—"}</span>
-          <div><b className="tn">{fmt(ult?.provCriadas || 0)}</b><em>{fmt(ult?.provCumpridas || 0)} cumpridas</em></div>
-          <Spark valores={meses.map((m) => m.provCriadas)} />
-          <small>{fmt(soma((m) => m.provCriadas))} criadas e {fmt(soma((m) => m.provCumpridas))} cumpridas no ano</small>
-        </li>
-      </ul>
-
-      <section className="painel pv-sec" aria-labelledby="mv-mes">
+      <AbasPaisagem rotulo="Movimento do portal" abas={[
+        { id: "movimento", titulo: `Movimento em ${ult ? monthName(ult.mes).toLowerCase() : "—"}`, n: oabMes + (ult?.assPedidas || 0) + (ult?.provCriadas || 0), sempre: true, resumo: `OAB ${fmt(oabMes)} · assinaturas ${fmt(ult?.assPedidas || 0)} · providências ${fmt(ult?.provCriadas || 0)}`, conteudo: <div className="ap-c pv-sec">
         <div className="pv-cab"><h2 id="mv-mes">Movimento por mês <small>clique num número para ver os pedidos</small></h2></div>
         {meses.length === 0 && <Vazio>Os históricos ainda não têm registros neste ano.</Vazio>}
         {meses.length > 0 && (
@@ -401,10 +351,8 @@ function MovimentoPainel({ mv, rec, ver, proc, magistrado }: { mv: Mov; rec: { t
             </table>
           </div>
         )}
-      </section>
-
-      <div className="pv-dupla">
-        <section className="painel pv-sec" aria-labelledby="mv-adv">
+</div> },
+        { id: "advocacia", titulo: "Pedidos da advocacia", n: soma((m) => m.oabIndicacoes + m.oabAvulsos + m.despachos), resumo: "No ano, por advogado", conteudo: <div className="ap-c pv-sec">
           <div className="pv-cab"><h2 id="mv-adv">Advocacia · quem mais pediu no ano</h2></div>
           {mv.advogados.length === 0 && <Vazio>Nenhum pedido da advocacia registrado ainda.</Vazio>}
           {mv.advogados.length > 0 && (
@@ -434,9 +382,8 @@ function MovimentoPainel({ mv, rec, ver, proc, magistrado }: { mv: Mov; rec: { t
               : "Nenhuma prioridade finalizada ainda para medir o tempo até a conclusão."}
             {" "}Despachos cancelados no ano: <N v="c.despCancelados" n={soma((m) => m.despCancelados)} />.
           </p>
-        </section>
-
-        <section className="painel pv-sec" aria-labelledby="mv-pedem">
+</div> },
+        { id: "pedem", titulo: "O que mais pedem", n: mv.pedem[0]?.[1] || 0, resumo: mv.pedem[0] ? `${mv.pedem[0][0]}` : "Sem pedidos registrados.", conteudo: <div className="ap-c pv-sec">
           <div className="pv-cab"><h2 id="mv-pedem">O que a advocacia mais pede</h2></div>
           {mv.pedem.length === 0 && <Vazio>Sem pedidos registrados ainda.</Vazio>}
           <ul className="pv-rank larga">
@@ -451,11 +398,8 @@ function MovimentoPainel({ mv, rec, ver, proc, magistrado }: { mv: Mov; rec: { t
             ))}
           </ul>
           <p className="muted prod-fonte">Hipóteses marcadas nas indicações e nos pedidos avulsos, e a modalidade dos despachos marcados.</p>
-        </section>
-      </div>
-
-      {magistrado && (
-        <section className="painel pv-sec" aria-labelledby="mv-serv">
+</div> },
+        ...(magistrado ? [{ id: "pessoas", titulo: "Por servidor", n: mv.pessoas.length, resumo: "No ano. Só você vê.", conteudo: <div className="ap-c pv-sec">
           <div className="pv-cab"><h2 id="mv-serv">Por servidor · ano inteiro <small>visível só para você</small></h2></div>
           {mv.pessoas.length === 0 && <Vazio>Nenhuma interação registrada ainda.</Vazio>}
           {mv.pessoas.length > 0 && (
@@ -482,10 +426,8 @@ function MovimentoPainel({ mv, rec, ver, proc, magistrado }: { mv: Mov; rec: { t
             </div>
           )}
           <p className="muted prod-fonte">Para ler o fluxo, não para comparar pessoas: o volume depende das atribuições de cada um.</p>
-        </section>
-      )}
-
-      <section className="painel pv-sec" aria-labelledby="mv-fonte">
+</div> }] : []),
+        { id: "fontes", titulo: "De onde saem os números", valor: <IconeDocumento size={36} />, resumo: mv.avisos.length ? `Sem leitura agora: ${mv.avisos.join(", ")}` : "Todas as fontes lidas", conteudo: <div className="ap-c pv-sec">
         <div className="pv-chips">
           <b id="mv-fonte">De onde saem os números</b>
           {mv.avisos.map((a) => <span key={a} className="pv-chip cinza">sem leitura agora: {a}</span>)}
@@ -496,7 +438,8 @@ function MovimentoPainel({ mv, rec, ver, proc, magistrado }: { mv: Mov; rec: { t
           indicações do formulário mensal da OAB, pedidos avulsos da área de despacho, despachos com advogados (aba "Despachos marcados"),
           fila e histórico de assinaturas, conferências do preparo das audiências e as providências com o seu histórico. Lido em {mv.geradoEm}.
         </p>
-      </section>
+</div> },
+      ]} />
     </>
   );
 }
@@ -509,7 +452,7 @@ export default async function Produtividade({ searchParams }: { searchParams: Pr
   if (!permitidos.length) {
     return (
       <main className="pagina">
-        <TituloPagina etq="Produtividade" a="Minutas" b="e produtividade." />
+        <CabPagina titulo="Produtividade" sub="" />
         <Vazio>Os painéis de produtividade são restritos ao juiz e às chefias.</Vazio>
       </main>
     );
@@ -534,10 +477,7 @@ export default async function Produtividade({ searchParams }: { searchParams: Pr
 
   return (
     <main className="pagina">
-      <div>
-        <TituloPagina etq="Produtividade" a="Minutas" b="e produtividade." />
-        <p className="sub">Painel de {NOMES[painel].toLowerCase()}: só {QUEM[painel]} veem esta página.</p>
-      </div>
+      <CabPagina titulo="Produtividade" sub={`Painel ${painel === "movimento" ? "do" : painel === "secretaria" ? "da" : painel === "oficiais" ? "dos" : "do"} ${NOMES[painel].toLowerCase()}: só ${QUEM[painel]} veem esta página.`} />
       {permitidos.length > 1 && (
         <nav className="pes-abas prod-abas" aria-label="Painéis">
           {permitidos.map((p) => (
@@ -557,3 +497,4 @@ export default async function Produtividade({ searchParams }: { searchParams: Pr
     </main>
   );
 }
+

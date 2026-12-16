@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import "./mesa.css";
+import { apresentarProcesso } from "@/lib/texto";
 import { requireUser } from "@/lib/user";
 import { ehAssessorDoJuiz, ehMeuNome, perfil } from "@/lib/papel";
 import { ymd } from "@/lib/datas";
@@ -19,14 +21,15 @@ import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { Vazio } from "@/components/Vazio";
 import { FormProvidencia } from "@/components/Providencias";
 import { LinhaProv } from "@/components/LinhaProv";
-import { PedirAcompanhar } from "@/components/Eventos";
-import { eventoAtivo, getComandos, getEventos, participaDoEvento, type Evento } from "@/lib/eventos";
+import { FaixaEventos } from "@/components/FaixaEventos";
+import { eventoAtivo, getComandos, getEventos, type Evento } from "@/lib/eventos";
 import { jaEncaminhada, vaiParaAssinatura } from "@/lib/assinatura-prov";
 import { agruparProv, CRITERIOS, type Criterio } from "@/lib/agruparProv";
 import { ListaConferencia } from "@/components/Conferencia";
 import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
-import { CabPagina, LinhaAba, PeAba } from "@/components/Paisagem";
-import { distribuicao, prazos, primeira } from "@/lib/resumoAbas";
+import { CabPagina } from "@/components/CabPagina";
+import { LinhaAba, PeAba } from "@/components/Paisagem";
+import { distribuicao, faltou, prazos, primeira } from "@/lib/resumoAbas";
 import { AtualizarSozinha } from "@/components/mesa/AtualizarSozinha";
 import { DeslizarAssinado } from "@/components/mesa/DeslizarAssinado";
 import { GraficoMesa } from "@/components/mesa/GraficoMesa";
@@ -70,7 +73,7 @@ type ItemAgora = { k: string; el: React.ReactNode };
 function abaNotas(notas: NotaView[], hoje: string): AbaPaisagem {
   const l = notas.filter((n) => !n.feita).sort((a, b) => (a.prazo || "9999").localeCompare(b.prazo || "9999"));
   const venc = l.filter((n) => n.prazo && n.prazo <= hoje).length;
-  return { id: "notas", titulo: "Suas anotações", n: l.length, sempre: true, resumo: l[0] ? `Só você vê: ${l[0].texto.slice(0, 50)}` : "Só você vê. Toque para anotar.", alerta: venc ? `${venc} para hoje` : undefined, conteudo: <div className="ap-c"><NotasPessoais notas={notas} hoje={hoje} /></div> };
+  return { id: "notas", titulo: "Suas anotações", n: l.length, sempre: true, resumo: l[0] ? `Só você vê: ${l[0].texto.slice(0, 50)}` : "Só você vê. Toque para anotar.", alerta: venc ? `${venc} para hoje` : undefined, conteudo: <NotasPessoais notas={notas} hoje={hoje} /> };
 }
 
 const addDiasYmd = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -115,54 +118,6 @@ function QuadroCarga({ titulo, prefixo, provs, fichas, hoje }: { titulo: string;
           ))}
         </ul>
       </div>
-    </section>
-  );
-}
-
-/** Faixa dos grandes eventos (Providências 3.0): botão como os atalhos, para quem está dentro. */
-function FaixaEventos({ eventos, provs, euNome, veTudo, chefia = false, leitor = false, hoje, evAtivo = "" }: { eventos: Evento[]; provs: Providencia[]; euNome: string; veTudo: boolean; chefia?: boolean; leitor?: boolean; hoje: string; evAtivo?: string }) {
-  const grandes = eventos.filter((e) => e.grande && eventoAtivo(e, hoje));
-  if (!grandes.length) return null;
-  return (
-    <div className="pv-eventos" style={{ marginBottom: 14 }}>
-      <span style={{ color: "var(--slate)", fontWeight: 600 }}>Grandes eventos</span>
-      {grandes.map((e) => {
-        const dentro = veTudo || chefia || participaDoEvento(e, euNome);
-        const doEv = provs.filter((p) => p.eventoId === e.id);
-        const feitas = doEv.filter((p) => !comServidor(p)).length;
-        const ativo = evAtivo === e.id;
-        return dentro ? (
-          <Link key={e.id} className={`pv-evento-btn${ativo ? " ativo" : ""}`} href={ativo ? "/mesa" : `/mesa?ev=${e.id}`} title={ativo ? "Apertar de novo desfaz a seleção" : `Abrir a caixa do evento ${e.nome} aqui na mesa`}>
-            ⚖ {e.nome}{doEv.length ? ` · ${feitas}/${doEv.length}` : ""}{ativo ? <span className="tn"> ✕</span> : !veTudo && participaDoEvento(e, euNome) ? <span className="tn"> · você está na equipe</span> : null}
-          </Link>
-        ) : leitor ? null : (
-          <PedirAcompanhar key={e.id} id={e.id} nome={`⚖ ${e.nome}`} />
-        );
-      })}
-    </div>
-  );
-}
-
-/** Caixa do evento na mesa: abre quando o botão do grande evento está apertado; o mesmo botão fecha. */
-function CaixaEvento({ e, provs, hoje, euNome, magistrado, podeMover, meusSetores, equipe = [] }: { e: Evento; provs: Providencia[]; hoje: string; euNome: string; magistrado: boolean; podeMover: boolean; meusSetores: string[]; equipe?: string[] }) {
-  const doEv = ordenarProv(provs.filter((p) => p.eventoId === e.id));
-  const feitas = doEv.filter((p) => !comServidor(p)).length;
-  // Finalizada ou cancelada sai da mesa; segue na conta do evento e no histórico, em Providências.
-  // Na mesa do servidor, a que ele já cumpriu fica só em "Tarefas cumpridas".
-  const naMesa = doEv.filter((p) => aberta(p) && (magistrado || !(p.situacao === "cumprida" && (p.para === euNome || p.responsavel === euNome))));
-  return (
-    <section className="pv-caixa" aria-label={`Evento ${e.nome}`} id={`ev-${e.id}`}>
-      <div className="pv-caixa-topo pv-ev-topo">
-        ⚖ {e.nome} — tudo do evento
-        <span className="tn sub-azul">{doEv.length ? `${feitas} de ${doEv.length}` : "sem providências ainda"}</span>
-        {doEv.length > 0 && <span className="pv-barra" aria-hidden><span style={{ width: `${Math.round((feitas / Math.max(doEv.length, 1)) * 100)}%` }} /></span>}
-        <span className="sub-azul">equipe: {e.equipe.map((n) => n.split(" ")[0]).join(", ") || e.criadoPor.split(" ")[0]}</span>
-      </div>
-      {doEv.length === 0 && <Vazio>Nenhuma providência pendurada neste evento ainda — o formulário de Providências tem o campo Evento.</Vazio>}
-      {doEv.length > 0 && naMesa.length === 0 && <Vazio tom="ok">{doEv.some(aberta) ? "Nada pendente neste evento: o que você cumpriu aguarda a conferência de quem pediu." : "Tudo deste evento foi encerrado. O histórico fica em Providências."}</Vazio>}
-      {naMesa.map((p) => (
-        <LinhaProv key={p.id} p={p} hoje={hoje} mostrarEvento={false} euNome={euNome} magistrado={magistrado} equipe={equipe} podeMover={podeMover && (magistrado || p.para === euNome || p.responsavel === euNome || p.por === euNome)} podeAssumir={!magistrado && podeMover && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
-      ))}
     </section>
   );
 }
@@ -251,7 +206,7 @@ function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = 
             <div key={g.chave || "unico"}>
               {g.rotulo && (
                 <div className="pv-grupo-rotulo pv-ev-topo">
-                  {ev ? <>⚖ {ev.nome}{ev.data ? <span className="tn"> · {ev.data.split("-").reverse().join("/")}</span> : null}</> : g.rotulo}
+                  {ev ? <><Link href={`/eventos/${ev.id}`}>{ev.nome}</Link>{ev.data ? <span className="tn"> · {ev.data.split("-").reverse().join("/")}</span> : null}</> : g.rotulo}
                   {ev && <span className="tn">{feitas} de {doEv.length} · equipe: {ev.equipe.slice(0, 4).map((n) => n.split(" ")[0]).join(", ")}{ev.equipe.length > 4 ? "…" : ""}</span>}
                 </div>
               )}
@@ -300,8 +255,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const meusSetores = eu.magistrado ? [...new Set([...setoresMeus, "Juiz"])] : setoresMeus;
   const eventos = eventosT || [];
   const ag: Criterio = sp.ag && sp.ag in CRITERIOS ? (sp.ag as Criterio) : "evento";
-  // Botão do grande evento apertado: abre a caixa do evento na mesa; apertar de novo desfaz (pedido de 11/12).
-  const evSel = sp.ev ? eventos.find((e) => e.id === sp.ev) : undefined;
+  if (sp.ev) redirect(`/eventos/${encodeURIComponent(sp.ev)}`);
   const notas = notasT || [];
   const provs = provsT || [];
   const preparo = preparoT?.lista || [];
@@ -375,7 +329,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
                     <span className="comp-sit">{p.sistema}</span>
                   </div>
                   <div className="prov-desc" style={{ fontSize: 15 }}>{p.ato}</div>
-                  <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · <span className="mono">{p.processo}</span> · {p.recebido}</div>
+                  <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · <span className="tn" style={{ whiteSpace: "nowrap" }}>{apresentarProcesso(p.processo)}</span> · {p.recebido.replace(/^(\d{2}\/\d{2})\/\d{4} (\d{1,2}:\d{2}).*$/, "$1 às $2")}</div>
                 </div>
                 {!leitor && <DeslizarAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
               </li>
@@ -419,16 +373,15 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
         <AtualizarSozinha />
         {cab(leitor ? "Visão de leitura: você acompanha a unidade, sem alterar nada." : "")}
         {erro}
-        <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo leitor={leitor} hoje={hoje} evAtivo={evSel?.id || ""} />
+        <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo gerenciaTudo={!leitor} leitor={leitor} hoje={hoje} />
         <div className="mesa-main pag-abas">
-          {evSel && <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado podeMover={!leitor} meusSetores={meusSetores} equipe={equipe} />}
           {!leitor && (
             <details className="comp-novo">
               <summary className="btn btn-principal">Nova providência</summary>
               <FormProvidencia equipe={equipe} setores={setoresT} juizes={juizes} comandos={comandosT || []} eventos={eventos.filter((e) => eventoAtivo(e, hoje)).map((e) => ({ id: e.id, nome: e.nome }))} />
             </details>
           )}
-          <AbasPaisagem abas={abas} rotulo="Partes da sua mesa" inicial={sp.ag ? "unidade" : ""} />
+          <AbasPaisagem abas={faltou(abas, { assinar: !filaT, comigo: !provsT, conferir: !provsT, pedidas: !provsT, unidade: !provsT, pauta: !pautaT, despachos: !despachosT, avisos: !avisosT, numeros: !numerosT, notas: !notasT })} rotulo="Partes da sua mesa" inicial={sp.ag ? "unidade" : ""} />
         </div>
       </main>
     );
@@ -530,12 +483,9 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
       <AtualizarSozinha />
       {cab("")}
       {erro}
-      <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo={false} chefia={eu.chefia || chefeContadoria || assessor} hoje={hoje} evAtivo={evSel?.id || ""} />
+      <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo={eu.chefia || chefeContadoria || assessor} gerenciaTudo={eu.chefia} hoje={hoje} />
       <div className="mesa-main pag-abas">
-        {evSel && (participaDoEvento(evSel, eu.nome) || eu.chefia || chefeContadoria || assessor) && (
-          <CaixaEvento e={evSel} provs={provs} hoje={hoje} euNome={eu.nome} magistrado={false} podeMover meusSetores={meusSetores} />
-        )}
-        <AbasPaisagem abas={abas} rotulo="Partes da sua mesa" inicial={sp.ag && assessor ? "unidade" : ""} />
+        <AbasPaisagem abas={faltou(abas, { comigo: !provsT, fila: !provsT, pedidas: !provsT, carga: !provsT, unidade: !provsT, substituto: !provsT, notas: !notasT })} rotulo="Partes da sua mesa" inicial={sp.ag && assessor ? "unidade" : ""} />
       </div>
     </main>
   );

@@ -2,6 +2,17 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-16 — versão 2.22
+
+- **Todas as páginas em abas sobre a paisagem:** Assinaturas, Compromissos, Pedidos da advocacia, Números, Produtividade, Equipe e Magistrado seguem o desenho da Minha mesa. A Pauta ganhou o cabeçalho novo.
+- **Lista de providências no desenho da fila de assinaturas:** etiquetas em cima, o pedido em destaque, pessoas e processo embaixo. O que espera conferência traz **"Deslize: conferida"**, que finaliza sem abrir.
+- **Anotações** com layout novo e prazo em um toque (Hoje, Amanhã, Outro dia).
+- **Grande evento** com tela própria (andamento, equipe e tudo o que foi pedido para ele) e botão **Encerrar**.
+- **Juiz vê o que está em conferência** com a chefia, na página Assinaturas; a Produtividade mostra a projeção do mês corrente.
+- **Corrigido — zero que não era zero:** quando o Google recusava a leitura da planilha (limite de 60 por minuto), as abas mostravam "0". Agora o portal usa a última leitura boa, com aviso da hora, e, sem ela, mostra "–". As leituras são divididas por todos durante 30 segundos; o que é gravado pelo portal aparece na hora, e o que é mudado direto na planilha, em até 30 segundos.
+- **Corrigido — Preparo das audiências:** marcar um item durante uma falha de leitura podia gravar um checklist em branco por cima do existente. Agora, sem leitura, nada é gravado.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-16 — versão 2.21
 
 - **Páginas em abas sobre a paisagem:** Minha mesa, Providências e a folha "Hoje" do Início mostram a quantidade, o que vem primeiro e o que está urgente em cada aba; um clique abre os detalhes logo abaixo. No celular, as abas viram uma lista. As folhas do Início e da área da advocacia continuam como eram. Para trocar a imagem, substitua `public/abas-serra.svg` (ou ajuste o nome do arquivo em `app/paisagem.css`).

@@ -675,3 +675,10 @@ h1[class], h2[class], h3[class], .porta h2, .cartao h2 { font-weight: 500; }
 .mv-sit.s-fora { color: var(--slate); text-decoration: line-through; }
 .mv-sit.s-aberto { color: #8A5A14; }
 .mv-tab td.tn { white-space: nowrap; }
+
+/* projeção do mês corrente na Produtividade */
+.pv-kpis .pv-proj-n { font-weight: 600; color: var(--ink); }
+.pv-proj { width: 70%; max-width: 48px; flex: none; margin-bottom: -4px; box-sizing: border-box; border: 1.5px dashed #8E877B; border-bottom: 0; border-radius: 4px 4px 0 0; background: repeating-linear-gradient(135deg, rgba(142,135,123,.16) 0 4px, transparent 4px 8px); }
+.pv-col.parcial .pv-pilha { border-radius: 0; }
+.pv-col-total small { display: block; font-size: 10px; font-weight: 400; color: var(--slate); text-align: center; line-height: 1.1; }
+.pv-i-proj { border: 1.5px dashed #8E877B; background: repeating-linear-gradient(135deg, rgba(142,135,123,.2) 0 3px, transparent 3px 6px) !important; box-sizing: border-box; }

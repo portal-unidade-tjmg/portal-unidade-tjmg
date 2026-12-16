@@ -1,4 +1,5 @@
 "use server";
+import { aoVivo, SEM_LEITURA } from "@/lib/google";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { ehVisitante, perfil } from "@/lib/papel";
@@ -37,7 +38,9 @@ export async function salvarCompromisso(antes: EstadoComp, f: FormData): Promise
   if (d.fim && (!HORA.test(d.fim) || d.fim <= d.inicio)) return { erro: "O horário de término deve ser depois do início." };
 
   if (id) {
-    const atual = (await getCompromissos()).find((c) => c.id === id);
+    const lidos = await aoVivo(getCompromissos);
+    if (!lidos) return { erro: SEM_LEITURA };
+    const atual = lidos.find((c) => c.id === id);
     if (!atual) return { erro: "Compromisso não encontrado. Recarregue a página." };
     if (!eu.magistrado && atual.email !== u.email.toLowerCase()) return { erro: "Só quem registrou ou o juiz pode alterar este compromisso." };
   }
@@ -54,7 +57,9 @@ export async function mudarSituacao(antes: EstadoComp, f: FormData): Promise<Est
   const id = t(f, "id", 40);
   const situacao = t(f, "situacao") as SituacaoComp;
   if (!(situacao in SITUACOES_COMP)) return { erro: "Situação inválida." };
-  const atual = (await getCompromissos()).find((c) => c.id === id);
+  const lidos = await aoVivo(getCompromissos);
+  if (!lidos) return { erro: SEM_LEITURA };
+  const atual = lidos.find((c) => c.id === id);
   if (!atual) return { erro: "Compromisso não encontrado. Recarregue a página." };
   if (situacao !== "concluido" && !eu.magistrado && atual.email !== u.email.toLowerCase()) {
     return { erro: "Só quem registrou ou o juiz pode cancelar ou reabrir." };

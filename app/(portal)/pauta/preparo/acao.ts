@@ -1,4 +1,5 @@
 "use server";
+import { aoVivo, SEM_LEITURA } from "@/lib/google";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
 import { ehVisitante, perfil } from "@/lib/papel";
@@ -34,7 +35,9 @@ async function mudarChecklist(
   if (await ehVisitante(user)) return { erro: LEITURA, vez: Date.now() };
   const eu = await perfil(user);
   const setor = eu.magistrado ? "Juiz" : await setorDe(user.email, eu.nome);
-  const p = await lerPreparoUm(b.id, Boolean(b.crime));
+  // Sem leitura, não grava: um checklist em branco cobriria o que já foi marcado.
+  const p = await aoVivo(() => lerPreparoUm(b.id, Boolean(b.crime)));
+  if (!p) return { erro: SEM_LEITURA, vez: Date.now() };
   const c: Checklist = structuredClone(p.check);
   const em = agoraTxt();
   const r = f(c, p, { nome: eu.nome, setor, magistrado: eu.magistrado, em });
@@ -144,7 +147,9 @@ export async function salvarPreparo(b: Base, d: { risco: boolean; participantes:
     .filter((p) => p.nome || p.obs);
   const obs = String(d.obs || "").slice(0, 1500);
   if (d.risco && !obs.trim()) return { erro: "Diga, nas observações, o que coloca a audiência em risco." };
-  const p = await lerPreparoUm(b.id, Boolean(b.crime));
+  // Sem leitura, não grava: um checklist em branco cobriria o que já foi marcado.
+  const p = await aoVivo(() => lerPreparoUm(b.id, Boolean(b.crime)));
+  if (!p) return { erro: SEM_LEITURA, vez: Date.now() };
   const situacao: Situacao = d.risco ? "risco" : p.situacao === "risco" || p.situacao === "pendente" ? "conferencia" : p.situacao;
   const r = await gravarPreparo({ op: "salvar", id: b.id, data: b.data, titulo: b.titulo, processo: b.processo, por: eu.nome, email: user.email, situacao, itens: p.check, participantes, obs });
   if (r.ok) revalidar();
