@@ -227,7 +227,8 @@ export async function gravarProvidencia(
       return { ok: true };
     }
     if (op === "editar") {
-      Object.assign(p, { para: d.para, processo: d.processo || "", origem: d.origem || "", descricao: d.descricao || "", prazo: d.prazo || "", urgente: Boolean(d.urgente), apoios: d.apoios || [], assinatura: d.assinatura || null });
+      if (p.setorDestino && p.responsavel) return { erro: `${p.responsavel} já assumiu. Use “Responder” para complementar.` };
+      Object.assign(p, { para: d.para, sistema: d.sistema || "", processo: d.processo || "", origem: d.origem || "", descricao: d.descricao || "", prazo: d.prazo || "", urgente: Boolean(d.urgente), apoios: d.apoios || [], assinatura: d.assinatura || null });
       p.historico.push({ em: agora, por: d.por, situacao: "editada", nota: d.nota || "" });
       p.alteradoPor = d.por;
       p.alteradoEm = agora;

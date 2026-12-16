@@ -709,13 +709,22 @@ function providencia_(p) {
       const i = ids.indexOf(p.id);
       if (i < 0) return { erro: 'Providência não encontrada.' };
       const linha = i + 2;
-      if (!p.para || !p.descricao) return { erro: 'Dados incompletos.' };
+      const atual = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+      const setorEd = atual[13].trim();
+      if ((!p.para && !setorEd) || !p.descricao) return { erro: 'Dados incompletos.' };
+      // Pedido a setor: corrige-se enquanto ninguém assumiu (conferido aqui, dentro da trava).
+      if (setorEd && atual[14].trim()) return { erro: atual[14].trim() + ' já assumiu. Use “Responder” para complementar.' };
       const apoiosAntes = aba.getRange(linha, 19).getDisplayValue().split(';').map(nomeChave_);
-      aba.getRange(linha, 4, 1, 6).setValues([[p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO']]);
+      aba.getRange(linha, 4, 1, 6).setValues([[setorEd ? '' : p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO']]);
+      aba.getRange(linha, 18).setValue(p.sistema || '');
       aba.getRange(linha, 19).setValue(String(p.apoios || ''));
       aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
       hist.appendRow([p.id, agora, p.por || '', 'editada', p.nota || '']);
       const tarefa = tarefaTxt_(aba.getRange(linha, 1, 1, 19).getDisplayValues()[0]);
+      if (setorEd) {
+        return { ok: true, avisado: avisarSetor_(setorEd, (p.urgente ? 'URGENTE – ' : '') + 'Providência alterada' + (p.processo ? ' – ' + p.processo : ''),
+          (p.por || 'O juiz') + ' alterou um pedido feito ao setor ' + setorEd + ', ainda sem responsável (' + (p.nota || '') + ').\n\n' + tarefa) };
+      }
       const novoDono = Boolean(p.anterior && p.anterior !== p.para);
       const corpo = (novoDono
         ? (p.por || 'O juiz') + ' passou a você uma providência que estava com ' + p.anterior + '.'

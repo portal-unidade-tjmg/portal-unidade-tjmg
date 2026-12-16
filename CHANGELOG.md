@@ -2,6 +2,13 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-16 — versão 2.23
+
+- **Editar a providência antes de alguém assumir:** quem escreveu (e esqueceu algo) agora corrige o próprio pedido. No pedido a um **setor**, até alguém assumir; o setor de destino não muda e todos dele recebem o e-mail "Providência alterada". No pedido a uma **pessoa**, enquanto estiver pendente. O juiz continua podendo editar o que está em aberto. Depois disso, use "Responder".
+- O histórico registra quem editou e quais campos mudaram.
+- **Corrigido:** ao editar, a mudança do sistema (PJe, eproc…) não era gravada.
+- **O que a unidade precisa fazer:** Apps Script: **sim** — colar de novo `Despachos.gs` e publicar uma nova versão do app da Web (Implantar → Gerenciar implantações → editar → Nova versão; o endereço não muda). Faça isso antes de atualizar o site.
+
 ## 2026-12-16 — versão 2.22
 
 - **Todas as páginas em abas sobre a paisagem:** Assinaturas, Compromissos, Pedidos da advocacia, Números, Produtividade, Equipe e Magistrado seguem o desenho da Minha mesa. A Pauta ganhou o cabeçalho novo.

@@ -68,7 +68,8 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
   const [destino, setDestino] = useState<"servidor" | "setor">("servidor");
   const [comando, setComando] = useState("");
   const [eventoSel, setEventoSel] = useState(eventoFixo);
-  const paraSetor = !inicial && setores.length > 0 && destino === "setor";
+  const setorFixo = inicial?.setorDestino || ""; // na edição, o setor de destino não muda
+  const paraSetor = Boolean(setorFixo) || !inicial && setores.length > 0 && destino === "setor";
   useEffect(() => {
     if (estado.ok && estado.vez && estado.vez !== ultimo.current) {
       ultimo.current = estado.vez;
@@ -106,7 +107,13 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
           </div>
         </div>
       )}
-      {paraSetor ? (
+      {setorFixo ? (
+        <div className="campo">
+          <span className="rot">Para o setor</span>
+          <input type="hidden" name="setor" value={setorFixo} />
+          <b>{setorFixo}</b>
+        </div>
+      ) : paraSetor ? (
         <label className="campo">
           <span className="rot">Para o setor</span>
           <select name="setor" className="ent" defaultValue="" required>
@@ -213,7 +220,9 @@ export function FormProvidencia({ equipe, setores = [], juizes = [], comandos = 
       <div className="comp-inteiro comp-enviar">
         <button type="submit" className="btn btn-principal" disabled={enviando}>{enviando ? "Enviando…" : i ? "Salvar alterações" : "Pedir providência"}</button>
         <span className="muted comp-dica">
-          {i
+          {setorFixo
+            ? "O setor recebe um e-mail com a alteração."
+            : i
             ? "O colaborador recebe um e-mail com a alteração."
             : paraSetor
               ? "Todos os servidores do setor recebem um e-mail; quem puder, assume — e o pedido sai da fila dos demais."
@@ -268,6 +277,12 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
   // Quem pediu confere o que foi cumprido (a ação já permitia; faltava o botão fora da mesa do juiz).
   const confere = magistrado || (Boolean(euNome) && p.por === euNome);
   const semResponsavel = Boolean(p.setorDestino) && !p.responsavel;
+  // Editar (16/12/2026): quem escreveu corrige o pedido enquanto ninguém assumiu nem começou; o juiz, enquanto estiver em aberto.
+  // No pedido a setor, só antes de alguém assumir; depois, o caminho é "Responder".
+  const meuPedido = Boolean(euNome) && p.por === euNome;
+  const podeEditar = p.setorDestino
+    ? semResponsavel && comServidor && (magistrado || meuPedido)
+    : equipe.length > 0 && (magistrado ? aberta : meuPedido && p.situacao === "pendente");
   const ultimoAjuste = p.situacao === "ajuste" ? [...p.historico].reverse().find((h) => h.situacao === "ajuste") : undefined;
   return (
     <article className={`prov s-${p.situacao} ${p.urgente && comServidor ? "prov-urgente" : ""}`}>
@@ -348,7 +363,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
           {magistrado && comServidor && equipe.length > 0 && (
             <button type="button" className="btn-texto" disabled={ocupado} onClick={() => { setAlvoSel(""); setEscolher((v) => (v === "apoio" ? "" : "apoio")); }}>Vincular apoio</button>
           )}
-          {magistrado && aberta && !p.setorDestino && equipe.length > 0 && (
+          {podeEditar && (
             <button type="button" className="btn-texto" onClick={() => setEditando((v) => !v)} aria-expanded={editando}>{editando ? "Fechar edição" : "Editar"}</button>
           )}
           {magistrado && aberta && (
@@ -390,7 +405,7 @@ export function ProvidenciaItem({ p, hoje, podeMover, magistrado, mostrarPara = 
           </button>
         </div>
       )}
-      {editando && !feito && <FormProvidencia equipe={equipe} inicial={p} aoSalvar={() => setEditando(false)} />}
+      {editando && podeEditar && !feito && <FormProvidencia equipe={equipe} inicial={p} aoSalvar={() => { setEditando(false); recado("Alteração salva."); }} />}
       {feito && <p className="comp-msg"><span className="ok">Movimentação registrada.</span></p>}
     </article>
   );

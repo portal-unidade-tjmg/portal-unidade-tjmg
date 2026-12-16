@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/user";
 import { ehVisitante, perfil } from "@/lib/papel";
 import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { getFichas, setoresProvidencia, substitui } from "@/lib/pessoas";
-import { getProvidencias, gravarProvidencia, ORIGENS, SITUACOES_PROV, type SituacaoProv } from "@/lib/providencias";
+import { aberta, getProvidencias, gravarProvidencia, ORIGENS, SITUACOES_PROV, type SituacaoProv } from "@/lib/providencias";
 import { jaEncaminhada, MARCA_ASSINATURA, semIcone, type DadosAssinatura } from "@/lib/assinatura-prov";
 import { enviarParaAssinatura, opcoesPedido } from "@/lib/pedidoAssinatura";
 import { getComandos, getEventos, gravarEvento, participaDoEvento } from "@/lib/eventos";
@@ -82,14 +82,19 @@ export async function pedirProvidencia(antes: EstadoProv, f: FormData): Promise<
     const atual = lidas.find((p) => p.id === id);
     if (!atual) return { erro: "Providência não encontrada. Recarregue a página." };
     if (!podeConferir(eu, atual)) return { erro: "Só quem pediu (ou o juiz) pode editar." };
-    if (atual.setorDestino) return { erro: "Providência de setor não pode ser editada; cancele e peça de novo." };
-    if (d.setor) return { erro: "Não dá para transformar em providência de setor; cancele e peça de novo." };
+    if (!aberta(atual)) return { erro: "Esta providência já foi encerrada." };
+    // Pedido a setor (16/12/2026): quem escreveu corrige enquanto ninguém assumiu. O setor de destino não muda.
+    if (atual.setorDestino) {
+      if (atual.responsavel) return { erro: `${atual.responsavel} já assumiu. Use “Responder” para complementar.` };
+      if (d.setor !== atual.setorDestino) return { erro: "O setor não muda na edição; cancele e peça de novo." };
+    } else if (d.setor) return { erro: "Não dá para transformar em providência de setor; cancele e peça de novo." };
     const mudou: string[] = [];
     if (atual.para !== d.para) mudou.push(`destinatário: ${atual.para} → ${d.para}`);
     if (atual.descricao !== d.descricao) mudou.push("texto");
     if ((atual.processo || "") !== d.processo) mudou.push("processo");
     if ((atual.prazo || "") !== d.prazo) mudou.push("prazo");
     if (atual.urgente !== d.urgente) mudou.push(d.urgente ? "marcada urgente" : "urgência retirada");
+    if ((atual.sistema || "") !== d.sistema) mudou.push("sistema");
     if ((atual.origem || "") !== d.origem) mudou.push("origem");
     if (atual.apoios.join("; ") !== d.apoios.join("; ")) mudou.push(d.apoios.length ? `apoios: ${d.apoios.join(" · ")}` : "apoios retirados");
     if (JSON.stringify(atual.assinatura) !== JSON.stringify(d.assinatura)) mudou.push(d.assinatura ? "dados da assinatura" : "não vai mais para assinatura");
