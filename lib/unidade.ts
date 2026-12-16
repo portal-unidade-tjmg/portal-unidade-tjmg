@@ -30,6 +30,8 @@ export type Unidade = {
   /** Planilha de produtividade do gabinete (link ou ID), uma aba por mês. Vazio = painel desligado. */
   planilhaProdutividade: string;
   publicamDireto: string[];
+  /** Quem trabalha na mesa do juiz (e-mail ou nome completo, como na aba Acessos). Vazio = ninguém. */
+  naMesaDoJuiz: string[];
   eventos: Evento[];
 };
 
@@ -53,6 +55,7 @@ const PADRAO: Unidade = {
   pastaFotos: "",
   planilhaProdutividade: "",
   publicamDireto: [],
+  naMesaDoJuiz: [],
   eventos: [],
 };
 
@@ -127,6 +130,10 @@ export const getUnidade = cache(async (): Promise<Unidade> => {
     pastaFotos: pega("pasta de fotos (drive)", "pasta de fotos"),
     planilhaProdutividade: (pega("planilha de produtividade do gabinete").match(/[-\w]{30,}/) || [""])[0],
     publicamDireto: pega("publicam avisos sem validacao (nomes)", "publicam avisos sem validacao")
+      .split(/[,;\n]+/)
+      .map(sem)
+      .filter(Boolean),
+    naMesaDoJuiz: pega("trabalham na mesa do juiz (e-mails)", "trabalham na mesa do juiz", "trabalha na mesa do juiz")
       .split(/[,;\n]+/)
       .map(sem)
       .filter(Boolean),

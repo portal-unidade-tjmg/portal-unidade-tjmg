@@ -1,15 +1,21 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
-import { ehVisitante, perfil } from "@/lib/papel";
+import { auxiliaOJuiz, ehVisitante, perfil as perfilDe } from "@/lib/papel";
 import { CATEGORIAS, getAvisos, gravarAviso, type OpAviso } from "@/lib/avisos";
 
 export type EstadoAviso = { ok?: boolean; erro?: string; vez?: number; publicado?: boolean };
 
+/** Quem trabalha na mesa do juiz também valida avisos (16/12/2026). */
+async function perfil(u: Awaited<ReturnType<typeof requireUser>>) {
+  const eu = await perfilDe(u);
+  return eu.magistrado || eu.visitante ? eu : { ...eu, magistrado: await auxiliaOJuiz(u) };
+}
+
 const t = (f: FormData, k: string, max = 300) => String(f.get(k) || "").trim().slice(0, max);
 
 function revalidar() {
-  for (const p of ["/", "/avisos", "/magistrado"]) revalidatePath(p);
+  for (const p of ["/", "/avisos", "/magistrado", "/mesa"]) revalidatePath(p);
 }
 
 /** Novo aviso (de qualquer pessoa) ou edição (do juiz ou do autor, enquanto aguarda). */

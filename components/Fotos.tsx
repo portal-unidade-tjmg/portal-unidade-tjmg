@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { decidirFoto, enviarFoto } from "@/app/(portal)/fotos/acao";
 
@@ -85,49 +85,6 @@ export function EnviarFoto({ publicaDireto }: { publicaDireto: boolean }) {
           </p>
         )}
       </div>
-    </div>
-  );
-}
-
-/** Carrossel da página inicial: troca a cada 6 s, pausa ao passar o mouse. */
-export function Carrossel({ fotos }: { fotos: FotoView[] }) {
-  const [i, setI] = useState(0);
-  const [pausa, setPausa] = useState(false);
-  const n = fotos.length;
-  useEffect(() => {
-    if (n < 2 || pausa) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setI((x) => (x + 1) % n), 6000);
-    return () => clearInterval(t);
-  }, [n, pausa]);
-  if (!n) return null;
-  const ir = (d: number) => setI((x) => (x + d + n) % n);
-  return (
-    <div className="carrossel" onMouseEnter={() => setPausa(true)} onMouseLeave={() => setPausa(false)} onFocus={() => setPausa(true)} onBlur={() => setPausa(false)} aria-roledescription="carrossel" aria-label="Fotos da comarca">
-      <div className="carrossel-trilho">
-        {fotos.map((f, j) => (
-          <figure key={f.id} className={j === i ? "atual" : ""} aria-hidden={j !== i}>
-            <img src={f.url} alt={f.legenda || "Foto da comarca"} loading={j === 0 ? "eager" : "lazy"} />
-            {(f.legenda || f.por) && (
-              <figcaption>
-                {f.legenda && <b>{f.legenda}</b>}
-                {f.por && <span>Foto: {f.por.split(" ")[0]}</span>}
-              </figcaption>
-            )}
-          </figure>
-        ))}
-      </div>
-      {n > 1 && (
-        <>
-          <button type="button" className="car-seta esq" aria-label="Foto anterior" onClick={() => ir(-1)}>‹</button>
-          <button type="button" className="car-seta dir" aria-label="Próxima foto" onClick={() => ir(1)}>›</button>
-          <div className="car-pontos">
-            {fotos.map((f, j) => (
-              <button type="button" key={f.id} aria-label={`Foto ${j + 1} de ${n}`} aria-current={j === i} onClick={() => setI(j)} />
-            ))}
-          </div>
-        </>
-      )}
     </div>
   );
 }

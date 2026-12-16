@@ -2,7 +2,7 @@
 import { aoVivo, SEM_LEITURA } from "@/lib/google";
 import { revalidatePath } from "next/cache";
 import { requireUser } from "@/lib/user";
-import { ehVisitante, perfil } from "@/lib/papel";
+import { auxiliaOJuiz, ehVisitante, perfil as perfilDe } from "@/lib/papel";
 import { nomesEquipe, nomesJuizes } from "@/lib/tarefas";
 import { getFichas, setoresProvidencia, substitui } from "@/lib/pessoas";
 import { aberta, getProvidencias, gravarProvidencia, ORIGENS, SITUACOES_PROV, type SituacaoProv } from "@/lib/providencias";
@@ -11,6 +11,12 @@ import { enviarParaAssinatura, opcoesPedido } from "@/lib/pedidoAssinatura";
 import { getComandos, getEventos, gravarEvento, participaDoEvento } from "@/lib/eventos";
 
 export type EstadoProv = { ok?: boolean; erro?: string; msg?: string; vez?: number; avisado?: number };
+
+/** Aqui, quem trabalha na mesa do juiz (lib/papel, `auxiliaOJuiz`) decide como ele; o histórico guarda o nome de quem agiu. */
+async function perfil(u: Awaited<ReturnType<typeof requireUser>>) {
+  const eu = await perfilDe(u);
+  return eu.magistrado || eu.visitante ? eu : { ...eu, magistrado: await auxiliaOJuiz(u) };
+}
 
 const t = (f: FormData, k: string, max = 300) => String(f.get(k) || "").trim().slice(0, max);
 

@@ -4,8 +4,9 @@ import { redirect } from "next/navigation";
 import "./mesa.css";
 import { apresentarProcesso } from "@/lib/texto";
 import { requireUser } from "@/lib/user";
-import { ehAssessorDoJuiz, ehMeuNome, perfil } from "@/lib/papel";
+import { auxiliaOJuiz, ehAssessorDoJuiz, ehMeuNome, juizTitular, perfil } from "@/lib/papel";
 import { ymd } from "@/lib/datas";
+import { getUnidade } from "@/lib/unidade";
 import { seguro } from "@/lib/seguro";
 import { demoMode } from "@/lib/config";
 import { aberta, comOJuiz, comServidor, getProvidencias, ordenarProv, SITUACOES_PROV, type Providencia } from "@/lib/providencias";
@@ -14,6 +15,7 @@ import { getAudienciasPreparo, type AudienciaPreparo } from "@/lib/preparo";
 import { getFila, getPauta, type Pedido } from "@/lib/dados";
 import { getAvisos } from "@/lib/avisos";
 import { getNotas } from "@/lib/notas";
+import { AvisoItem } from "@/components/Avisos";
 import { NotasPessoais, type NotaView } from "@/components/NotasPessoais";
 import { listarDespachos, type DespachoMarcado } from "@/lib/despachos";
 import { aguardando, listarConferencia, rotuloAto, rotuloSistema, rotuloUrgencia } from "@/lib/conferencia";
@@ -70,10 +72,12 @@ function Tarefa({ tom = "ink", badges, titulo, meta, acao }: { tom?: Tom; badges
 type ItemAgora = { k: string; el: React.ReactNode };
 
 /** Prazos e anotações pessoais: a última aba de toda mesa. */
-function abaNotas(notas: NotaView[], hoje: string): AbaPaisagem {
+function abaNotas(notas: NotaView[], hoje: string, quem: "" | "juiz" | "auxiliar" = ""): AbaPaisagem {
   const l = notas.filter((n) => !n.feita).sort((a, b) => (a.prazo || "9999").localeCompare(b.prazo || "9999"));
   const venc = l.filter((n) => n.prazo && n.prazo <= hoje).length;
-  return { id: "notas", titulo: "Suas anotações", n: l.length, sempre: true, resumo: l[0] ? `Só você vê: ${l[0].texto.slice(0, 50)}` : "Só você vê. Toque para anotar.", alerta: venc ? `${venc} para hoje` : undefined, conteudo: <NotasPessoais notas={notas} hoje={hoje} /> };
+  // As do juiz são vistas também por quem trabalha na mesa dele (16/12/2026).
+  const veem = quem === "juiz" ? "Você e a assessoria veem" : quem === "auxiliar" ? "O juiz e você veem" : "Só você vê";
+  return { id: "notas", titulo: quem === "auxiliar" ? "Anotações do juiz" : "Suas anotações", n: l.length, sempre: true, resumo: l[0] ? `${veem}: ${l[0].texto.slice(0, 50)}` : `${veem}. Toque para anotar.`, alerta: venc ? `${venc} para hoje` : undefined, conteudo: <NotasPessoais notas={notas} hoje={hoje} de={quem === "auxiliar" ? "juiz" : ""} /> };
 }
 
 const addDiasYmd = (d: string, n: number) => new Date(Date.parse(d + "T12:00:00Z") + n * 864e5).toISOString().slice(0, 10);
@@ -134,7 +138,7 @@ function CargaUnidade({ provs, fichas, hoje, aberto = false }: { provs: Providen
       <details className="pv-caixa" open={aberto}>
         <summary className="pv-caixa-topo" id="ms-unidade" style={{ cursor: "pointer" }}>
           Unidade — quem está com o quê
-          <span className="sub-azul">· {abertas.length} em aberto · só você vê a unidade inteira</span>
+          <span className="sub-azul">· {abertas.length} em aberto</span>
         </summary>
         <div className="pv-unidade">
           {setores.map((s) => {
@@ -175,7 +179,7 @@ function CargaUnidade({ provs, fichas, hoje, aberto = false }: { provs: Providen
 
 /** Canal — painel consolidado (10/12; linhas fechadinhas e agrupamentos desde 11/12):
     cada pedido numa linha que abre com a conversa, agrupado pelo critério dos chips. */
-function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = [], leitor = false, ag, equipe = [], magistrado = true }: { magistrado?: boolean; provs: Providencia[]; demais: Providencia[]; eventos: Evento[]; hoje: string; euNome: string; meusSetores?: string[]; leitor?: boolean; ag: Criterio; equipe?: string[] }) {
+function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = [], leitor = false, ag, equipe = [], magistrado = true, de = "" }: { de?: string; magistrado?: boolean; provs: Providencia[]; demais: Providencia[]; eventos: Evento[]; hoje: string; euNome: string; meusSetores?: string[]; leitor?: boolean; ag: Criterio; equipe?: string[] }) {
   // O que está com o juiz, o que ele pediu e o que espera a conferência dele têm caixa própria, acima; aqui ficam as demais.
   const abertas = demais;
   const d = new Date(hoje + "T12:00:00Z");
@@ -194,7 +198,7 @@ function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = 
       <div className="pv-chips" style={{ margin: "0 0 10px" }}>
         <span className="rotulo">Agrupar por:</span>
         {(Object.keys(CRITERIOS) as Criterio[]).map((c) => (
-          <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`/mesa?ag=${c}#unidade`} scroll={false}>{CRITERIOS[c]}</Link>
+          <Link key={c} className={`pv-chip ${ag === c ? "ativa" : ""}`} href={`/mesa?${de ? `de=${de}&` : ""}ag=${c}#unidade`} scroll={false}>{CRITERIOS[c]}</Link>
         ))}
       </div>
       <div className="pv-caixa" style={{ borderTop: "3px solid var(--ink)" }}>
@@ -236,7 +240,7 @@ function CanalConsolidado({ provs, demais, eventos, hoje, euNome, meusSetores = 
   );
 }
 
-export default async function MinhaMesa({ searchParams }: { searchParams: Promise<{ ag?: string; ev?: string }> }) {
+export default async function MinhaMesa({ searchParams }: { searchParams: Promise<{ ag?: string; ev?: string; de?: string }> }) {
   const u = await requireUser();
   const eu = await perfil(u);
   const hoje = ymd();
@@ -256,21 +260,37 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   const eventos = eventosT || [];
   const ag: Criterio = sp.ag && sp.ag in CRITERIOS ? (sp.ag as Criterio) : "evento";
   if (sp.ev) redirect(`/eventos/${encodeURIComponent(sp.ev)}`);
-  const notas = notasT || [];
+  // Quem trabalha na mesa do juiz alterna entre a própria mesa e a dele (16/12/2026).
+  const auxilia = !eu.magistrado && !eu.visitante && (await auxiliaOJuiz(u));
+  const naMesaDoJuiz = auxilia && sp.de === "juiz";
+  const titular = naMesaDoJuiz ? await juizTitular() : null;
+  const notasDele = titular ? await seguro(Promise.all(titular.emails.map((e) => getNotas(e))).then((l) => l.flat())) : null;
+  const notas = (naMesaDoJuiz ? notasDele : notasT) || [];
   const provs = provsT || [];
   const preparo = preparoT?.lista || [];
   const fichas = fichasT || [];
   const fichaMinha = fichas.find((f) => f.email.trim().toLowerCase() === u.email.toLowerCase());
   const chefeContadoria = !eu.magistrado && !eu.chefia && /chefe de contadoria/i.test(`${fichaMinha?.cargo || ""} ${fichaMinha?.perfil || ""}`);
-  const cab = (sub: string) => <CabPagina titulo="Minha mesa" sub={`${saudacao()}, ${eu.nome.split(" ")[0]}. ${diaLongo(hoje)}.${sub ? ` ${sub}` : ""}`} />;
+  const cab = (sub: string) => (
+    <CabPagina titulo={naMesaDoJuiz ? "Mesa do juiz" : "Minha mesa"} sub={`${saudacao()}, ${eu.nome.split(" ")[0]}. ${diaLongo(hoje)}.${sub ? ` ${sub}` : ""}`}>
+      {auxilia && (
+        <nav className="mesa-troca" aria-label="De quem é a mesa">
+          <Link href="/mesa" aria-current={naMesaDoJuiz ? undefined : "page"}>Minha mesa</Link>
+          <Link href="/mesa?de=juiz" aria-current={naMesaDoJuiz ? "page" : undefined}>Mesa do juiz</Link>
+        </nav>
+      )}
+    </CabPagina>
+  );
   const erro = !provsT && <Vazio tom="erro">Não foi possível ler as providências agora. Tente de novo em alguns minutos.</Vazio>;
 
   /* ---------------- Mesa do magistrado (o juiz visitante vê a mesma mesa, em leitura) ---------------- */
-  if (eu.magistrado || eu.visitante) {
+  if (eu.magistrado || eu.visitante || naMesaDoJuiz) {
     const leitor = eu.visitante;
+    // As anotações do juiz são vistas por mais alguém? (campo "Trabalham na mesa do juiz" da aba Unidade)
+    const compartilhada = eu.magistrado && (await getUnidade()).naMesaDoJuiz.length > 0 && Boolean((await juizTitular())?.emails.includes(u.email.toLowerCase()));
     const [filaT, avisosT, pautaT, numerosT, meu, comandosT, setoresT, juizes] = await Promise.all([
       seguro(getFila(0)), seguro(getAvisos()), seguro(getPauta(hoje, 1)), seguro(getNumeros()),
-      ehMeuNome(u, eu.nome), seguro(getComandos()), setoresProvidencia(), nomesJuizes(),
+      titular ? titular.eh : ehMeuNome(u, eu.nome), seguro(getComandos()), setoresProvidencia(), nomesJuizes(),
     ]);
     const fila = filaT?.pedidos || [];
     const urgentes = fila.filter((p) => p.cor === "urgente");
@@ -308,7 +328,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
 
     const pedidos = fila.slice(0, 40) as Pedido[];
     const linhas = (l: Providencia[]) => l.map((p) => (
-      <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={nomeEv.get(p.eventoId) || ""} euNome={eu.nome} magistrado={!leitor} equipe={equipe} podeMover={!leitor} podeAssumir={!leitor && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
+      <LinhaProv key={p.id} p={p} hoje={hoje} eventoNome={nomeEv.get(p.eventoId) || ""} euNome={eu.nome} magistrado={!leitor} equipe={equipe} podeMover={!leitor} podeAssumir={!leitor && !naMesaDoJuiz && comServidor(p) && Boolean(p.setorDestino) && !p.responsavel && meusSetores.includes(p.setorDestino)} />
     ));
     const naUnidade = provs.filter(aberta);
     const meses = numerosT?.meses || [];
@@ -331,15 +351,15 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
                   <div className="prov-desc" style={{ fontSize: 15 }}>{p.ato}</div>
                   <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · <span className="tn" style={{ whiteSpace: "nowrap" }}>{apresentarProcesso(p.processo)}</span> · {p.recebido.replace(/^(\d{2}\/\d{2})\/\d{4} (\d{1,2}:\d{2}).*$/, "$1 às $2")}</div>
                 </div>
-                {!leitor && <DeslizarAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
+                {eu.magistrado && <DeslizarAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
               </li>
             ))}
           </ul>
         ),
       },
-      ...(leitor ? [] : [{ id: "comigo", tambem: ["providencias"], titulo: "Providências com você", n: minhasJuiz.length, resumo: minhasJuiz.length ? primeira(minhasJuiz, eu.nome) : "Ninguém pediu nada a você.", alerta: prazos(minhasJuiz, hoje), conteudo: linhas(minhasJuiz) }]),
+      ...(leitor ? [] : [{ id: "comigo", tambem: ["providencias"], titulo: naMesaDoJuiz ? "Providências com o juiz" : "Providências com você", n: minhasJuiz.length, resumo: minhasJuiz.length ? primeira(minhasJuiz, eu.nome) : naMesaDoJuiz ? "Ninguém pediu nada a ele." : "Ninguém pediu nada a você.", alerta: prazos(minhasJuiz, hoje), conteudo: linhas(minhasJuiz) }]),
       { id: "conferir", titulo: "Para conferir", n: conferir.length, resumo: conferir.length ? `Cumpridas por ${distribuicao(conferir)}` : "Nada aguardando conferência.", conteudo: linhas(conferir) },
-      ...(leitor ? [] : [{ id: "pedidas", titulo: "Pedidas por você", n: pedidasJuiz.length, resumo: pedidasJuiz.length ? `Com ${distribuicao(pedidasJuiz)}` : "Nenhum pedido seu em aberto.", alerta: prazos(pedidasJuiz, hoje), conteudo: linhas(pedidasJuiz) }]),
+      ...(leitor ? [] : [{ id: "pedidas", titulo: naMesaDoJuiz ? "Pedidas pelo juiz" : "Pedidas por você", n: pedidasJuiz.length, resumo: pedidasJuiz.length ? `Com ${distribuicao(pedidasJuiz)}` : naMesaDoJuiz ? "Nenhum pedido dele em aberto." : "Nenhum pedido seu em aberto.", alerta: prazos(pedidasJuiz, hoje), conteudo: linhas(pedidasJuiz) }]),
       {
         id: "pauta", titulo: "Pauta de hoje", n: pautaHoje.length,
         resumo: proxAud ? `Próxima às ${hora(proxAud.start.toISOString())}: ${proxAud.title}` : pautaHoje.length ? "Todas encerradas." : pautaT ? "Pauta livre hoje." : "A pauta não pôde ser lida agora.",
@@ -349,39 +369,39 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
         id: "despachos", titulo: "Despachos com advogados", n: despachosProximos.length,
         resumo: despachosProximos[0] ? `Próximo: ${rotuloDesp(despachosProximos[0].inicio)}` : "Nenhum marcado.",
         alerta: despHoje.length ? `${despHoje.length} hoje` : undefined,
-        conteudo: <>{despachosProximos.map((d) => <LinhaAba key={d.id} t={d.titulo.replace(/^Despacho\s*[–-]\s*/, "")} d={d.processo || undefined} v={rotuloDesp(d.inicio)} />)}{!leitor && <PeAba><Link href="/magistrado#desp">Ver na Área do magistrado</Link></PeAba>}</>,
+        conteudo: <>{despachosProximos.map((d) => <LinhaAba key={d.id} t={d.titulo.replace(/^Despacho\s*[–-]\s*/, "")} d={d.processo || undefined} v={rotuloDesp(d.inicio)} />)}{eu.magistrado && <PeAba><Link href="/magistrado#desp">Ver na Área do magistrado</Link></PeAba>}</>,
       },
       {
         id: "avisos", titulo: "Avisos a validar", n: avisosPend.length,
         resumo: avisosPend[0] ? `${avisosPend[0].titulo}${avisosPend[0].por ? `, enviado por ${avisosPend[0].por.split(" ")[0]}` : ""}` : "Nenhum aviso esperando.",
-        conteudo: <>{avisosPend.map((a) => <LinhaAba key={a.id} t={a.titulo} d={a.por ? `Enviado por ${a.por}` : undefined} />)}{!leitor && <PeAba><Link href="/magistrado#valid">Validar na Área do magistrado</Link></PeAba>}</>,
+        conteudo: naMesaDoJuiz ? <div className="ap-c">{avisosPend.map(({ email: _e, ...a }) => <AvisoItem key={a.id} a={a} magistrado podeEditar podeTirar publicaDireto />)}</div> : <>{avisosPend.map((a) => <LinhaAba key={a.id} t={a.titulo} d={a.por ? `Enviado por ${a.por}` : undefined} />)}{!leitor && <PeAba><Link href="/magistrado#valid">Validar na Área do magistrado</Link></PeAba>}</>,
       },
       {
         id: "unidade", tambem: ["ms-canal"], titulo: "Toda a unidade", n: naUnidade.length, sempre: true,
         resumo: naUnidade.length ? `Com ${distribuicao(naUnidade.filter(comServidor)) || "ninguém; tudo cumprido"}` : "Nada em aberto.", alerta: prazos(naUnidade, hoje),
-        conteudo: <div className="ap-c"><CargaUnidade provs={provs} fichas={fichas} hoje={hoje} /><CanalConsolidado provs={provs} demais={demais} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={meusSetores} leitor={leitor} ag={ag} equipe={equipe} /></div>,
+        conteudo: <div className="ap-c"><CargaUnidade provs={provs} fichas={fichas} hoje={hoje} /><CanalConsolidado provs={provs} demais={demais} eventos={eventos} hoje={hoje} euNome={eu.nome} meusSetores={naMesaDoJuiz ? [] : meusSetores} leitor={leitor} ag={ag} equipe={equipe} de={naMesaDoJuiz ? "juiz" : ""} /></div>,
       },
       {
         id: "numeros", titulo: "Números do TJMG", n: ultimo?.pendentes || 0, resumo: ultimo ? `Processos no acervo, em ${rotuloMes(ultimo.mes)}` : "Ainda não carregados.",
         conteudo: <><div className="ap-c"><GraficoMesa meses={meses.map((m) => ({ mes: m.mes, rot: rotuloMes(m.mes), pendentes: m.pendentes, conclusos: m.conclusosDecisao + m.conclusosJulgamento, baixados: m.baixados, casosNovos: m.casosNovos }))} /></div><PeAba><Link href="/numeros">Todos os números</Link></PeAba></>,
       },
-      abaNotas(notas, hoje),
+      abaNotas(notas, hoje, naMesaDoJuiz ? "auxiliar" : compartilhada ? "juiz" : ""),
     ];
 
     return (
       <main className="pagina">
         <AtualizarSozinha />
-        {cab(leitor ? "Visão de leitura: você acompanha a unidade, sem alterar nada." : "")}
+        {cab(leitor ? "Visão de leitura: você acompanha a unidade, sem alterar nada." : naMesaDoJuiz ? "O que você fizer aqui fica registrado com o seu nome; só o juiz marca “Assinado”." : "")}
         {erro}
         <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo gerenciaTudo={!leitor} leitor={leitor} hoje={hoje} />
         <div className="mesa-main pag-abas">
-          {!leitor && (
+          {eu.magistrado && (
             <details className="comp-novo">
               <summary className="btn btn-principal">Nova providência</summary>
               <FormProvidencia equipe={equipe} setores={setoresT} juizes={juizes} comandos={comandosT || []} eventos={eventos.filter((e) => eventoAtivo(e, hoje)).map((e) => ({ id: e.id, nome: e.nome }))} />
             </details>
           )}
-          <AbasPaisagem abas={faltou(abas, { assinar: !filaT, comigo: !provsT, conferir: !provsT, pedidas: !provsT, unidade: !provsT, pauta: !pautaT, despachos: !despachosT, avisos: !avisosT, numeros: !numerosT, notas: !notasT })} rotulo="Partes da sua mesa" inicial={sp.ag ? "unidade" : ""} />
+          <AbasPaisagem abas={faltou(abas, { assinar: !filaT, comigo: !provsT, conferir: !provsT, pedidas: !provsT, unidade: !provsT, pauta: !pautaT, despachos: !despachosT, avisos: !avisosT, numeros: !numerosT, notas: naMesaDoJuiz ? !notasDele : !notasT })} rotulo={naMesaDoJuiz ? "Partes da mesa do juiz" : "Partes da sua mesa"} inicial={sp.ag ? "unidade" : ""} />
         </div>
       </main>
     );

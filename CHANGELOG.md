@@ -2,6 +2,14 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-16 — versão 2.24
+
+- **Folha Agenda do Início:** calendário e lista no mesmo quadro. A lista traz os próximos dias (compromissos do juiz, feriados, plantão, férias e aniversários); tocar num dia mostra só o que há nele, e os filtros valem para os dois lados. Plantões e feriados do município continuam vindo da aba **Unidade**.
+- **Folha Gabinete em três abas:** Avisos (texto inteiro ao lado dos títulos), Fotos (inteiras, com miniaturas e tela cheia) e Quem está na unidade (férias e aniversários).
+- **A assessoria na mesa do juiz (opcional, desligado de fábrica):** quem o juiz indicar alterna entre "Minha mesa" e "Mesa do juiz". Vê tudo e age: confere, finaliza, reabre, atribui, cancela e edita providências, valida avisos e encerra eventos, com o próprio nome no histórico. **Só o juiz marca "Assinado".** **Atenção:** a pessoa também lê, marca e apaga as **anotações pessoais do juiz**, e elas não registram quem mexeu.
+- **Corrigido:** o acento das maiúsculas aparecia cortado nos títulos do Início; a folha seguinte podia cobrir a atual quando o conteúdo encolhia.
+- **O que a unidade precisa fazer:** nada para as folhas. Para ligar a mesa do juiz, acrescente na aba **Unidade** da planilha uma linha com o campo **Trabalham na mesa do juiz (e-mails)** e, ao lado, o e-mail da pessoa como está na aba Acessos (mais de um, separados por vírgula). Vale em até 5 minutos; para desligar, apague o valor. Se houver mais de um juiz pleno na aba Acessos, a variável `MAGISTRADO_EMAILS` precisa dizer quem é o titular. Apps Script: **não**.
+
 ## 2026-12-16 — versão 2.23
 
 - **Editar a providência antes de alguém assumir:** quem escreveu (e esqueceu algo) agora corrige o próprio pedido. No pedido a um **setor**, até alguém assumir; o setor de destino não muda e todos dele recebem o e-mail "Providência alterada". No pedido a uma **pessoa**, enquanto estiver pendente. O juiz continua podendo editar o que está em aberto. Depois disso, use "Responder".

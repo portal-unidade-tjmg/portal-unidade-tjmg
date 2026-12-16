@@ -32,6 +32,7 @@ const UNIDADE_CAMPOS = [
   ['Pasta de fotos (Drive)', 'Preenchido sozinho na primeira foto enviada'],
   ['Planilha de produtividade do gabinete', 'Link da planilha de controle de minutas (uma aba por mês). Vazio = painel desligado'],
   ['Publicam avisos sem validação (nomes)', 'Nomes, separados por vírgula (além de assessores e chefe de secretaria)'],
+  ['Trabalham na mesa do juiz (e-mails)', 'E-mail da assessoria que vê e age na mesa do juiz, inclusive nas anotações dele (só não marca Assinado). Vazio = ninguém'],
   ['Aniversário do município (dd/mm)', 'Ex.: 12/12'],
   ['Plantões', 'Ex.: 29/01/2027 a 05/02/2027; 26/03/2027 a 02/04/2027'],
   ['Outros feriados municipais', 'Ex.: 15/08/2027 Padroeira; 08/12/2027 Imaculada Conceição'],
