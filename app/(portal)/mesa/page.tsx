@@ -248,7 +248,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
     seguro(getNotas(u.email)),
     seguro(getEventos()),
     searchParams,
-    eu.magistrado ? seguro(nomesEquipe()) : Promise.resolve(null),
+    seguro(nomesEquipe()), // o servidor também precisa: edita os próprios pedidos antes de alguém assumir
   ]);
   const equipe = equipeT || [];
   // O juiz sempre recebe o que é pedido ao setor "Juiz", mesmo que a ficha dele esteja com outro e-mail.
@@ -448,7 +448,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
   }
 
   const linhas = (l: Providencia[], o: { mover?: boolean; assumir?: boolean; abrir?: boolean } = {}) => l.map((p) => (
-    <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} magistrado={false} podeMover={o.mover} podeAssumir={o.assumir} abrir={o.abrir && !jaEncaminhada(p)} />
+    <LinhaProv key={p.id} p={p} hoje={hoje} euNome={eu.nome} magistrado={false} equipe={equipe} podeMover={o.mover} podeAssumir={o.assumir} abrir={o.abrir && !jaEncaminhada(p)} />
   ));
   const urgPrep = agora.filter((i) => i.k.startsWith("0")).length;
   const carga = eu.chefia ? { titulo: "Secretaria", prefixo: "Secretaria" } : chefeContadoria ? { titulo: "Contadoria", prefixo: "Contadoria" } : null;
