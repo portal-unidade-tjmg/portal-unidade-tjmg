@@ -70,10 +70,3 @@ export function rotuloMes(aaaamm: string, longo = false) {
   }
   return `${NOMES[m - 1]}/${String(a).slice(2)}`;
 }
-
-/** Soma de um campo de fluxo nos 12 meses que terminam no índice i (ou menos, se não houver). */
-export function soma12(meses: MesNumeros[], i: number, campo: (typeof CAMPOS)[number]) {
-  let s = 0;
-  for (let k = Math.max(0, i - 11); k <= i; k++) s += meses[k][campo];
-  return { soma: s, completos: i >= 11 };
-}

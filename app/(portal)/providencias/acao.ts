@@ -196,7 +196,7 @@ export async function interagirProvidencia(antes: EstadoProv, f: FormData): Prom
   const r = await gravarProvidencia(op as "assumir" | "comentar" | "devolver" | "atribuir" | "apoio", { id, nota: nota || undefined, alvo: alvo || undefined, por: eu.nome });
   if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
   revalidar();
-  return { ok: true, vez: (antes.vez || 0) + 1 };
+  return { ok: true, vez: (antes.vez || 0) + 1, avisado: r.avisado };
 }
 
 /**

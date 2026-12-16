@@ -24,11 +24,13 @@ import { Vazio } from "@/components/Vazio";
 import { deHoje, getAniversariantes, getModo, getParabens, msgPadrao, recebeFaixa, textoDe } from "@/lib/aniversarios";
 import { getUnidade } from "@/lib/unidade";
 import { CartaoAniversario, FaixaParabens } from "@/components/Parabens";
-import { IconeExterno, IconeSeta, IconeEscudo, IconeMonitor, IconeDocumento, IconePessoa, IconePredio } from "@/components/icones";
+import { IconeExterno, IconeEscudo, IconeMonitor, IconeDocumento, IconePessoa, IconePredio } from "@/components/icones";
 import { HeroInicio, type Criticos, type Parte } from "@/components/inicio/HeroInicio";
 import { acessoRaioX } from "@/lib/papel";
 import { rodadaAtual } from "@/lib/raiox";
 import { criticos } from "@/lib/raiox-modelo";
+import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
+import { LinhaAba, PeAba } from "@/components/Paisagem";
 import { Camadas } from "@/components/inicio/Camadas";
 
 /** Terceira linha do topo (apagada): quantos compromissos hoje e o próximo. */
@@ -103,20 +105,12 @@ export default async function Inicio() {
   const nFila = fila?.pedidos.length;
   const nFora = fora?.agora.length;
   const atalhos = [
-    ...SISTEMAS[0].links.map((l) => ({ ...l, icone: l.sigla === "SEEU" ? <IconeEscudo size={21} /> : l.sigla === "PJe" ? <IconeMonitor size={21} /> : <IconeDocumento size={21} /> })),
-    ...SISTEMAS[1].links.map((l) => ({ ...l, icone: l.sigla === "BNMP" ? <IconePessoa size={21} /> : <IconePredio size={21} /> })),
+    ...SISTEMAS[0].links.map((l) => ({ ...l, icone: l.sigla === "SEEU" ? <IconeEscudo size={26} /> : l.sigla === "PJe" ? <IconeMonitor size={26} /> : <IconeDocumento size={26} /> })),
+    ...SISTEMAS[1].links.map((l) => ({ ...l, icone: l.sigla === "BNMP" ? <IconePessoa size={26} /> : <IconePredio size={26} /> })),
   ];
 
   const prepPorId = new Map((preparo?.lista || []).map((x) => [x.aud.id, x]));
   const nConferirPrep = rp ? rp.total - rp.prontas : 0;
-  const SELOS: Record<string, [string, string, string]> = {
-    eproc: ["ep", "#2F5D4C", "#E7EFEA"],
-    PJe: ["PJ", "#2E4F7A", "#E6ECF4"],
-    SEEU: ["SE", "#8E2F24", "#F5E6E3"],
-    "2º grau": ["2º", "#5B4A7A", "#ECE8F3"],
-    PDPJ: ["PD", "#8A5A12", "#F6EEDD"],
-    BNMP: ["BN", "#3B3934", "#ECE9E2"],
-  };
   const descSis = (l: { sigla?: string; desc: string }) =>
     l.sigla === "PDPJ" ? "SISBAJUD, RENAJUD e outros" : l.sigla === "2º grau" ? "Recursos no TJMG" : l.sigla === "eproc" ? "Processos eletrônicos" : l.sigla === "PJe" ? "Processos antigos" : l.sigla === "BNMP" ? "Mandados de prisão" : l.desc;
 
@@ -135,6 +129,81 @@ export default async function Inicio() {
     { id: "agenda", nome: "Agenda", frase: "Compromissos do juiz em sete dias e o calendário de feriados, plantões e férias.", num: proxima ? hm(proxima.start) : String(semana.length), texto: proxima ? "próximo compromisso de hoje" : "compromissos do juiz em 7 dias" },
     { id: "gabinete", nome: "Gabinete", frase: "Avisos do gabinete, fotos da comarca e quem está na unidade.", num: mural ? String(mural.avisos.length) : "–", texto: `avisos do gabinete${nFora ? ` · ${nFora} de férias` : ""}` },
     { id: "noticias", nome: "Notícias", frase: "O que saiu no TJMG, no STJ e no STF.", num: "3", texto: "tribunais acompanhados" },
+  ];
+
+  // Folha "Hoje" em abas sobre a paisagem, como a Minha mesa (16/12/2026); as folhas e o movimento continuam.
+  const abasHoje: AbaPaisagem[] = [
+    {
+      id: "hoje", titulo: "Hoje na unidade", n: (nPauta || 0), sempre: true, resumo: proxima ? `Próximo às ${hm(proxima.start)}: ${proxima.title}` : nPauta ? "Todos encerrados." : "Pauta livre no gabinete.",
+      conteudo: <>
+            {/* resumo do dia: só os totais; horários e processos ficam na Pauta */}
+            {(() => {
+              const turno = (d: Date) => { const h = Number(hm(d).slice(0, 2)); return h < 12 ? 0 : h < 18 ? 1 : 2; };
+              const conta = (l: Date[]) => [0, 1, 2].map((t) => l.filter((d) => turno(d) === t).length);
+              const desp = dia?.audiencias.filter((a) => a.tipo === "despacho") || [];
+              const auds = dia?.audiencias.filter((a) => a.tipo === "crime" || a.tipo === "civel" || a.tipo === "audiencia") || [];
+              const outros = dia?.audiencias.filter((a) => a.tipo === "reuniao" || a.tipo === "outro") || [];
+              const linhas: [string, string, string, Date[]][] = [
+                ["despacho", "despachos", "/pauta", desp.map((a) => a.start)],
+                ["audiência no gabinete", "audiências no gabinete", "/pauta", auds.map((a) => a.start)],
+              ];
+              if (outros.length) linhas.push(["outro compromisso", "outros compromissos", "/pauta", outros.map((a) => a.start)]);
+              const prox = (dia?.audiencias || []).map((a) => ({ t: a.start, nome: a.title }))
+                .filter((x) => x.t.getTime() > agoraMs).sort((a, b) => a.t.getTime() - b.t.getTime())[0];
+              const am = pauta?.dias[1];
+              const amAud = am?.audiencias.filter((a) => a.tipo !== "despacho").length || 0;
+              const amDesp = am?.audiencias.filter((a) => a.tipo === "despacho").length || 0;
+              if (!dia) return <p className="c-vazio erro">Não foi possível ler a agenda agora.</p>;
+              return (
+                <div className="c-turnos">
+                  <table>
+                    <thead><tr><th><span className="sr-only">Compromisso</span></th><th>Manhã</th><th>Tarde</th><th>Noite</th></tr></thead>
+                    <tbody>
+                      {linhas.map(([um, varios, href, l]) => {
+                        const n = conta(l);
+                        return (
+                          <tr key={varios} className={l.length ? "" : "zero"}>
+                            <th scope="row"><Link href={href}><b className="tn">{l.length}</b> {l.length === 1 ? um : varios}</Link></th>
+                            {n.map((x, k) => <td key={k} className={`tn${x ? "" : " z"}`}>{x || "—"}</td>)}
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                  <p className="c-turnos-pe">
+                    <span>{prox ? <>Próximo: <b className="tn">{hm(prox.t)}</b> · {prox.nome}</> : "Nada mais hoje."}</span>
+                    {am && <span className="muted">amanhã: {amAud} {amAud === 1 ? "audiência" : "audiências"}{amDesp ? ` · ${amDesp} ${amDesp === 1 ? "despacho" : "despachos"}` : ""}</span>}
+                  </p>
+                </div>
+              );
+            })()}
+        <PeAba><Link href="/pauta">Ver a pauta</Link></PeAba>
+      </>,
+    },
+    {
+      id: "mesa", titulo: "Minha mesa", n: comigo, resumo: comigo ? mesaNota : "Nada com você agora.", alerta: mesaUrg ? "Há urgente" : undefined,
+      conteudo: <>
+        {eu.magistrado && fila?.pedidos.slice(0, 3).map((p) => <LinhaAba key={`${p.recebido}-${p.processo}`} t={p.ato} d={`Para assinar · pedido por ${p.servidor} · ${p.processo}`} v={p.urgencia || undefined} forte={p.cor === "urgente"} />)}
+        {minhasProv.slice(0, 4).map((p) => <LinhaAba key={p.id} t={p.comando || p.descricao} d={`${p.comando ? `${p.descricao} · ` : ""}pedido por ${p.por.split(" ")[0]}`} v={p.prazo ? ddmm(p.prazo) : p.urgente ? "urgente" : undefined} forte={p.urgente || Boolean(p.prazo && p.prazo <= hoje)} />)}
+        <PeAba><Link href="/mesa">Abrir a Minha mesa</Link></PeAba>
+      </>,
+    },
+    {
+      id: "ferias", tambem: ["fora"], titulo: "Férias", n: nFora || 0, sempre: true, resumo: nFora ? fora!.agora.map((f) => `${f.nome.split(" ")[0]}, até ${ddmm(f.fim)}`).join(" · ") : "Equipe completa hoje.",
+      conteudo: <>
+        {!fora && <PeAba>Não foi possível ler a escala agora.</PeAba>}
+        {fora?.agora.map((f) => <LinhaAba key={f.nome + f.inicio} t={f.nome} d={f.substituto ? `Responde: ${f.substituto.split(";").map((x) => x.trim()).filter(Boolean).join(", ")}` : undefined} v={`até ${ddmm(f.fim)}`} />)}
+        {fora?.proximas.slice(0, 5).map((f) => <LinhaAba key={f.nome + f.inicio} t={f.nome} d="Próximas férias" v={`${ddmm(f.inicio)} a ${ddmm(f.fim)}`} />)}
+        <PeAba><Link href="/equipe">Ver a equipe</Link></PeAba>
+      </>,
+    },
+    {
+      id: "preparo", titulo: "Preparo das audiências", n: nConferirPrep, resumo: !rp ? "Não carregado agora." : nConferirPrep ? `${rp.prontas} de ${rp.total} prontas nos próximos 60 dias` : "Todas prontas.", alerta: rp?.alerta ? `${rp.alerta} em até 7 dias` : undefined,
+      conteudo: <>
+        {(preparo?.lista || []).filter((x) => x.prep.situacao !== "pronta").slice(0, 6).map((x) => <LinhaAba key={x.prep.id} t={x.aud.title} d={[x.aud.proc, x.prep.responsavel ? `com ${x.prep.responsavel.split(" ")[0]}` : "sem responsável"].filter(Boolean).join(" · ")} v={ddmm(x.dia)} forte={x.alerta} />)}
+        <PeAba><Link href="/pauta/preparo">Conferir o preparo{nConferirPrep > 6 ? ` das ${nConferirPrep}` : ""}</Link></PeAba>
+      </>,
+    },
   ];
 
   return (
@@ -173,124 +242,19 @@ export default async function Inicio() {
               );
             })}
 
-      <ul className="c-kpis rh-rv">
-        <li>
-          {/* O que é de cada um fica na Minha mesa (pedido de 13/12/2026): aqui, só quantas coisas estão com a pessoa. */}
-          <Link href="/mesa" className={`c-kpi${mesaUrg ? " urg" : ""}`}>
-            <span className="c-kpi-r">Minha mesa</span>
-            <span className="c-kpi-v tn">{comigo}</span>
-            <span className="c-kpi-n">{comigo ? mesaNota : "Nada com você agora"}</span>
-          </Link>
-        </li>
-        <li>
-          <Link href="/pauta" className="c-kpi">
-            <span className="c-kpi-r">Compromissos hoje</span>
-            <span className="c-kpi-v tn">{nPauta ?? "–"}</span>
-            <span className="c-kpi-n">{proxima ? `Próximo às ${hm(proxima.start)}` : nPauta ? "Todos encerrados" : "Pauta livre"}</span>
-          </Link>
-        </li>
-        <li>
-          <a href="#fora" className="c-kpi">
-            <span className="c-kpi-r">Servidores de férias</span>
-            <span className="c-kpi-v tn">{nFora ?? "–"}</span>
-            <span className="c-kpi-n">{nFora ? fora!.agora.map((f) => f.nome.split(" ")[0]).join(", ") : "Equipe completa"}</span>
-          </a>
-        </li>
-        <li>
-          <Link href="/pauta/preparo" className={`c-kpi${rp?.alerta ? " atencao" : ""}`}>
-            <span className="c-kpi-r">Preparo a conferir</span>
-            <span className="c-kpi-v tn">{rp ? nConferirPrep : "–"}</span>
-            <span className="c-kpi-n">{rp ? (rp.alerta ? `${rp.alerta} em até 7 dias` : "Próximos 60 dias") : "Não carregado"}</span>
-          </Link>
-        </li>
-      </ul>
-
-            <div className="c-grade">
-              <div className="c-principal">
-          <section aria-labelledby="pauta" className="rh-rv painel">
-            <div className="painel-topo">
-              <h2 id="pauta">Pauta de hoje</h2>
-              <Link href="/pauta">Próximas duas semanas</Link>
-            </div>
-            <div className="tabela-rolar">
-              <table className="c-pauta">
-                <thead>
-                  <tr><th>Horário</th><th>Compromisso</th><th>Situação</th><th>Preparo</th></tr>
-                </thead>
-                <tbody>
-                  <tr className="c-grupo"><td colSpan={4}>GABINETE{dia ? <span> {dia.audiencias.length === 1 ? "1 compromisso" : `${dia.audiencias.length} compromissos`}</span> : null}</td></tr>
-                  {!dia && <tr><td colSpan={4} className="c-vazio erro">Não foi possível ler a agenda agora.</td></tr>}
-                  {dia && dia.audiencias.length === 0 && <tr><td colSpan={4} className="c-vazio">Nenhum compromisso hoje.</td></tr>}
-                  {dia?.audiencias.map((a) => {
-                    const est = estadoDe(a, agoraMs);
-                    const ehProx = proxima?.id === a.id;
-                    const pr = prepPorId.get(a.id);
-                    return (
-                      <tr key={a.id} className={`${est}${ehProx ? " proxima" : ""}`}>
-                        <td className="tn c-hora">{hm(a.start)}<small>{hm(a.end)}</small></td>
-                        <td>{a.title}<small>{TIPOS[a.tipo]}</small></td>
-                        <td><span className={`etq-c ${ehProx ? "verde" : est === "atual" ? "vermelho" : "cinza"}`}>{ehProx ? "Próxima" : est === "atual" ? "Agora" : est === "passou" ? "Encerrada" : "Agendada"}</span></td>
-                        <td>
-                          {pr ? (
-                            <Link href="/pauta/preparo" className={`etq-c ${pr.prep.situacao === "pronta" ? "verde" : pr.prep.situacao === "risco" ? "vermelho" : "ambar"}`}>
-                              {pr.prep.situacao === "pendente" && !pr.prep.responsavel ? "Sem responsável" : SIT_PREP[pr.prep.situacao]}
-                            </Link>
-                          ) : (
-                            <span className="muted c-na">Não se aplica</span>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  <tr className="c-grupo"><td colSpan={4}>CEJUSC</td></tr>
-                  <tr><td colSpan={4} className="c-vazio">A agenda do CEJUSC aparecerá aqui. Disponível em breve.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-
-              </div>
-              <aside className="c-lateral" aria-label="Consulta rápida">
-          {rp && rp.total > 0 && (
-            <Link href="/pauta/preparo" className="rh-rv painel c-anel" aria-label={`Preparo das audiências: ${rp.prontas} de ${rp.total} prontas`}>
-              <svg width="84" height="84" viewBox="0 0 36 36" aria-hidden="true">
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke="#EDEDED" strokeWidth="3.5" />
-                <circle cx="18" cy="18" r="15.9" fill="none" stroke={rp.alerta ? "#C2180A" : "#1351B4"} strokeWidth="3.5" strokeDasharray={`${Math.round((rp.prontas / rp.total) * 100)} 100`} transform="rotate(-90 18 18)" />
-                <text x="18" y="20.5" textAnchor="middle" fontSize="8" fontWeight="700" fill="#071D41">{rp.prontas}/{rp.total}</text>
-              </svg>
-              <span>
-                <b>Preparo das audiências</b>
-                <small>{rp.total === rp.prontas ? "Todas prontas" : `${rp.prontas} de ${rp.total} prontas`}{rp.alerta ? ` · ${rp.alerta} em até 7 dias` : ""}</small>
-                <em>Conferir →</em>
-              </span>
-            </Link>
-          )}
-
-          <section aria-labelledby="sistemas" className="rh-rv painel">
-            <div className="painel-topo">
-              <h2 id="sistemas">Sistemas</h2>
-              <span className="muted c-nota">Abrem em nova aba</span>
-            </div>
-            <div className="c-sis">
-              {atalhos.map((l) => {
-                const [sig, cor, fundo] = SELOS[l.sigla || ""] || [String(l.sigla || l.nome).slice(0, 2), "#3B3934", "#ECE9E2"];
-                return (
-                  <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="c-sis-item">
-                    <span className="c-sis-topo">
-                      <span className="c-selo" style={{ color: cor, background: fundo, borderColor: cor + "33" }} aria-hidden="true">{sig}</span>
-                      <IconeExterno size={13} />
-                    </span>
-                    <b>{l.sigla === "2º grau" ? "eproc 2º grau" : l.sigla}</b>
-                    <span>{descSis(l)}</span>
+            <div className="rh-rv"><AbasPaisagem abas={abasHoje} rotulo="A unidade hoje" inicial="hoje" /></div>
+            <nav className="rh-rv sis" aria-labelledby="sistemas">
+              <div className="sis-t"><h2 id="sistemas">Sistemas</h2><Link href="/sistemas">Todos os sistemas e serviços</Link></div>
+              <div className="sis-f">
+                {atalhos.map((l) => (
+                  <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" title="Abre em nova aba">
+                    {l.icone}
+                    <span><b>{l.sigla === "2º grau" ? "eproc 2º grau" : l.sigla}</b><small>{descSis(l)}</small></span>
+                    <IconeExterno size={14} />
                   </a>
-                );
-              })}
-            </div>
-            <Link href="/sistemas" className="painel-pe">Todos os sistemas e serviços <IconeSeta size={14} /></Link>
-          </section>
-
-              </aside>
-            </div>
+                ))}
+              </div>
+            </nav>
           </div>
         </section>
         <div className="folga" aria-hidden="true" />

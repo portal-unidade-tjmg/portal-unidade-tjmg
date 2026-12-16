@@ -237,3 +237,12 @@
   .mesa-abas-ind, .desliza::before, .desliza-bola { transition: none; }
 }
 .mesa-main, .mesa-abas, .mesa-painel { min-width: 0; }
+
+/* Tarefas cumpridas, à espera da conferência (16/12/2026): fechada; abre ao toque. */
+.ms-cumpridas { margin: 14px 0; }
+.ms-cumpridas > summary { cursor: pointer; list-style: none; }
+.ms-cumpridas > summary::-webkit-details-marker { display: none; }
+.ms-cumpridas:not([open]) > summary.pv-caixa-topo { border-radius: 19px; border-bottom: 0; }
+.ms-cumpridas-ok { color: #2e7d4f; }
+.ms-cumpridas-seta { margin-left: auto; transition: transform .15s; }
+.ms-cumpridas[open] .ms-cumpridas-seta { transform: rotate(90deg); }

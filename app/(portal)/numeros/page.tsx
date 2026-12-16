@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/lib/user";
-import { getNumeros, painelTJMG, rotuloMes, soma12, type MesNumeros } from "@/lib/numeros";
+import { getNumeros, painelTJMG, rotuloMes } from "@/lib/numeros";
 import { Grafico } from "@/components/Grafico";
+import { Indicadores } from "@/components/Indicadores";
 import { Vazio } from "@/components/Vazio";
 import { IconeExterno } from "@/components/icones";
 import { getUnidade } from "@/lib/unidade";
@@ -12,31 +13,6 @@ export const metadata: Metadata = { title: "Números da comarca" };
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
 const COR = { petrol: "#2e3832", taupe: "#a8927f", azul: "#6d7f9b" };
-
-function Variacao({ atual, antes, rotulo, menosEhMelhor }: { atual: number; antes?: number; rotulo: string; menosEhMelhor?: boolean }) {
-  if (antes === undefined) return null;
-  const d = atual - antes;
-  if (d === 0) return <span className="var neutra">igual {rotulo}</span>;
-  const bom = menosEhMelhor ? d < 0 : d > 0;
-  const pct = antes ? Math.abs((d / antes) * 100) : 0;
-  return (
-    <span className={`var ${bom ? "boa" : "ruim"}`}>
-      {d > 0 ? "▲" : "▼"} {fmt(Math.abs(d))}
-      {pct >= 0.1 ? ` (${pct.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%)` : ""} {rotulo}
-    </span>
-  );
-}
-
-function Cartao({ rotulo, valor, detalhe, children }: { rotulo: string; valor: string; detalhe: string; children?: React.ReactNode }) {
-  return (
-    <div className="num-cartao">
-      <span className="num-rot">{rotulo}</span>
-      <span className="num-val tn">{valor}</span>
-      <span className="num-det">{detalhe}</span>
-      {children && <span className="num-vars">{children}</span>}
-    </div>
-  );
-}
 
 export default async function Numeros() {
   await requireUser();
@@ -54,14 +30,6 @@ export default async function Numeros() {
 
   const i = meses.length - 1;
   const u = meses[i];
-  const ant: MesNumeros | undefined = meses[i - 1];
-  const anoAntes: MesNumeros | undefined = meses.find((m) => m.mes === `${Number(u.mes.slice(0, 4)) - 1}${u.mes.slice(4)}`);
-  const inicio = meses[0];
-  const novos12 = soma12(meses, i, "casosNovos");
-  const julg12 = soma12(meses, i, "julgados");
-  const baix12 = soma12(meses, i, "baixados");
-  const iad = novos12.soma ? (baix12.soma / novos12.soma) * 100 : 0;
-  const periodo12 = `${rotuloMes(meses[Math.max(0, i - 11)].mes)} a ${rotuloMes(u.mes)}`;
   const rot = meses.map((m) => rotuloMes(m.mes));
 
   return (
@@ -81,33 +49,7 @@ export default async function Numeros() {
 
       {exemplo && <p className="aviso-exemplo">Dados de exemplo: a planilha ainda não foi ligada ao portal.</p>}
 
-      <section className="num-grade" aria-label="Situação atual">
-        <Cartao rotulo="Acervo pendente" valor={fmt(u.pendentes)} detalhe={`fim de ${rotuloMes(u.mes)}`}>
-          <Variacao atual={u.pendentes} antes={ant?.pendentes} rotulo="no mês" menosEhMelhor />
-          {anoAntes ? (
-            <Variacao atual={u.pendentes} antes={anoAntes.pendentes} rotulo="em 12 meses" menosEhMelhor />
-          ) : (
-            <Variacao atual={u.pendentes} antes={inicio.pendentes} rotulo={`desde ${rotuloMes(inicio.mes)}`} menosEhMelhor />
-          )}
-        </Cartao>
-        <Cartao rotulo="Pendentes líquidos" valor={fmt(u.pendentesLiquidos)} detalhe={`sem suspensos e arq. provisórios (${fmt(u.suspensos)})`}>
-          <Variacao atual={u.pendentesLiquidos} antes={ant?.pendentesLiquidos} rotulo="no mês" menosEhMelhor />
-        </Cartao>
-        <Cartao rotulo="Conclusos para decisão" valor={fmt(u.conclusosDecisao)} detalhe={`fim de ${rotuloMes(u.mes)}`}>
-          <Variacao atual={u.conclusosDecisao} antes={ant?.conclusosDecisao} rotulo="no mês" menosEhMelhor />
-        </Cartao>
-        <Cartao rotulo="Conclusos para julgamento" valor={fmt(u.conclusosJulgamento)} detalhe={`fim de ${rotuloMes(u.mes)}`}>
-          <Variacao atual={u.conclusosJulgamento} antes={ant?.conclusosJulgamento} rotulo="no mês" menosEhMelhor />
-        </Cartao>
-        <Cartao rotulo="Casos novos" valor={fmt(novos12.soma)} detalhe={`${periodo12} · ${fmt(u.casosNovos)} no último mês`} />
-        <Cartao rotulo="Julgados" valor={fmt(julg12.soma)} detalhe={`${periodo12} · ${fmt(u.julgados)} no último mês`} />
-        <Cartao rotulo="Baixados" valor={fmt(baix12.soma)} detalhe={`${periodo12} · ${fmt(u.baixados)} no último mês`} />
-        <Cartao
-          rotulo="Atendimento à demanda"
-          valor={`${iad.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
-          detalhe={`baixados ÷ casos novos, ${periodo12}. Acima de 100% o acervo diminui.`}
-        />
-      </section>
+      <Indicadores meses={meses.map((m) => ({ ...m, rot: rotuloMes(m.mes) }))} />
 
       <section className="num-graficos">
         <Grafico

@@ -2,6 +2,14 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-16 — versão 2.21
+
+- **Páginas em abas sobre a paisagem:** Minha mesa, Providências e a folha "Hoje" do Início mostram a quantidade, o que vem primeiro e o que está urgente em cada aba; um clique abre os detalhes logo abaixo. No celular, as abas viram uma lista. As folhas do Início e da área da advocacia continuam como eram. Para trocar a imagem, substitua `public/abas-serra.svg` (ou ajuste o nome do arquivo em `app/paisagem.css`).
+- **E-mail automático das providências, completo:** quem recebe, assume, é posto como apoio, recebe por transferência, tem a tarefa reaberta ou cancelada é avisado com o texto inteiro (processo, sistema, prazo, urgência e quem pediu). Se o nome não tem e-mail na aba Acessos, vale o da ficha na aba Equipe. O link leva à Minha mesa, mesmo para quem ainda não entrou no portal. O remetente passa a ser "Portal da Unidade".
+- **Busca e filtros em Providências** por processo, pessoa ou assunto, e caixa "Tarefas cumpridas" na mesa do servidor, com confirmação ao concluir.
+- **Números do TJMG:** indicadores dos últimos 12 meses, com a comparação com o período anterior.
+- **O que a unidade precisa fazer:** Apps Script: **sim** — colar de novo `Despachos.gs` e publicar uma nova versão do app da Web (Implantar → Gerenciar implantações → editar → Nova versão; o endereço não muda).
+
 ## 2026-12-15 — versão 2.20
 
 - **Da providência para a assinatura:** a providência de minuta (comando "Elaborar minuta", "Sentenciar" ou parecido, ou marcada "Depois de pronta, vai para a assinatura do juiz") ganha o botão **Encaminhar para assinatura**. Se o pedido já traz o ato, a urgência, o sistema e o processo, é um botão só; se não, abre a janela apenas com o que falta. O documento entra na fila do juiz (ou na conferência da chefia) e a providência fica cumprida. O formulário da providência abre esses campos ao escolher um comando de minuta. Na mesa do servidor, a caixa "Documentos prontos" mostra o que falta encaminhar.

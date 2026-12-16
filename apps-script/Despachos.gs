@@ -279,7 +279,7 @@ function tarefa_(p) {
           subject: 'Prioridade da OAB atribuída a você' + (p.processo ? ' – ' + p.processo : ''),
           body: (p.por || 'O juiz') + ' atribuiu a você o acompanhamento' + (p.processo ? ' do processo ' + p.processo : ' de um processo') +
             ' nas prioridades da OAB. A situação foi marcada como "Em andamento".\n\nPara ver: ' + UNI_().portal + '/prioridades',
-          name: 'Portal da Unidade',
+          name: REMETENTE,
         });
       } catch (err) { /* sem e-mail não trava a gravação */ }
     }
@@ -470,7 +470,7 @@ function aviso_(p) {
             subject: 'Aviso para validar – ' + p.titulo,
             body: (p.por || 'Alguém da equipe') + ' enviou um aviso para o painel do portal.\n\n' + p.titulo + '\n' + (p.texto || '') +
               '\n\nPara publicar ou recusar: ' + UNI_().portal + '/magistrado',
-            name: 'Portal da Vara',
+            name: REMETENTE,
           });
         } catch (err) { /* sem e-mail, o aviso continua na área do magistrado */ }
       }
@@ -550,6 +550,9 @@ const PROV_COLS = ['ID', 'Criada em', 'Pedida por', 'Para', 'Processo', 'Origem'
 const EVENTOS_COLS = ['ID', 'Nome', 'Processo', 'Data', 'Criado por', 'Criada em', 'Grande', 'Equipe', 'Pedidos', 'Situação'];
 const COMANDOS_COLS = ['Comando', 'Situação', 'Incluído por', 'Em'];
 const PROV_HIST_COLS = ['ID', 'Quando', 'Quem', 'Situação', 'Observação'];
+/** Nome que aparece como remetente nos e-mails à equipe. */
+const REMETENTE = 'Portal da Unidade';
+
 const PROV_SIT = ['pendente', 'andamento', 'aguardando', 'cumprida', 'ajuste', 'finalizada', 'cancelada'];
 
 function abaProv_(nome, cols) {
@@ -566,59 +569,58 @@ function abaProv_(nome, cols) {
   return aba;
 }
 
-/** E-mails cadastrados na aba Acessos para um nome (pode haver mais de um). */
-function emailsDe_(nome) {
-  const aba = planilhaMural_().getSheetByName('Acessos');
-  const n = aba.getLastRow() - 1;
-  if (n < 1) return [];
-  return aba.getRange(2, 1, n, 2).getDisplayValues()
-    .filter(function (r) { return r[1].trim() === String(nome).trim() && r[0].indexOf('@') > 0; })
-    .map(function (r) { return r[0].trim(); });
+/** Nome sem acento, caixa ou espaço sobrando, para comparar. */
+function nomeChave_(s) {
+  return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 }
 
-function avisarProv_(para, assunto, corpo) {
+/** E-mails de um nome: aba Acessos (pode haver mais de um) e, se não houver, a ficha na aba Equipe. */
+function emailsDe_(nome) {
+  const alvo = nomeChave_(nome);
+  if (!alvo) return [];
+  const buscar = function (nomeAba, colNome, colEmail) {
+    const aba = planilhaMural_().getSheetByName(nomeAba);
+    const n = aba ? aba.getLastRow() - 1 : 0;
+    if (n < 1) return [];
+    return aba.getRange(2, 1, n, Math.max(colNome, colEmail)).getDisplayValues()
+      .filter(function (r) { return nomeChave_(r[colNome - 1]) === alvo && r[colEmail - 1].indexOf('@') > 0; })
+      .map(function (r) { return r[colEmail - 1].trim(); });
+  };
+  const acessos = buscar('Acessos', 2, 1);
+  return acessos.length ? acessos : buscar('Equipe', 3, 9);
+}
+
+/** No e-mail, a linha "[Para assinatura: …]" (lib/assinatura-prov.ts) vira uma frase. Na planilha ela não muda: o site a lê. */
+function textoClaro_(t) {
+  return String(t).replace(/\[Para assinatura: ato: ([^|\]\n]*) \| urgência: [^|\]\n]* \| caminho: ([^|\]\n]*)\]/g, function (_, ato, caminho) {
+    const a = ato.trim();
+    return 'Depois de pronta, encaminhar para a ' + (/confer/i.test(caminho) ? 'conferência da chefia e a ' : '') + 'assinatura do juiz' +
+      (a && a !== 'a definir' ? ' (' + a + ')' : '') + '.';
+  });
+}
+
+/** Texto da tarefa para o e-mail. r = linha da aba Providências. */
+function tarefaTxt_(r) {
+  return r[6] + (r[4] ? '\nProcesso: ' + r[4] : '') + (r[17] ? '\nSistema: ' + r[17] : '') +
+    (r[7] ? '\nPrazo: ' + dataBr_(r[7]) : '') + (r[8] === 'SIM' ? '\nURGENTE' : '') + (r[2] ? '\nPedida por: ' + r[2] : '');
+}
+
+/**
+ * Os avisos levam à Minha mesa, onde está tudo o que é da pessoa. O link passa por /entrar para que quem
+ * ainda não fez login chegue à mesma página depois do Google. pagina: 'mesa' (padrão) ou 'providencias'.
+ */
+function avisarProv_(para, assunto, corpo, pagina) {
   const emails = emailsDe_(para);
   if (!emails.length) return 0;
   try {
     MailApp.sendEmail({
       to: emails.join(','),
       subject: assunto,
-      body: corpo + '\n\nPara ver e movimentar: ' + UNI_().portal + '/providencias',
-      name: 'Portal da Vara',
+      body: textoClaro_(corpo) + (pagina === 'providencias' ? '\n\nPara ver e movimentar: ' : '\n\nAbra a sua Minha mesa: ') + UNI_().portal + '/entrar?para=' + (pagina || 'mesa'),
+      name: REMETENTE,
     });
     return emails.length;
-  } catch (err) { return 0; }
-}
-
-/** E-mails (aba Equipe, coluna I) de quem pertence ao setor — o rótulo é "Setor" ou "Setor/Subsetor". */
-function emailsDoSetor_(setor) {
-  const aba = planilhaMural_().getSheetByName('Equipe');
-  if (!aba) return [];
-  const n = aba.getLastRow() - 1;
-  if (n < 1) return [];
-  const alvo = String(setor).trim().toLowerCase();
-  const out = [];
-  aba.getRange(2, 1, n, 9).getDisplayValues().forEach(function (r) {
-    const s = (r[0] || '').trim().toLowerCase();
-    const comSub = s + '/' + (r[1] || '').trim().toLowerCase();
-    const email = (r[8] || '').trim();
-    if ((s === alvo || comSub === alvo) && email.indexOf('@') > 0 && out.indexOf(email) < 0) out.push(email);
-  });
-  return out;
-}
-
-function avisarSetor_(setor, assunto, corpo) {
-  const emails = emailsDoSetor_(setor);
-  if (!emails.length) return 0;
-  try {
-    MailApp.sendEmail({
-      to: emails.join(','),
-      subject: assunto,
-      body: corpo + '\n\nQualquer colega do setor pode assumir: ' + UNI_().portal + '/providencias',
-      name: 'Portal da Vara',
-    });
-    return emails.length;
-  } catch (err) { return 0; }
+  } catch (err) { console.error('E-mail não enviado (' + assunto + '): ' + err); return 0; }
 }
 
 /** p.op: criar | situacao | editar | assumir | comentar | devolver */
@@ -638,12 +640,13 @@ function providencia_(p) {
       const assunto = (p.urgente ? 'URGENTE – ' : '') + (p.comando ? p.comando + ' – pedido por ' : 'Providência pedida por ') + (p.por || 'o juiz') + (p.processo ? ' – ' + p.processo : '');
       const corpo = (p.por || 'O juiz') + (p.setor ? ' pediu uma providência ao setor ' + p.setor + ' pelo portal.' : ' pediu uma providência a você pelo portal.') + '\n\n' + p.descricao +
         (p.processo ? '\nProcesso: ' + p.processo : '') +
+        (p.sistema ? '\nSistema: ' + p.sistema : '') +
         (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : '') +
         (p.origem ? '\nOrigem: ' + p.origem : '');
       const avisado = p.setor ? avisarSetor_(p.setor, assunto, corpo) : avisarProv_(p.para, assunto, corpo);
       // Apoios (um responsável + apoios): avisa cada apoio; eles veem tudo e comentam, a conclusão é do responsável.
       String(p.apoios || '').split(';').map(function (s) { return s.trim(); }).filter(String).forEach(function (nome) {
-        avisarProv_(nome, assunto + ' — você é apoio', (p.por || 'O juiz') + ' pediu uma providência a ' + (p.para || '') + ' e colocou você como APOIO: você acompanha tudo e pode comentar no portal; a conclusão é do responsável.\n\n' + p.descricao + (p.processo ? '\nProcesso: ' + p.processo : '') + (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : ''));
+        avisarProv_(nome, assunto + ' — você é apoio', (p.por || 'O juiz') + ' pediu uma providência a ' + (p.para || '') + ' e colocou você como APOIO: você acompanha tudo e pode comentar no portal; a conclusão é do responsável.\n\n' + p.descricao + (p.processo ? '\nProcesso: ' + p.processo : '') + (p.sistema ? '\nSistema: ' + p.sistema : '') + (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : ''));
       });
       return { ok: true, id: id, avisado: avisado };
     }
@@ -664,8 +667,7 @@ function providencia_(p) {
         aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
         hist.appendRow([p.id, agora, p.por || '', 'atribuída', alvo]);
         const avisado = avisarProv_(alvo, 'Providência atribuída a você' + (r[4] ? ' – ' + r[4] : ''),
-          (p.por || 'O juiz') + ' atribuiu a você uma providência da fila do setor ' + (r[13] || '') + ' pelo portal.\n\n' + r[6] +
-          (r[4] ? '\nProcesso: ' + r[4] : '') + (r[7] ? '\nPrazo: ' + dataBr_(r[7]) : ''));
+          (p.por || 'O juiz') + ' atribuiu a você uma providência da fila do setor ' + (r[13] || '') + ' pelo portal.\n\n' + tarefaTxt_(r));
         return { ok: true, avisado: avisado };
       }
       const lista = String(r[18] || '').split(';').map(function (s) { return s.trim(); }).filter(String);
@@ -676,7 +678,7 @@ function providencia_(p) {
       hist.appendRow([p.id, agora, p.por || '', 'apoio', alvo]);
       const avisado = avisarProv_(alvo, 'Você entrou como apoio' + (r[4] ? ' – ' + r[4] : ''),
         (p.por || 'O juiz') + ' vinculou você como APOIO numa providência' + (r[3] ? ' de ' + r[3] : (r[13] ? ' do setor ' + r[13] : '')) +
-        ': você acompanha tudo e pode comentar no portal; a conclusão segue com o responsável.\n\n' + r[6] + (r[4] ? '\nProcesso: ' + r[4] : ''));
+        ': você acompanha tudo e pode comentar no portal; a conclusão segue com o responsável.\n\n' + tarefaTxt_(r));
       return { ok: true, avisado: avisado };
     }
     if (p.op === 'situacao') {
@@ -687,15 +689,18 @@ function providencia_(p) {
       const i = ids.indexOf(p.id);
       if (i < 0) return { erro: 'Providência não encontrada.' };
       const linha = i + 2;
+      const sitAntes = aba.getRange(linha, 10).getDisplayValue().trim();
       aba.getRange(linha, 10).setValue(sit);
       if (p.nota) aba.getRange(linha, 11).setValue(p.nota);
       aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
       hist.appendRow([p.id, agora, p.por || '', sit, p.nota || '']);
       if (sit === 'ajuste') {
-        const r = aba.getRange(linha, 1, 1, 7).getDisplayValues()[0];
-        avisarProv_(r[3], 'Providência reaberta para ajuste' + (r[4] ? ' – ' + r[4] : ''),
-          (p.por || 'O juiz') + ' reabriu uma providência para ajuste.\n\nProvidência: ' + r[6] + '\nAjuste pedido: ' + (p.nota || ''));
+        // Na providência de setor, quem cumpriu está em Responsável (col. O), não em Para.
+        const r = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+        avisarProv_(r[14] || r[3], 'Providência reaberta para ajuste' + (r[4] ? ' – ' + r[4] : ''),
+          (p.por || 'O juiz') + ' reabriu uma providência para ajuste.\n\nAjuste pedido: ' + (p.nota || '') + '\n\nProvidência: ' + tarefaTxt_(r));
       }
+      if (sit === 'cancelada' && sitAntes !== 'cancelada') avisarCancelada_(aba.getRange(linha, 1, 1, 19).getDisplayValues()[0], p.por, p.nota);
       return { ok: true };
     }
     if (p.op === 'editar') {
@@ -705,14 +710,24 @@ function providencia_(p) {
       if (i < 0) return { erro: 'Providência não encontrada.' };
       const linha = i + 2;
       if (!p.para || !p.descricao) return { erro: 'Dados incompletos.' };
+      const apoiosAntes = aba.getRange(linha, 19).getDisplayValue().split(';').map(nomeChave_);
       aba.getRange(linha, 4, 1, 6).setValues([[p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO']]);
       aba.getRange(linha, 19).setValue(String(p.apoios || ''));
       aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
       hist.appendRow([p.id, agora, p.por || '', 'editada', p.nota || '']);
-      const corpo = 'Uma providência do portal foi alterada (' + (p.nota || '') + ').\n\n' + p.descricao +
-        (p.processo ? '\nProcesso: ' + p.processo : '') + (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : '');
-      const avisado = avisarProv_(p.para, (p.urgente ? 'URGENTE – ' : '') + 'Providência alterada' + (p.processo ? ' – ' + p.processo : ''), corpo);
-      if (p.anterior && p.anterior !== p.para) {
+      const tarefa = tarefaTxt_(aba.getRange(linha, 1, 1, 19).getDisplayValues()[0]);
+      const novoDono = Boolean(p.anterior && p.anterior !== p.para);
+      const corpo = (novoDono
+        ? (p.por || 'O juiz') + ' passou a você uma providência que estava com ' + p.anterior + '.'
+        : 'Uma providência do portal foi alterada (' + (p.nota || '') + ').') + '\n\n' + tarefa;
+      const avisado = avisarProv_(p.para, (p.urgente ? 'URGENTE – ' : '') + (novoDono ? 'Providência transferida a você' : 'Providência alterada') + (p.processo ? ' – ' + p.processo : ''), corpo);
+      // Só os apoios incluídos agora; quem já era apoio foi avisado antes.
+      String(p.apoios || '').split(';').map(function (s) { return s.trim(); }).filter(String).forEach(function (nome) {
+        if (apoiosAntes.indexOf(nomeChave_(nome)) >= 0) return;
+        avisarProv_(nome, 'Você entrou como apoio' + (p.processo ? ' – ' + p.processo : ''),
+          (p.por || 'O juiz') + ' vinculou você como APOIO numa providência de ' + p.para + ': você acompanha tudo e pode comentar no portal; a conclusão segue com o responsável.\n\n' + tarefa);
+      });
+      if (novoDono) {
         avisarProv_(p.anterior, 'Providência transferida' + (p.processo ? ' – ' + p.processo : ''),
           'Uma providência que estava com você foi transferida para ' + p.para + '. Não é mais preciso cumpri-la.\n\n' + p.descricao);
       }
@@ -731,9 +746,12 @@ function providencia_(p) {
         aba.getRange(linha, 10).setValue('andamento');
         aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
         hist.appendRow([p.id, agora, p.por || '', 'assumida', p.nota || '']);
-        const evAss = aba.getLastColumn() >= 17 ? aba.getRange(linha, 17).getDisplayValue().trim() : '';
-        if (evAss) equipeEventoInclui_(evAss, p.por || '');
-        return { ok: true };
+        const r = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+        if (r[16].trim()) equipeEventoInclui_(r[16].trim(), p.por || '');
+        // Passou a estar vinculada a ele: recebe a tarefa por e-mail. Clique repetido não repete o aviso.
+        const avisado = resp ? undefined : avisarProv_(p.por, (r[8] === 'SIM' ? 'URGENTE – ' : '') + 'Providência com você' + (r[4] ? ' – ' + r[4] : ''),
+          'Você assumiu esta providência do setor ' + (r[13] || '') + ' no portal.\n\n' + tarefaTxt_(r));
+        return { ok: true, avisado: avisado };
       }
       if (p.op === 'comentar') {
         if (!p.nota) return { erro: 'Escreva a mensagem.' };
@@ -755,6 +773,54 @@ function providencia_(p) {
   } finally {
     lock.releaseLock();
   }
+}
+
+/** Cancelamento: avisa quem estava com a providência (ou o setor, se ninguém assumiu) e os apoios; quem cancelou não recebe. */
+function avisarCancelada_(r, por, nota) {
+  const assunto = 'Providência cancelada' + (r[4] ? ' – ' + r[4] : '');
+  const corpo = (por || 'O juiz') + ' cancelou esta providência. Não é mais preciso cumpri-la.' + (nota ? '\n\nMotivo: ' + nota : '') +
+    '\n\n' + r[6] + (r[4] ? '\nProcesso: ' + r[4] : '') + (r[17] ? '\nSistema: ' + r[17] : '');
+  const jaFoi = [nomeChave_(por)];
+  const dono = String(r[14] || r[3]).trim();
+  if (!dono && r[13]) avisarSetor_(r[13], assunto, corpo, true);
+  [dono].concat(String(r[18] || '').split(';')).forEach(function (nome) {
+    const k = nomeChave_(nome);
+    if (!k || jaFoi.indexOf(k) >= 0) return;
+    jaFoi.push(k);
+    avisarProv_(nome, assunto, corpo);
+  });
+}
+
+/** E-mails dos servidores de um setor (aba Equipe; casa "Setor" ou "Setor/Subsetor"). */
+function emailsDoSetor_(setor) {
+  const aba = planilhaMural_().getSheetByName('Equipe');
+  if (!aba) return [];
+  const n = aba.getLastRow() - 1;
+  if (n < 1) return [];
+  const alvo = String(setor).trim().toLowerCase();
+  const out = [];
+  aba.getRange(2, 1, n, 9).getDisplayValues().forEach(function (r) {
+    const s = r[0].trim().toLowerCase();
+    const ss = (r[0].trim() + '/' + r[1].trim()).toLowerCase();
+    const email = r[8].trim();
+    if ((s === alvo || ss === alvo) && email.indexOf('@') > 0 && out.indexOf(email) < 0) out.push(email);
+  });
+  return out;
+}
+
+/** encerrada: o aviso não pede que alguém assuma. */
+function avisarSetor_(setor, assunto, corpo, encerrada) {
+  const emails = emailsDoSetor_(setor);
+  if (!emails.length) return 0;
+  try {
+    MailApp.sendEmail({
+      to: emails.join(','),
+      subject: assunto,
+      body: textoClaro_(corpo) + (encerrada ? '\n\nAbra a sua Minha mesa: ' : '\n\nPara assumir, abra a sua Minha mesa: ') + UNI_().portal + '/entrar?para=mesa',
+      name: REMETENTE,
+    });
+    return emails.length;
+  } catch (err) { console.error('E-mail não enviado (' + assunto + '): ' + err); return 0; }
 }
 
 /** Instalações feitas ANTES das Providências 2.0: rode UMA vez para acrescentar as colunas novas. */
@@ -973,7 +1039,7 @@ function preparo_(p) {
             subject: 'Conferência de audiência atribuída a você' + (r[3] ? ' – ' + r[3] : ''),
             body: (p.por || 'O juiz') + ' atribuiu a você a conferência da audiência "' + (r[2] || '') + '"' + (r[1] ? ' de ' + r[1] : '') +
               '.\n\nPara conferir: ' + UNI_().portal + '/pauta/preparo',
-            name: 'Portal da Unidade',
+            name: REMETENTE,
           });
         } catch (err) { /* sem e-mail não trava a gravação */ }
       }
@@ -1037,7 +1103,7 @@ function alertaPreparo() {
     subject: 'Audiências dos próximos 7 dias que ainda não estão prontas (' + linhas.length + ')',
     body: 'Estas audiências ainda não foram marcadas como prontas no portal:\n\n' + linhas.join('\n') +
       '\n\nPara conferir: ' + UNI_().portal + '/pauta/preparo',
-    name: 'Portal da Vara',
+    name: REMETENTE,
   });
 }
 
@@ -1095,7 +1161,7 @@ function foto_(p) {
             subject: 'Foto nova para o quadro do portal',
             body: (p.por || 'Alguém da equipe') + ' enviou uma foto' + (p.legenda ? ' ("' + p.legenda + '")' : '') +
               '.\n\nPara aprovar: ' + UNI_().portal + '/magistrado#fotos',
-            name: 'Portal da Vara',
+            name: REMETENTE,
           });
         } catch (err) { /* segue sem e-mail */ }
       }
@@ -1318,7 +1384,7 @@ function conferencia_(p) {
               'Ato: ' + ato + '\nSistema: ' + sis + '\nProcesso: ' + p.processo + '\nUrgência: ' + String(p.urgencia || 'Normal').replace(/^[^A-Za-zÀ-ú0-9]+/, '') +
               (p.obs ? '\nObservação: ' + p.obs : '') +
               '\n\nConfira e envie ao juiz, ou devolva com o motivo, na área da Chefia:\n' + UNI_().portal + '/chefia#conf',
-            name: UNI_().nomeCurto
+            name: REMETENTE
           });
         } catch (e) { Logger.log('Aviso de conferência não enviado: ' + e); }
       }
@@ -1345,7 +1411,7 @@ function conferencia_(p) {
             body: sit === 'conferido'
               ? 'O documento que você enviou para conferência foi conferido por ' + p.por + ' e já está na fila de assinaturas do juiz.\n\nAto: ' + ato + '\nProcesso: ' + reg[5] + '\n\n' + UNI_().portal + '/assinaturas'
               : p.por + ' devolveu o documento para correção.\n\nAto: ' + ato + '\nProcesso: ' + reg[5] + '\nO que corrigir: ' + (p.motivo || '') + '\n\nDepois de corrigir, faça um novo pedido:\n' + UNI_().portal + '/assinaturas/pedir',
-            name: UNI_().nomeCurto
+            name: REMETENTE
           });
         } catch (e) { Logger.log('Aviso ao servidor não enviado: ' + e); }
       }
@@ -1864,7 +1930,7 @@ function evento_(p) {
       if (pedidos.indexOf(nome) < 0) pedidos.push(nome);
       aba.getRange(linha, 9).setValue(pedidos.join('; '));
       avisarProv_(r[4], 'Pedido para acompanhar o evento ' + r[1],
-        nome + ' pediu para acompanhar o evento "' + r[1] + '". Aprove ou recuse no portal (quem criou, a chefia ou o juiz).');
+        nome + ' pediu para acompanhar o evento "' + r[1] + '". Aprove ou recuse no portal (quem criou, a chefia ou o juiz).', 'providencias');
       return { ok: true };
     }
     if (p.op === 'aprovar' || p.op === 'recusar') {
