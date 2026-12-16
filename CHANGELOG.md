@@ -2,6 +2,11 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-16 — versão 2.27
+
+- **"Despacho encerrado":** em Pedidos da advocacia, aba "Despachos marcados", o despacho já realizado ganha um segundo botão, ao lado de "Converter em prioridade". Serve para o que não deixou providência: o despacho sai da lista e vai para "Encerrados nos últimos 7 dias", com quem encerrou, a data e "Reabrir". Só o juiz e quem trabalha na mesa dele usam; a agenda não muda e o advogado não recebe aviso.
+- **O que a unidade precisa fazer:** nada, se já estiver na versão 2.26. Apps Script: **não**.
+
 ## 2026-12-16 — versão 2.26
 
 - **Máxima urgência no Início:** quem tem (ou acompanha) providência com máxima urgência vê, na primeira folha, um cartão com a contagem regressiva e o acesso direto ao pedido.

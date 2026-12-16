@@ -4,7 +4,7 @@ import { requireUser } from "@/lib/user";
 import { nomeCadastrado } from "@/lib/acessos";
 import { agoraBrasilia, encaminharPrioridade, lerDespacho, listarDespachos, pedidosAvulsos } from "@/lib/despachos";
 import { descreverHipotese } from "@/lib/hipoteses";
-import { chaveAvulsa, nomesEquipe, registrarMovimento, SETORES, SITUACOES, type Situacao, encerrada } from "@/lib/tarefas";
+import { chaveAvulsa, chaveDespacho, nomesEquipe, registrarMovimento, SETORES, SITUACOES, type Situacao, encerrada } from "@/lib/tarefas";
 import { auxiliaOJuiz, ehVisitante, perfil } from "@/lib/papel";
 
 export type EstadoTarefa = { ok?: boolean; erro?: string; vez?: number };
@@ -98,5 +98,22 @@ export async function converterDespacho(_: EstadoConversao, f: FormData): Promis
     const m = await registrarMovimento({ chave: chaveAvulsa(r.recebido, d.processo), mes: `${r.recebido.slice(6, 10)}-${r.recebido.slice(3, 5)}`, processo: d.processo, setor, responsavel, situacao: hip === "urgencia" ? "urgencia" : responsavel ? "andamento" : "pendente", por: eu, avisar: Boolean(responsavel) });
     if (!m.ok) return { erro: "O pedido foi criado, mas o setor e o responsável não foram gravados. Ajuste em Pedidos avulsos." };
   }
+  return { ok: true };
+}
+
+/** Encerra (ou reabre) um despacho já realizado que não deixou providência. Grava em "Tarefas OAB"; a agenda não muda e o advogado não é avisado. */
+export async function encerrarDespacho(id: string, reabrir = false): Promise<EstadoConversao> {
+  const u = await requireUser();
+  const pf = await perfil(u);
+  if ((await ehVisitante(u)) || !(pf.magistrado || (await auxiliaOJuiz(u)))) return { erro: "Só o juiz e a assessoria dele encerram um despacho." };
+  const lista = await listarDespachos("", 7);
+  if (!lista) return { erro: "Não foi possível ler a agenda de despachos agora. Tente de novo em um minuto." };
+  const d = lista.find((x) => x.id === id);
+  if (!d) return { erro: "Este despacho não está mais na agenda. Recarregue a página." };
+  if (Date.parse(d.inicio) > Date.now()) return { erro: "Este despacho ainda não aconteceu." };
+  const eu = (await nomeCadastrado(u.email)) || u.name, quando = agoraBrasilia(new Date(d.inicio));
+  const r = await registrarMovimento({ chave: chaveDespacho(d.id), mes: `${quando.slice(6, 10)}-${quando.slice(3, 5)}`, processo: d.processo, setor: "Gabinete", responsavel: eu, situacao: reabrir ? "pendente" : "finalizado", por: eu });
+  if (!r.ok) return { erro: r.erro || "Não foi possível salvar." };
+  revalidatePath("/prioridades");
   return { ok: true };
 }

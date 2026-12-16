@@ -12,7 +12,7 @@ import { separarHipotese } from "@/lib/hipoteses";
 import { TarefaControle } from "@/components/TarefaControle";
 import { nomeCadastrado } from "@/lib/acessos";
 import { auxiliaOJuiz, perfil } from "@/lib/papel";
-import { chaveAvulsa, chaveMensal, getTarefas, nomesEquipe, SETORES, tarefaDe, type Tarefa, encerrada } from "@/lib/tarefas";
+import { chaveAvulsa, chaveDespacho, chaveMensal, getTarefas, nomesEquipe, SETORES, tarefaDe, type Tarefa, encerrada } from "@/lib/tarefas";
 import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
 import { PeAba } from "@/components/Paisagem";
 import { CabPagina } from "@/components/CabPagina";
@@ -70,9 +70,10 @@ export default async function Prioridades({
   const despachos: DespachoView[] = (marcados || []).map((d) => {
     const quando = agoraBrasilia(new Date(d.inicio)), l = lerDespacho(d), passou = Date.parse(d.fim) < Date.now();
     const rot: DespachoView["dia"] = passou ? "realizado" : quando.startsWith(dia()) ? "hoje" : quando.startsWith(dia(1)) ? "amanhã" : "";
-    return { ...l, id: d.id, processo: d.processo, dia: rot, quando: `${rot === "realizado" ? `realizado em ${quando.slice(0, 5)}` : rot || quando.slice(0, 5)} às ${quando.slice(11)}`, convertido: todosAvulsos.some((a) => a.despacho.slice(0, 16) === quando && so(a.processo) === so(d.processo)) };
+    const enc = tarefaDe(tarefas, chaveDespacho(d.id)), encerrado = encerrada(enc.situacao);
+    return { ...l, id: d.id, comecou: Date.parse(d.inicio) <= Date.now(), encerrado: encerrado ? `Encerrado por ${enc.por} em ${enc.em.slice(0, 5)}` : "", processo: d.processo, dia: rot, quando: `${rot === "realizado" ? `realizado em ${quando.slice(0, 5)}` : rot || quando.slice(0, 5)} às ${quando.slice(11)}`, convertido: todosAvulsos.some((a) => a.despacho.slice(0, 16) === quando && so(a.processo) === so(d.processo)) };
   });
-  const porVir = despachos.filter((d) => d.dia !== "realizado"), feitos = despachos.filter((d) => d.dia === "realizado").reverse();
+  const porVir = despachos.filter((d) => d.dia !== "realizado" && !d.encerrado), feitos = despachos.filter((d) => d.dia === "realizado" && !d.encerrado).reverse(), encerrados = despachos.filter((d) => d.encerrado).reverse();
   const nDia = (r: string) => porVir.filter((d) => d.dia === r).length;
   const mensais = todosItens.map((p) => {
     const t = tarefaDe(tarefas, chaveMensal(mes, p.numero, p.email || p.oab || p.advogado));
@@ -168,10 +169,10 @@ export default async function Prioridades({
   const concretas = abV.filter((x) => x.t.situacao === "urgencia").length;
   const abas: (AbaPaisagem & { faltou?: boolean })[] = [
     ...(mes === atual ? [{
-      id: "despachos", titulo: "Despachos marcados", n: porVir.length, sempre: feitos.length > 0, faltou: !marcados,
+      id: "despachos", titulo: "Despachos marcados", n: porVir.length, sempre: feitos.length + encerrados.length > 0, faltou: !marcados,
       resumo: porVir[0] ? `Próximo: ${porVir[0].quando}, ${porVir[0].nome}` : "Nenhum marcado.",
       alerta: [nDia("hoje") && `${nDia("hoje")} hoje`, nDia("amanhã") && `${nDia("amanhã")} amanhã`].filter(Boolean).join(" · ") || undefined,
-      conteudo: <><DespachosAdvocacia itens={[...porVir, ...feitos]} equipe={equipe} podeConverter={pf.magistrado || auxilia} /><PeAba><Link href="/despachos/agendar">Agendar em nome de um advogado</Link></PeAba></>,
+      conteudo: <><DespachosAdvocacia itens={[...porVir, ...feitos]} encerrados={encerrados} equipe={equipe} podeConverter={pf.magistrado || auxilia} /><PeAba><Link href="/despachos/agendar">Agendar em nome de um advogado</Link></PeAba></>,
     }] : []),
     grupo("critica", "Crítica e muito alta", ab.filter((x) => x.p.urgencia >= 4)),
     grupo("alta", "Prioridade alta", ab.filter((x) => x.p.urgencia === 3)),

@@ -1,12 +1,12 @@
 "use client";
 
-import { useActionState } from "react";
-import { converterDespacho, type EstadoConversao } from "@/app/(portal)/prioridades/acao";
+import { useActionState, useState, useTransition } from "react";
+import { converterDespacho, encerrarDespacho, type EstadoConversao } from "@/app/(portal)/prioridades/acao";
 import { HIPOTESES } from "@/lib/hipoteses";
 import { recado } from "@/components/Recado";
 import { apresentarProcesso } from "@/lib/texto";
 
-export type DespachoView = { id: string; quando: string; dia: "hoje" | "amanhã" | "realizado" | ""; nome: string; oab: string; processo: string; assunto: string; presencial: boolean; convertido: boolean };
+export type DespachoView = { id: string; quando: string; dia: "hoje" | "amanhã" | "realizado" | ""; nome: string; oab: string; processo: string; assunto: string; presencial: boolean; convertido: boolean; /** já começou (só então pode ser encerrado) */ comecou: boolean; /** "Encerrado por … em …", ou vazio */ encerrado: string };
 
 const SETORES = ["Gabinete", "Secretaria", "Contadoria", "CEJUSC"];
 
@@ -35,32 +35,61 @@ function Converter({ d, equipe }: { d: DespachoView; equipe: string[] }) {
   );
 }
 
-/** Despachos marcados pela advocacia, com a conversão em pedido de prioridade (juiz e quem trabalha na mesa dele). */
-export function DespachosAdvocacia({ itens, equipe, podeConverter }: { itens: DespachoView[]; equipe: string[]; podeConverter: boolean }) {
+/** Uma linha: com "Converter em prioridade" e, depois de realizado, "Despacho encerrado"; nos encerrados, "Reabrir". */
+function Linha({ d, equipe, pode }: { d: DespachoView; equipe: string[]; pode: boolean }) {
+  const [erro, setErro] = useState("");
+  const [gravando, gravar] = useTransition();
+  const fechado = Boolean(d.encerrado), converte = pode && !d.convertido && !fechado, encerra = pode && (fechado || d.comecou);
+  const mudar = (e: React.MouseEvent) => {
+    e.preventDefault(); // o botão está na linha que abre e fecha
+    setErro("");
+    gravar(async () => {
+      const r = await encerrarDespacho(d.id, fechado).catch((): EstadoConversao => ({ erro: "Não salvou: sem conexão com o portal. Tente de novo." }));
+      if (r.ok) recado(fechado ? "Despacho reaberto." : "Despacho encerrado.");
+      else setErro(r.erro || "Não foi possível salvar.");
+    });
+  };
+  return (
+    <div className="pl-caixa">
+      <details className="pv-linha pl">
+        <summary>
+          <span className="pl-tx">
+            <span className="pl-etqs">
+              <span className={`pl-etq tn${d.dia === "hoje" ? " urg" : ""}`}>{d.quando}</span>
+              <span className="pl-etq">{d.presencial ? "presencial" : "videoconferência"}</span>
+              {d.convertido && <span className="pl-etq sit verde">já é pedido de prioridade</span>}
+            </span>
+            <span className="pl-tit">{d.nome}</span>
+            {d.assunto && <span className="pl-desc">{d.assunto}</span>}
+            <span className="pl-meta">{d.processo && <span className="tn pl-num">{apresentarProcesso(d.processo)}</span>}{d.oab && <span>OAB {d.oab}</span>}{fechado && <span>{d.encerrado}</span>}</span>
+          </span>
+          {converte || encerra ? (
+            <span className="dx-lado">
+              {converte && <span className="dx-bt">Converter em prioridade</span>}
+              {encerra && <button type="button" className="dx-enc" onClick={mudar} disabled={gravando} aria-label={`${fechado ? "Reabrir" : "Despacho encerrado"}: ${d.nome}, ${d.quando}`}>{gravando ? "Salvando…" : fechado ? "Reabrir" : "Despacho encerrado"}</button>}
+              {erro && <span className="erro" role="alert">{erro}</span>}
+            </span>
+          ) : <svg className="pl-seta" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 7.5l5 5 5-5" /></svg>}
+        </summary>
+        <div className="pv-aberta">
+          {converte ? <Converter d={d} equipe={equipe} /> : <p className="dx-txt">{d.assunto || "O advogado não informou o assunto."}{d.convertido && " Este processo já está em Pedidos avulsos."}</p>}
+        </div>
+      </details>
+    </div>
+  );
+}
+
+/** Despachos marcados pela advocacia: converter em pedido de prioridade ou encerrar (juiz e quem trabalha na mesa dele). */
+export function DespachosAdvocacia({ itens, encerrados, equipe, podeConverter }: { itens: DespachoView[]; encerrados: DespachoView[]; equipe: string[]; podeConverter: boolean }) {
   return (
     <div className="dx">
-      {itens.map((d) => (
-        <div key={d.id} className="pl-caixa">
-          <details className="pv-linha pl">
-            <summary>
-              <span className="pl-tx">
-                <span className="pl-etqs">
-                  <span className={`pl-etq tn${d.dia === "hoje" ? " urg" : ""}`}>{d.quando}</span>
-                  <span className="pl-etq">{d.presencial ? "presencial" : "videoconferência"}</span>
-                  {d.convertido && <span className="pl-etq sit verde">já é pedido de prioridade</span>}
-                </span>
-                <span className="pl-tit">{d.nome}</span>
-                {d.assunto && <span className="pl-desc">{d.assunto}</span>}
-                <span className="pl-meta">{d.processo && <span className="tn pl-num">{apresentarProcesso(d.processo)}</span>}{d.oab && <span>OAB {d.oab}</span>}</span>
-              </span>
-              {podeConverter && !d.convertido ? <span className="dx-bt">Converter em prioridade</span> : <svg className="pl-seta" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 7.5l5 5 5-5" /></svg>}
-            </summary>
-            <div className="pv-aberta">
-              {podeConverter && !d.convertido ? <Converter d={d} equipe={equipe} /> : <p className="dx-txt">{d.assunto || "O advogado não informou o assunto."}{d.convertido && " Este processo já está em Pedidos avulsos."}</p>}
-            </div>
-          </details>
-        </div>
-      ))}
+      {itens.map((d) => <Linha key={d.id} d={d} equipe={equipe} pode={podeConverter} />)}
+      {encerrados.length > 0 && (
+        <details className="dx-fim">
+          <summary>Encerrados nos últimos 7 dias ({encerrados.length})</summary>
+          {encerrados.map((d) => <Linha key={d.id} d={d} equipe={equipe} pode={podeConverter} />)}
+        </details>
+      )}
     </div>
   );
 }
