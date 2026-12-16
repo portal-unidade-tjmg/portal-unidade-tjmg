@@ -1,5 +1,6 @@
 import { ProvidenciaItem, type ProvView } from "./Providencias";
 import { apresentarProcesso, apresentarTexto, nomeCurto as primeiro } from "@/lib/texto";
+import { EtiquetaMaxima } from "./AlertaMaxima";
 import { DeslizarConferida } from "./DeslizarConferida";
 import { jaEncaminhada, vaiParaAssinatura } from "@/lib/assinatura-prov";
 
@@ -37,12 +38,12 @@ export function LinhaProv({ p, hoje, eventoNome = "", mostrarEvento = true, abri
   // Minuta já enviada à fila se encerra com a assinatura: aí não há o que deslizar.
   const confere = podeMover && p.situacao === "cumprida" && !(vaiParaAssinatura(p) && jaEncaminhada(p));
   return (
-    <div className={`pl-caixa${confere ? " confere" : ""}`}>
+    <div className={`pl-caixa${confere ? " confere" : ""}${p.limite && comServidor ? " maxima" : ""}`}>
       <details className="pv-linha pl" open={abrir || undefined}>
         <summary>
           <span className="pl-tx">
             <span className="pl-etqs">
-              {urgente && <span className="pl-etq urg">Urgente</span>}
+              {p.limite && comServidor ? <EtiquetaMaxima limite={p.limite} /> : urgente && <span className="pl-etq urg">Urgente</span>}
               {prazo && <span className={`pl-etq tn${p.prazo <= hoje ? " urg" : ""}`}>{prazo}</span>}
               {!confere && <span className={`pl-etq sit ${TOM[p.situacao]}`}>{situacao}</span>}
               {p.sistema && <span className="pl-etq">{p.sistema}</span>}

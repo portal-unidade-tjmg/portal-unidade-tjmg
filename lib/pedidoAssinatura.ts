@@ -1,7 +1,9 @@
 import "server-only";
 import { config, demoMode } from "./config";
 import { entrarNaFila, lerFormulario } from "./formulario";
-import { incluirConferencia } from "./conferencia";
+import { incluirConferencia, listarConferencia } from "./conferencia";
+import { getAssinados, getFila } from "./dados";
+import { aoVivo } from "./google";
 
 /** Opções do formulário de assinaturas quando o Google não responde (e na demonstração). */
 export const PADRAO = {
@@ -56,4 +58,23 @@ export async function enviarParaAssinatura(campos: CamposPedido, email: string):
     return !r || r.erro ? r?.erro || "Não foi possível enviar para conferência agora. Tente de novo em instantes." : "";
   }
   return (await entrarNaFila({ ...campos, email: email.toLowerCase() })) || "";
+}
+
+const iso = (s: string) => s.replace(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{1,2}):(\d{2}).*$/, (_, d, m, a, h, n) => `${a}-${m}-${d} ${h.padStart(2, "0")}:${n}`);
+
+/**
+ * Existe mesmo um pedido de assinatura deste processo, feito depois da providência? Procura na fila do juiz, na conferência
+ * da chefia e entre as assinadas. null = não deu para ler. (16/12/2026: "Já pedi a assinatura" só registrava, sem conferir,
+ * e a minuta parecia enviada sem estar na fila.)
+ */
+export async function pedidoExiste(processo: string, desde: string): Promise<boolean | null> {
+  const num = (s: string) => s.replace(/\D/g, "");
+  const alvo = num(processo).slice(0, 13); // sem o final 8.13.0000, que muitos não digitam
+  const mesmo = (s: string) => (alvo.length === 13 ? num(s).includes(alvo) : s.trim().toLowerCase() === processo.trim().toLowerCase());
+  const de = iso(desde);
+  const [fila, confs, assinados] = await Promise.all([aoVivo(() => getFila(0)), aoVivo(listarConferencia), aoVivo(() => getAssinados(60, 0))]);
+  if (fila?.pedidos.some((p) => mesmo(p.processo) && iso(p.recebido) >= de)) return true;
+  if (confs?.some((p) => mesmo(p.processo) && p.situacao !== "devolvido" && iso(p.recebido) >= de)) return true;
+  if (assinados?.some((p) => mesmo(p.processo) && p.chave >= de)) return true;
+  return fila && confs && assinados ? false : null;
 }

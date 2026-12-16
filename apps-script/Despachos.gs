@@ -546,7 +546,7 @@ function assinado_(p) {
  * Aba "Providências" (situação atual) + "Providências – histórico" (cada movimento).
  * Instalações antigas: rodar migrarProvidencias2026() UMA vez.
  * ===================================================================== */
-const PROV_COLS = ['ID', 'Criada em', 'Pedida por', 'Para', 'Processo', 'Origem', 'Providência', 'Prazo', 'Urgente', 'Situação', 'Última observação', 'Alterado por', 'Alterado em', 'Setor destino', 'Responsável', 'Comando', 'Evento', 'Sistema', 'Apoios'];
+const PROV_COLS = ['ID', 'Criada em', 'Pedida por', 'Para', 'Processo', 'Origem', 'Providência', 'Prazo', 'Urgente', 'Situação', 'Última observação', 'Alterado por', 'Alterado em', 'Setor destino', 'Responsável', 'Comando', 'Evento', 'Sistema', 'Apoios', 'Limite'];
 const EVENTOS_COLS = ['ID', 'Nome', 'Processo', 'Data', 'Criado por', 'Criada em', 'Grande', 'Equipe', 'Pedidos', 'Situação'];
 const COMANDOS_COLS = ['Comando', 'Situação', 'Incluído por', 'Em'];
 const PROV_HIST_COLS = ['ID', 'Quando', 'Quem', 'Situação', 'Observação'];
@@ -565,6 +565,7 @@ function abaProv_(nome, cols) {
     aba.getRange(1, 1, 1, cols.length).setFontWeight('bold');
     aba.getRange('A:B').setNumberFormat('@');
     if (nome === 'Providências') aba.getRange('H:H').setNumberFormat('@');
+    if (nome === 'Providências') aba.getRange('T:T').setNumberFormat('@');
   }
   return aba;
 }
@@ -602,7 +603,7 @@ function textoClaro_(t) {
 /** Texto da tarefa para o e-mail. r = linha da aba Providências. */
 function tarefaTxt_(r) {
   return r[6] + (r[4] ? '\nProcesso: ' + r[4] : '') + (r[17] ? '\nSistema: ' + r[17] : '') +
-    (r[7] ? '\nPrazo: ' + dataBr_(r[7]) : '') + (r[8] === 'SIM' ? '\nURGENTE' : '') + (r[2] ? '\nPedida por: ' + r[2] : '');
+    (r[7] ? '\nPrazo: ' + dataBr_(r[7]) : '') + (r[19] ? '\nMÁXIMA URGÊNCIA: até as ' + r[19].slice(11) : r[8] === 'SIM' ? '\nURGENTE' : '') + (r[2] ? '\nPedida por: ' + r[2] : '');
 }
 
 /**
@@ -623,22 +624,45 @@ function avisarProv_(para, assunto, corpo, pagina) {
   } catch (err) { console.error('E-mail não enviado (' + assunto + '): ' + err); return 0; }
 }
 
+/* Máxima urgência (16/12/2026): coluna T "Limite" = "aaaa-mm-ddThh:mm", horário informado por quem pede. */
+function maximaTxt_(limite) {
+  const m = /T(\d{2}:\d{2})$/.exec(String(limite || ''));
+  return m ? 'MÁXIMA URGÊNCIA, até ' + m[1] + ' – ' : '';
+}
+function maximaAviso_(limite) {
+  const m = /T(\d{2}:\d{2})$/.exec(String(limite || ''));
+  return m ? 'MÁXIMA URGÊNCIA: precisa estar pronta hoje até as ' + m[1] + '. Abra o portal e responda ao aviso.\n\n' : '';
+}
+/** Na máxima urgência, quem pediu sabe que alguém começou. r = linha da aba Providências. */
+function avisarComecou_(r, por) {
+  if (!String(r[19] || '').trim() || nomeChave_(por) === nomeChave_(r[2])) return;
+  avisarProv_(r[2], maximaTxt_(r[19]) + (por || 'Alguém') + ' começou' + (r[4] ? ' – ' + r[4] : ''), (por || 'Alguém') + ' está cuidando da providência que você pediu com máxima urgência.\n\n' + tarefaTxt_(r), 'providencias');
+}
+/** Coluna T "Limite" na aba Providências, como texto. O próprio portal a cria no primeiro uso; nada a executar à mão. */
+function garantirLimite_(aba) {
+  if (aba.getMaxColumns() < 20) aba.insertColumnsAfter(aba.getMaxColumns(), 20 - aba.getMaxColumns());
+  const c = aba.getRange(1, 20);
+  if (String(c.getDisplayValue()).trim()) return;
+  c.setValue('Limite').setFontWeight('bold');
+  aba.getRange('T:T').setNumberFormat('@');
+}
 /** p.op: criar | situacao | editar | assumir | comentar | devolver */
 function providencia_(p) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     const aba = abaProv_('Providências', PROV_COLS);
+    garantirLimite_(aba);
     const hist = abaProv_('Providências – histórico', PROV_HIST_COLS);
     const agora = agoraTxt_();
     if (p.op === 'criar') {
       if ((!p.para && !p.setor) || !p.descricao) return { erro: 'Dados incompletos.' };
       const id = Utilities.getUuid().slice(0, 8);
-      aba.appendRow([id, agora, p.por || '', p.setor ? '' : p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO', 'pendente', '', '', '', p.setor || '', '', p.comando || '', p.evento || '', p.sistema || '', String(p.apoios || '')]);
+      aba.appendRow([id, agora, p.por || '', p.setor ? '' : p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO', 'pendente', '', '', '', p.setor || '', '', p.comando || '', p.evento || '', p.sistema || '', String(p.apoios || ''), String(p.limite || '')]);
       if (p.evento) { equipeEventoInclui_(p.evento, p.por || ''); if (p.para) equipeEventoInclui_(p.evento, p.para); }
       hist.appendRow([id, agora, p.por || '', 'pendente', p.setor ? 'Pedido criado para o setor ' + p.setor : 'Pedido criado']);
-      const assunto = (p.urgente ? 'URGENTE – ' : '') + (p.comando ? p.comando + ' – pedido por ' : 'Providência pedida por ') + (p.por || 'o juiz') + (p.processo ? ' – ' + p.processo : '');
-      const corpo = (p.por || 'O juiz') + (p.setor ? ' pediu uma providência ao setor ' + p.setor + ' pelo portal.' : ' pediu uma providência a você pelo portal.') + '\n\n' + p.descricao +
+      const assunto = (maximaTxt_(p.limite) || (p.urgente ? 'URGENTE – ' : '')) + (p.comando ? p.comando + ' – pedido por ' : 'Providência pedida por ') + (p.por || 'o juiz') + (p.processo ? ' – ' + p.processo : '');
+      const corpo = maximaAviso_(p.limite) + (p.por || 'O juiz') + (p.setor ? ' pediu uma providência ao setor ' + p.setor + ' pelo portal.' : ' pediu uma providência a você pelo portal.') + '\n\n' + p.descricao +
         (p.processo ? '\nProcesso: ' + p.processo : '') +
         (p.sistema ? '\nSistema: ' + p.sistema : '') +
         (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : '') +
@@ -646,7 +670,7 @@ function providencia_(p) {
       const avisado = p.setor ? avisarSetor_(p.setor, assunto, corpo) : avisarProv_(p.para, assunto, corpo);
       // Apoios (um responsável + apoios): avisa cada apoio; eles veem tudo e comentam, a conclusão é do responsável.
       String(p.apoios || '').split(';').map(function (s) { return s.trim(); }).filter(String).forEach(function (nome) {
-        avisarProv_(nome, assunto + ' — você é apoio', (p.por || 'O juiz') + ' pediu uma providência a ' + (p.para || '') + ' e colocou você como APOIO: você acompanha tudo e pode comentar no portal; a conclusão é do responsável.\n\n' + p.descricao + (p.processo ? '\nProcesso: ' + p.processo : '') + (p.sistema ? '\nSistema: ' + p.sistema : '') + (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : ''));
+        avisarProv_(nome, assunto + ' — você é apoio', maximaAviso_(p.limite) + (p.por || 'O juiz') + ' pediu uma providência a ' + (p.para || '') + ' e colocou você como APOIO: você acompanha tudo e pode comentar no portal; a conclusão é do responsável.\n\n' + p.descricao + (p.processo ? '\nProcesso: ' + p.processo : '') + (p.sistema ? '\nSistema: ' + p.sistema : '') + (p.prazo ? '\nPrazo: ' + dataBr_(p.prazo) : ''));
       });
       return { ok: true, id: id, avisado: avisado };
     }
@@ -660,13 +684,13 @@ function providencia_(p) {
       const linha = i + 2;
       const alvo = String(p.alvo || '').trim();
       if (!alvo) return { erro: 'Escolha o servidor.' };
-      const r = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+      const r = aba.getRange(linha, 1, 1, 20).getDisplayValues()[0];
       if (p.op === 'atribuir') {
         if (String(r[14] || '').trim()) return { erro: 'Já está com ' + r[14] + '. Peça a devolução ao setor antes de atribuir.' };
         aba.getRange(linha, 15).setValue(alvo);
         aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
         hist.appendRow([p.id, agora, p.por || '', 'atribuída', alvo]);
-        const avisado = avisarProv_(alvo, 'Providência atribuída a você' + (r[4] ? ' – ' + r[4] : ''),
+        const avisado = avisarProv_(alvo, maximaTxt_(r[19]) + 'Providência atribuída a você' + (r[4] ? ' – ' + r[4] : ''),
           (p.por || 'O juiz') + ' atribuiu a você uma providência da fila do setor ' + (r[13] || '') + ' pelo portal.\n\n' + tarefaTxt_(r));
         return { ok: true, avisado: avisado };
       }
@@ -676,7 +700,7 @@ function providencia_(p) {
       aba.getRange(linha, 19).setValue(lista.join('; '));
       aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
       hist.appendRow([p.id, agora, p.por || '', 'apoio', alvo]);
-      const avisado = avisarProv_(alvo, 'Você entrou como apoio' + (r[4] ? ' – ' + r[4] : ''),
+      const avisado = avisarProv_(alvo, maximaTxt_(r[19]) + 'Você entrou como apoio' + (r[4] ? ' – ' + r[4] : ''),
         (p.por || 'O juiz') + ' vinculou você como APOIO numa providência' + (r[3] ? ' de ' + r[3] : (r[13] ? ' do setor ' + r[13] : '')) +
         ': você acompanha tudo e pode comentar no portal; a conclusão segue com o responsável.\n\n' + tarefaTxt_(r));
       return { ok: true, avisado: avisado };
@@ -694,13 +718,14 @@ function providencia_(p) {
       if (p.nota) aba.getRange(linha, 11).setValue(p.nota);
       aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
       hist.appendRow([p.id, agora, p.por || '', sit, p.nota || '']);
+      if (sit === 'andamento' && sitAntes !== 'andamento') avisarComecou_(aba.getRange(linha, 1, 1, 20).getDisplayValues()[0], p.por);
       if (sit === 'ajuste') {
         // Na providência de setor, quem cumpriu está em Responsável (col. O), não em Para.
-        const r = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+        const r = aba.getRange(linha, 1, 1, 20).getDisplayValues()[0];
         avisarProv_(r[14] || r[3], 'Providência reaberta para ajuste' + (r[4] ? ' – ' + r[4] : ''),
           (p.por || 'O juiz') + ' reabriu uma providência para ajuste.\n\nAjuste pedido: ' + (p.nota || '') + '\n\nProvidência: ' + tarefaTxt_(r));
       }
-      if (sit === 'cancelada' && sitAntes !== 'cancelada') avisarCancelada_(aba.getRange(linha, 1, 1, 19).getDisplayValues()[0], p.por, p.nota);
+      if (sit === 'cancelada' && sitAntes !== 'cancelada') avisarCancelada_(aba.getRange(linha, 1, 1, 20).getDisplayValues()[0], p.por, p.nota);
       return { ok: true };
     }
     if (p.op === 'editar') {
@@ -709,7 +734,7 @@ function providencia_(p) {
       const i = ids.indexOf(p.id);
       if (i < 0) return { erro: 'Providência não encontrada.' };
       const linha = i + 2;
-      const atual = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+      const atual = aba.getRange(linha, 1, 1, 20).getDisplayValues()[0];
       const setorEd = atual[13].trim();
       if ((!p.para && !setorEd) || !p.descricao) return { erro: 'Dados incompletos.' };
       // Pedido a setor: corrige-se enquanto ninguém assumiu (conferido aqui, dentro da trava).
@@ -717,24 +742,27 @@ function providencia_(p) {
       const apoiosAntes = aba.getRange(linha, 19).getDisplayValue().split(';').map(nomeChave_);
       aba.getRange(linha, 4, 1, 6).setValues([[setorEd ? '' : p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO']]);
       aba.getRange(linha, 18).setValue(p.sistema || '');
+      aba.getRange(linha, 20).setNumberFormat('@').setValue(String(p.limite || ''));
       aba.getRange(linha, 19).setValue(String(p.apoios || ''));
       aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
       hist.appendRow([p.id, agora, p.por || '', 'editada', p.nota || '']);
-      const tarefa = tarefaTxt_(aba.getRange(linha, 1, 1, 19).getDisplayValues()[0]);
+      const tarefa = tarefaTxt_(aba.getRange(linha, 1, 1, 20).getDisplayValues()[0]);
       if (setorEd) {
-        return { ok: true, avisado: avisarSetor_(setorEd, (p.urgente ? 'URGENTE – ' : '') + 'Providência alterada' + (p.processo ? ' – ' + p.processo : ''),
-          (p.por || 'O juiz') + ' alterou um pedido feito ao setor ' + setorEd + ', ainda sem responsável (' + (p.nota || '') + ').\n\n' + tarefa) };
+        return { ok: true, avisado: avisarSetor_(setorEd, (maximaTxt_(p.limite) || (p.urgente ? 'URGENTE – ' : '')) + 'Providência alterada' + (p.processo ? ' – ' + p.processo : ''),
+          maximaAviso_(p.limite) + (p.por || 'O juiz') + ' alterou um pedido feito ao setor ' + setorEd + ', ainda sem responsável (' + (p.nota || '') + ').\n\n' + tarefa) };
       }
       const novoDono = Boolean(p.anterior && p.anterior !== p.para);
-      const corpo = (novoDono
+      const corpo = maximaAviso_(p.limite) + (novoDono
         ? (p.por || 'O juiz') + ' passou a você uma providência que estava com ' + p.anterior + '.'
         : 'Uma providência do portal foi alterada (' + (p.nota || '') + ').') + '\n\n' + tarefa;
-      const avisado = avisarProv_(p.para, (p.urgente ? 'URGENTE – ' : '') + (novoDono ? 'Providência transferida a você' : 'Providência alterada') + (p.processo ? ' – ' + p.processo : ''), corpo);
-      // Só os apoios incluídos agora; quem já era apoio foi avisado antes.
+      const avisado = avisarProv_(p.para, (maximaTxt_(p.limite) || (p.urgente ? 'URGENTE – ' : '')) + (novoDono ? 'Providência transferida a você' : 'Providência alterada') + (p.processo ? ' – ' + p.processo : ''), corpo);
+      // Só os apoios incluídos agora; quem já era apoio foi avisado antes. Na máxima urgência nova (ou com outro horário), todos.
+      const maximaNova = Boolean(p.limite) && String(p.limite) !== String(atual[19] || '').trim();
       String(p.apoios || '').split(';').map(function (s) { return s.trim(); }).filter(String).forEach(function (nome) {
-        if (apoiosAntes.indexOf(nomeChave_(nome)) >= 0) return;
-        avisarProv_(nome, 'Você entrou como apoio' + (p.processo ? ' – ' + p.processo : ''),
-          (p.por || 'O juiz') + ' vinculou você como APOIO numa providência de ' + p.para + ': você acompanha tudo e pode comentar no portal; a conclusão segue com o responsável.\n\n' + tarefa);
+        const jaEra = apoiosAntes.indexOf(nomeChave_(nome)) >= 0;
+        if (jaEra && !maximaNova) return;
+        avisarProv_(nome, maximaTxt_(p.limite) + (jaEra ? 'Você é apoio' : 'Você entrou como apoio') + (p.processo ? ' – ' + p.processo : ''),
+          maximaAviso_(p.limite) + (jaEra ? 'Você está como APOIO numa providência de ' : (p.por || 'O juiz') + ' vinculou você como APOIO numa providência de ') + p.para + ': você acompanha tudo e pode comentar no portal; a conclusão segue com o responsável.\n\n' + tarefa);
       });
       if (novoDono) {
         avisarProv_(p.anterior, 'Providência transferida' + (p.processo ? ' – ' + p.processo : ''),
@@ -742,7 +770,7 @@ function providencia_(p) {
       }
       return { ok: true, avisado: avisado };
     }
-    if (p.op === 'assumir' || p.op === 'comentar' || p.op === 'devolver') {
+    if (p.op === 'assumir' || p.op === 'comentar' || p.op === 'devolver' || p.op === 'naoposso') {
       const n = aba.getLastRow() - 1;
       const ids = n > 0 ? aba.getRange(2, 1, n, 1).getDisplayValues().map(function (r) { return r[0]; }) : [];
       const i = ids.indexOf(p.id);
@@ -755,11 +783,24 @@ function providencia_(p) {
         aba.getRange(linha, 10).setValue('andamento');
         aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
         hist.appendRow([p.id, agora, p.por || '', 'assumida', p.nota || '']);
-        const r = aba.getRange(linha, 1, 1, 19).getDisplayValues()[0];
+        const r = aba.getRange(linha, 1, 1, 20).getDisplayValues()[0];
         if (r[16].trim()) equipeEventoInclui_(r[16].trim(), p.por || '');
+        if (!resp) avisarComecou_(r, p.por);
         // Passou a estar vinculada a ele: recebe a tarefa por e-mail. Clique repetido não repete o aviso.
-        const avisado = resp ? undefined : avisarProv_(p.por, (r[8] === 'SIM' ? 'URGENTE – ' : '') + 'Providência com você' + (r[4] ? ' – ' + r[4] : ''),
+        const avisado = resp ? undefined : avisarProv_(p.por, (maximaTxt_(r[19]) || (r[8] === 'SIM' ? 'URGENTE – ' : '')) + 'Providência com você' + (r[4] ? ' – ' + r[4] : ''),
           'Você assumiu esta providência do setor ' + (r[13] || '') + ' no portal.\n\n' + tarefaTxt_(r));
+        return { ok: true, avisado: avisado };
+      }
+      if (p.op === 'naoposso') {
+        // Máxima urgência: quem recebeu não consegue agora; quem pediu é avisado na hora para passar a outra pessoa.
+        if (!p.nota) return { erro: 'Diga o motivo.' };
+        const txt = 'Não consigo agora: ' + p.nota;
+        aba.getRange(linha, 11).setValue(txt);
+        aba.getRange(linha, 12, 1, 2).setValues([[p.por || '', agora]]);
+        hist.appendRow([p.id, agora, p.por || '', 'comentário', txt]);
+        const r = aba.getRange(linha, 1, 1, 20).getDisplayValues()[0];
+        const avisado = avisarProv_(r[2], maximaTxt_(r[19]) + (p.por || 'Um servidor') + ' não consegue agora' + (r[4] ? ' – ' + r[4] : ''),
+          (p.por || 'Um servidor') + ' avisou que não consegue fazer agora esta providência.\n\nMotivo: ' + p.nota + '\n\nEla continua aberta. Se precisar, passe a outra pessoa (Editar) ou fale com a chefia.\n\n' + tarefaTxt_(r), 'providencias');
         return { ok: true, avisado: avisado };
       }
       if (p.op === 'comentar') {

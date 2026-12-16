@@ -165,9 +165,10 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   const fazer = na.filter(comServidor);
   const amanha = addDays(hoje, 1);
   const conferir = na.filter((p) => p.situacao === "cumprida");
-  const urgentes = fazer.filter((p) => p.urgente);
-  const perto = fazer.filter((p) => !p.urgente && p.prazo && p.prazo <= amanha);
-  const resto = fazer.filter((p) => !urgentes.includes(p) && !perto.includes(p));
+  const maximas = fazer.filter((p) => p.limite);
+  const urgentes = fazer.filter((p) => p.urgente && !p.limite);
+  const perto = fazer.filter((p) => !p.urgente && !p.limite && p.prazo && p.prazo <= amanha);
+  const resto = fazer.filter((p) => !maximas.includes(p) && !urgentes.includes(p) && !perto.includes(p));
   const semResp = resto.filter((p) => p.setorDestino && !p.responsavel);
   const equipeCom = resto.filter((p) => !semResp.includes(p));
   const nomeEv = new Map(eventos.map((e) => [e.id, e.nome]));
@@ -178,6 +179,7 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   ));
   const arquivados = eventos.filter((e) => !eventoAtivo(e, hoje) && (veTudo || participaDoEvento(e, eu.nome)));
   const abas: AbaPaisagem[] = [
+    ...(maximas.length ? [{ id: "maxima", titulo: "Máxima urgência", n: maximas.length, resumo: primeira(maximas, eu.nome), alerta: `Até as ${maximas[0].limite.slice(11)}`, conteudo: linhas(maximas) }] : []),
     { id: "urgentes", titulo: "Urgentes", n: urgentes.length, resumo: urgentes.length ? primeira(urgentes, eu.nome) : "Nenhuma urgente.", alerta: prazos(urgentes, hoje), conteudo: linhas(urgentes) },
     { id: "prazo", titulo: "Prazo vencido ou até amanhã", n: perto.length, resumo: perto.length ? primeira(perto, eu.nome) : "Nada vencendo.", alerta: prazos(perto, hoje), conteudo: linhas(perto) },
     { id: "conferir", titulo: eu.magistrado || eu.chefia ? "Para conferir" : "Cumpridas, em conferência", n: conferir.length, resumo: conferir.length ? `Cumpridas por ${distribuicao(conferir)}` : "Nada aguardando conferência.", conteudo: linhas(conferir) },

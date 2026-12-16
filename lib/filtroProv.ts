@@ -1,7 +1,7 @@
 import type { ProvView } from "@/components/Providencias";
 
 /** Busca e filtros da página Providências (16/12/2026). Regras puras, sem tela. */
-export type FiltroProv = { q: string; sit: "" | "abertas" | "conferir" | "encerradas"; quem: string; sistema: string; so: "" | "urgentes" | "vencidas" };
+export type FiltroProv = { q: string; sit: "" | "abertas" | "conferir" | "encerradas"; quem: string; sistema: string; so: "" | "maxima" | "urgentes" | "vencidas" };
 export const FILTRO_VAZIO: FiltroProv = { q: "", sit: "", quem: "", sistema: "", so: "" };
 
 const norm = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -33,12 +33,12 @@ export function filtrarProv(lista: ProvView[], f: FiltroProv, hoje: string) {
       (!f.sit || (f.sit === "encerradas" ? encerrada(p) : f.sit === "conferir" ? p.situacao === "cumprida" : aFazer(p))) &&
       (!f.quem || envolve(p, f.quem)) &&
       (!f.sistema || p.sistema === f.sistema) &&
-      (!f.so || (aFazer(p) && (f.so === "urgentes" ? p.urgente : Boolean(p.prazo) && p.prazo < hoje))) &&
+      (!f.so || (aFazer(p) && (f.so === "maxima" ? Boolean(p.limite) : f.so === "urgentes" ? p.urgente : Boolean(p.prazo) && p.prazo < hoje))) &&
       casaTexto(p, f.q))
     // Em aberto primeiro (urgente, prazo, pedido); depois as encerradas, da mais recente para a mais antiga.
     .sort((a, b) => Number(encerrada(a)) - Number(encerrada(b)) || (encerrada(a)
       ? iso(b.alteradoEm || b.em).localeCompare(iso(a.alteradoEm || a.em))
-      : Number(b.urgente) - Number(a.urgente) || (a.prazo || "9999").localeCompare(b.prazo || "9999") || iso(a.em).localeCompare(iso(b.em))));
+      : (a.limite || "9999").localeCompare(b.limite || "9999") || Number(b.urgente) - Number(a.urgente) || (a.prazo || "9999").localeCompare(b.prazo || "9999") || iso(a.em).localeCompare(iso(b.em))));
 }
 
 /** Quem e quais sistemas aparecem na lista, para os seletores. */

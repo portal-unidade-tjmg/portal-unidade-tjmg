@@ -99,7 +99,7 @@ export function EncaminharAssinatura({ p }: { p: ProvView }) {
             </button>
             {completo && <button type="button" className="btn-texto" disabled={enviando} onClick={() => { setTudo(true); setAberto(true); }}>Alterar antes</button>}
             {!pronta && !aberto && (
-              <button type="button" className="btn-texto" disabled={enviando} onClick={() => { const f = new FormData(); f.set("porFora", "1"); enviar(f); }}>Já pedi a assinatura</button>
+              <button type="button" className="btn-texto" disabled={enviando} onClick={() => { const f = new FormData(); f.set("porFora", "1"); enviar(f); }}>Já está na fila de assinaturas</button>
             )}
           </>
         )}
