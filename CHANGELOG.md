@@ -2,6 +2,11 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-17 — versão 2.30
+
+- **Corrigido: máxima urgência entrava como "Urgente".** A planilha guardava o horário-limite como data, e o portal não o reconhecia: o pedido ficava sem a janela, sem a contagem regressiva e sem o cartão do Início. Agora as duas formas são aceitas, e os pedidos já gravados voltam a valer.
+- **O que a unidade precisa fazer:** para a janela, basta atualizar o site. Apps Script: **sim** — colar de novo `Despachos.gs` e publicar uma nova versão do app da Web (Implantar → Gerenciar implantações → editar → Nova versão; o endereço não muda), para o horário ser gravado como texto e os e-mails seguintes trazerem "MÁXIMA URGÊNCIA".
+
 ## 2026-12-17 — versão 2.29
 
 - **Corrigido: "Abrir a tarefa" da máxima urgência.** Com a página Providências (ou a Minha mesa) já aberta, o botão só fechava a janela, e a tarefa não aparecia. Agora ela abre também nesse caso, mesmo com busca ou filtro ligado.

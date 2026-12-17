@@ -11,6 +11,18 @@ export const maximaAberta = (p: P) => Boolean(p.limite) && ["pendente", "andamen
 export const minutosAte = (limite: string, agora: number) => Math.ceil((ms(limite) - agora) / 6e4);
 /** Quanto resta do tempo dado, de 0 a 100. */
 export const restaPct = (em: string, limite: string, agora: number) => { const t = ms(limite) - ms(em); return t > 0 ? Math.max(0, Math.min(100, ((ms(limite) - agora) / t) * 100)) : 0; };
+/**
+ * O horário-limite como a planilha devolve. Gravado "2026-12-17T17:37", o Google Planilhas pode guardar como data e mostrar
+ * "2026-12-17 17:37" (ou "17/12/2026 17:37:00"): sem aceitar essas formas, a máxima urgência virava um "Urgente" comum, sem janela.
+ */
+export function lerLimite(s: string) {
+  const v = (s || "").trim();
+  const a = /^(\d{4})-(\d{2})-(\d{2})[T ]+(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(v);
+  const b = a ? null : /^(\d{1,2})\/(\d{1,2})\/(\d{4})[T ]+(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(v);
+  if (!a && !b) return "";
+  const [ano, mes, dia, h, m] = a ? a.slice(1) : [b![3], b![2], b![1], b![4], b![5]];
+  return `${ano}-${mes.padStart(2, "0")}-${dia.padStart(2, "0")}T${h.padStart(2, "0")}:${m}`;
+}
 export const horaDe = (limite: string) => limite.slice(11, 16);
 
 /** 85 → "1h25"; 42 → "42 min". */
