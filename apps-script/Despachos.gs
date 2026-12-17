@@ -79,6 +79,7 @@ function doPost(e) {
   if (p.acao === 'raiox') return json_(raiox_(p));
   if (p.acao === 'produtividade') return json_(produtividade_(p));
   if (p.acao === 'nota') return json_(nota_(p));
+  if (p.acao === 'rede') return json_(rede_(p));
   return json_({ erro: 'ação desconhecida' });
 }
 
@@ -2101,4 +2102,97 @@ function incluirComandoCumprirMandado() {
   }
   cm.appendRow(['Cumprir mandado', 'ativo', 'pedido do juiz 12/12', agoraTxt_()]);
   Logger.log('Comando "Cumprir mandado" incluído no catálogo.');
+}
+
+/* =====================================================================
+ * INFÂNCIA E JUVENTUDE: COMUNICAÇÕES DA REDE DE PROTEÇÃO (17/12/2026)
+ * O agente da Rede avisa que uma peça já está nos autos; a Secretaria confere e dá o destino. Sem pedido avulso.
+ * Abas "Rede", "Rede – histórico" e "Rede – agentes" (cadastro próprio, separado de Acessos).
+ * Segredo de justiça: o número do processo não vai em e-mail.
+ * ===================================================================== */
+const REDE_COLS = ['ID', 'Comunicado em', 'Por', 'E-mail', 'Órgão', 'Tipo', 'Alerta', 'Processo', 'Documento', 'Juntado em', 'Situação', 'Alterado por', 'Alterado em'];
+const REDE_HIST_COLS = ['ID', 'Quando', 'Quem', 'Movimento'];
+const REDE_AGENTES_COLS = ['E-mail', 'Nome', 'Órgão', 'Situação', 'Alterado por', 'Alterado em'];
+/** op: [situações em que vale, situação seguinte]. Igual a PASSOS em lib/rede-tipos.ts. */
+const REDE_PASSOS = {
+  gabinete: [['nova'], 'gabinete'], secretaria: [['nova'], 'secretaria'], ciencia: [['nova'], 'ciencia'], devolver: [['nova'], 'devolvida'],
+  encerrar: [['gabinete', 'secretaria'], 'encerrada'], voltar: [['gabinete', 'secretaria', 'ciencia', 'encerrada', 'devolvida'], 'nova'], corrigir: [['devolvida'], 'nova'],
+};
+
+/** Cria a aba no primeiro uso, toda em texto, para a planilha não converter datas e números. */
+function abaRede_(nome, cols) {
+  const aba = abaProv_(nome, cols);
+  if (aba.getLastRow() < 2) aba.getRange(1, 1, aba.getMaxRows(), cols.length).setNumberFormat('@');
+  return aba;
+}
+function avisarRede_(emails, assunto, corpo, link) {
+  const para = emails.filter(function (e, i) { return String(e).indexOf('@') > 0 && emails.indexOf(e) === i; });
+  if (!para.length) return 0;
+  try {
+    MailApp.sendEmail({ to: para.join(','), subject: assunto, body: corpo + '\n\nPor sigilo, o número do processo aparece só no portal: ' + UNI_().portal + link, name: REMETENTE });
+    return para.length;
+  } catch (err) { console.error('E-mail da Rede não enviado: ' + err); return 0; }
+}
+/** Escreve uma linha nova como texto, sem que a planilha converta datas e números. */
+function linhaRede_(aba, valores) {
+  const l = aba.getLastRow() + 1;
+  if (l > aba.getMaxRows()) aba.insertRowsAfter(aba.getMaxRows(), 100);
+  aba.getRange(l, 1, 1, valores.length).setNumberFormat('@').setValues([valores]);
+}
+
+/** p.op: comunicar | corrigir | gabinete | secretaria | ciencia | devolver | encerrar | voltar | incluirAgente | retirarAgente */
+function rede_(p) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const agora = agoraTxt_(), por = String(p.por || ''), txt = function (v) { return String(v || '').trim(); };
+    if (!por) return { erro: 'Pedido incompleto.' };
+    if (p.op === 'incluirAgente' || p.op === 'retirarAgente') {
+      const ag = abaRede_('Rede – agentes', REDE_AGENTES_COLS), q = ag.getLastRow() - 1, email = txt(p.email).toLowerCase();
+      if (email.indexOf('@') < 1) return { erro: 'E-mail inválido.' };
+      const k = (q > 0 ? ag.getRange(2, 1, q, 1).getDisplayValues() : []).map(function (r) { return r[0].trim().toLowerCase(); }).indexOf(email);
+      if (p.op === 'retirarAgente') {
+        if (k < 0) return { erro: 'Agente não encontrado.' };
+        ag.getRange(k + 2, 4, 1, 3).setNumberFormat('@').setValues([['inativo', por, agora]]);
+        return { ok: true };
+      }
+      if (!txt(p.nome) || !txt(p.orgao)) return { erro: 'Informe o nome e o órgão.' };
+      const linhaAg = [email, txt(p.nome), txt(p.orgao), 'ativo', por, agora];
+      if (k < 0) linhaRede_(ag, linhaAg); else ag.getRange(k + 2, 1, 1, 6).setNumberFormat('@').setValues([linhaAg]);
+      return { ok: true };
+    }
+    const aba = abaRede_('Rede', REDE_COLS), hist = abaRede_('Rede – histórico', REDE_HIST_COLS), n = aba.getLastRow() - 1;
+    const linhas = n > 0 ? aba.getRange(2, 1, n, 13).getDisplayValues() : [];
+    const i = p.op === 'comunicar' ? -1 : linhas.map(function (r) { return r[0]; }).indexOf(txt(p.id));
+    const peca = p.op === 'comunicar' || p.op === 'corrigir';
+    if (peca) {
+      if (!txt(p.processo) || !txt(p.doc) || !txt(p.tipo) || !txt(p.juntada) || !txt(p.orgao)) return { erro: 'Comunicação incompleta.' };
+      if (linhas.some(function (r, x) { return x !== i && r[7] === txt(p.processo) && r[8] === txt(p.doc); })) return { erro: 'Este documento já foi comunicado neste processo.' };
+    }
+    const alertar = function () {
+      if (p.alerta) avisarRede_(emailsChefia_().concat([UNI_().emailJuiz]), 'ALERTA – Infância e Juventude: ' + txt(p.tipo), txt(p.orgao) + ' avisou que a peça já está nos autos: ' + txt(p.tipo) + '.', '/entrar?para=infancia');
+    };
+    if (p.op === 'comunicar') {
+      const id = Utilities.getUuid().slice(0, 8);
+      linhaRede_(aba, [id, agora, por, txt(p.email), txt(p.orgao), txt(p.tipo), p.alerta ? 'sim' : '', txt(p.processo), txt(p.doc), txt(p.juntada), 'nova', '', '']);
+      linhaRede_(hist, [id, agora, por, 'comunicar']);
+      alertar();
+      return { ok: true, id: id };
+    }
+    if (i < 0) return { erro: 'Comunicação não encontrada.' };
+    const passo = REDE_PASSOS[p.op], r = linhas[i];
+    if (!passo) return { erro: 'Operação inválida.' };
+    if (passo[0].indexOf(r[10]) < 0) return { erro: 'Esta comunicação já mudou de situação. Recarregue a página.' };
+    if (p.op === 'corrigir') {
+      if (r[4] !== txt(p.orgao)) return { erro: 'Comunicação não encontrada.' };
+      aba.getRange(i + 2, 6, 1, 5).setNumberFormat('@').setValues([[txt(p.tipo), p.alerta ? 'sim' : '', txt(p.processo), txt(p.doc), txt(p.juntada)]]);
+    }
+    aba.getRange(i + 2, 11, 1, 3).setNumberFormat('@').setValues([[passo[1], por, agora]]);
+    linhaRede_(hist, [r[0], agora, por, p.op]);
+    if (p.op === 'corrigir') alertar();
+    if (p.op === 'devolver') avisarRede_([r[3]], 'Infância e Juventude: documento não localizado nos autos', 'A peça comunicada em ' + r[1] + ' (' + r[5] + ') não foi localizada no processo informado. Confira o número do processo e do documento e reenvie.', '/rede');
+    return { ok: true };
+  } finally {
+    lock.releaseLock();
+  }
 }

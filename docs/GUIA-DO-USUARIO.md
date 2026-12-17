@@ -11,6 +11,7 @@ Este guia é para você, magistrado(a) ou servidor(a), que quer o portal na sua 
 - **Pauta** das próximas semanas, lida da Google Agenda do gabinete, e **preparo das audiências**.
 - **Avisos**, **providências** pedidas pelo juiz à equipe, **compromissos**, **equipe**, **fotos**, **números** da comarca.
 - **Área da advocacia:** agendamento de despacho (presencial ou por vídeo) e indicação mensal de processos prioritários.
+- **Infância e Juventude (opcional):** a Rede de proteção avisa que uma peça já está nos autos, e a Secretaria confere e encaminha.
 - Acesso só para quem a unidade cadastra, com login pela conta Google.
 
 ## Antes de começar
@@ -61,5 +62,6 @@ Pronto: o Claude lê o roteiro sempre na versão mais nova e conduz o resto. Nã
 - **Cadastrar e tirar acesso:** página **Pessoas** do portal (só o juiz). Ela reúne, numa ficha por pessoa, acesso, aniversário, setor, atribuições, quem assume na ausência, ramal e WhatsApp, e tem uma aba para cadastrar os **advogados** locais. A aba Acessos da planilha é mantida em sincronia.
 - **Parabéns:** no dia do aniversário, a pessoa vê uma faixa de parabéns e os colegas podem deixar mensagens. Só aparece para quem tem e-mail na ficha e foi confirmado pelo juiz na tela **Aniversários** (área do Magistrado), onde ele também pode vetar mensagens.
 - **Produtividade:** para ligar o painel do gabinete, informe na aba **Unidade** o campo **Planilha de produtividade do gabinete** (planilha de controle de minutas, uma aba por mês). O painel só aparece para o juiz e o assessor do juiz.
+- **Infância e Juventude:** para ligar, escreva **sim** no campo **Comunicações da Rede (infância)** da aba **Unidade** e inclua os agentes na página **Infância e Juventude** do portal. Cada agente entra com a conta Google cadastrada e só vê o que o órgão dele comunicou.
 - **Dados da unidade, contatos, modelos, equipe, férias, aniversários:** abas da planilha. O portal atualiza em até 5 minutos.
 - **Atualizações:** chegam sozinhas toda semana, vindas do modelo mantido no TJMG. Você não precisa fazer nada, salvo quando o aviso de atualização pedir para atualizar o Apps Script (o Claude faz isso por você).

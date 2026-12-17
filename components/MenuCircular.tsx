@@ -17,7 +17,7 @@ import { sair } from "@/app/acoes";
 export type ItemMenu = { href: string; nome: string; ic: string; desc: string };
 type Item = ItemMenu;
 type Papeis = {
-  magistrado?: boolean; chefia?: boolean; admin?: boolean; produtividade?: boolean; raioX?: boolean; podeSair?: boolean;
+  magistrado?: boolean; chefia?: boolean; admin?: boolean; produtividade?: boolean; raioX?: boolean; infancia?: boolean; podeSair?: boolean;
   /** Outra área (a da advocacia): os itens do menu, sem a busca interna, e a ação de sair dela. */
   itens?: ItemMenu[]; aoSair?: () => Promise<void>;
 };
@@ -108,6 +108,7 @@ export function MenuCircular(papeis: Papeis) {
     if (papeis.itens) return [papeis.itens];
     const principal: Item[] = ITENS.map((i) => ({ href: i.href, nome: i.nome, ic: PRINCIPAL[i.href]?.[0] || "grade", desc: PRINCIPAL[i.href]?.[1] || "" }));
     const papel: Item[] = [
+      ...(papeis.infancia ? [{ href: "/infancia", nome: "Infância", ic: "gente", desc: "O que a Rede avisou que está nos autos" }] : []),
       ...(papeis.raioX ? [{ href: "/raio-x", nome: "Raio-X", ic: "pulso", desc: "Em que focar na comarca" }] : []),
       ...(papeis.produtividade ? [{ href: "/produtividade", nome: "Produtividade", ic: "sobe", desc: "Minutas e produtividade" }] : []),
       ...(papeis.chefia ? [{ href: "/chefia", nome: "Chefia", ic: "escudo", desc: "Conferência antes da assinatura" }] : []),
@@ -125,7 +126,7 @@ export function MenuCircular(papeis: Papeis) {
       [...principal, ...(pedacos.length ? [MAIS_IT] : [])],
       ...pedacos.map((p, k) => [...p, ...(k < pedacos.length - 1 ? [MAIS_IT] : []), VOLTA_IT]),
     ];
-  }, [papeis.itens, papeis.raioX, papeis.produtividade, papeis.chefia, papeis.magistrado, papeis.admin]);
+  }, [papeis.itens, papeis.raioX, papeis.infancia, papeis.produtividade, papeis.chefia, papeis.magistrado, papeis.admin]);
 
   const abrir = useCallback(() => {
     volta.current = document.activeElement as HTMLElement | null;
