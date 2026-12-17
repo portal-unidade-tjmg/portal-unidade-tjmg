@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { authConfigured, demoMode } from "@/lib/config";
 import { getUnidade } from "@/lib/unidade";
-import { entrar, entrarNaMesa, entrarNasProvidencias, entrarOAB } from "@/app/acoes";
+import { entrar, entrarNaInfancia, entrarNaMesa, entrarNasProvidencias, entrarOAB, entrarRede } from "@/app/acoes";
 import { isAllowed } from "@/lib/acessos";
 import { FormEntrada } from "@/components/entrada/FormEntrada";
 
@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic";
 /** Destinos aceitos em /entrar?para=… (links dos e-mails do portal); qualquer outro valor é ignorado. */
 const DESTINOS = new Map([
   ["mesa", { rota: "/mesa", acao: entrarNaMesa }],
+  ["infancia", { rota: "/infancia", acao: entrarNaInfancia }],
   ["providencias", { rota: "/providencias", acao: entrarNasProvidencias }],
 ]);
 
@@ -46,7 +47,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
             <span className="entr-etq entr-in" style={{ ["--d" as string]: "100ms" }}>Portal dos Servidores</span>
             <h1 className="entr-tt entr-in" style={{ ["--d" as string]: "200ms" }}>Boas-vindas.<span>Por onde você entra?</span></h1>
             <p className="entr-desc entr-in" style={{ ["--d" as string]: "300ms" }}>Escolha o seu painel e continue com a sua conta Google.</p>
-            <FormEntrada equipe={destino?.acao || entrar} advocacia={entrarOAB} erro={msg} ativo={authConfigured} />
+            <FormEntrada equipe={destino?.acao || entrar} advocacia={entrarOAB} rede={u.redeInfancia ? entrarRede : undefined} erro={msg} ativo={authConfigured} />
           </div>
         </main>
       </section>

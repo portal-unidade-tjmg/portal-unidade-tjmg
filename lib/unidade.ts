@@ -32,6 +32,8 @@ export type Unidade = {
   publicamDireto: string[];
   /** Quem trabalha na mesa do juiz (e-mail ou nome completo, como na aba Acessos). Vazio = ninguém. */
   naMesaDoJuiz: string[];
+  /** Infância e Juventude: porta da Rede de proteção na entrada e página /infancia. Desligado de fábrica. */
+  redeInfancia: boolean;
   eventos: Evento[];
 };
 
@@ -56,6 +58,7 @@ const PADRAO: Unidade = {
   planilhaProdutividade: "",
   publicamDireto: [],
   naMesaDoJuiz: [],
+  redeInfancia: false,
   eventos: [],
 };
 
@@ -137,6 +140,7 @@ export const getUnidade = cache(async (): Promise<Unidade> => {
       .split(/[,;\n]+/)
       .map(sem)
       .filter(Boolean),
+    redeInfancia: /^(sim|s|ligado|x)$/.test(sem(pega("comunicacoes da rede (infancia)", "comunicacoes da rede"))),
     eventos,
   };
 });

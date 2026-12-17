@@ -32,6 +32,7 @@ import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
 import { CabPagina } from "@/components/CabPagina";
 import { LinhaAba, PeAba } from "@/components/Paisagem";
 import { distribuicao, faltou, prazos, primeira } from "@/lib/resumoAbas";
+import { AtalhosMesa } from "@/components/mesa/AtalhosMesa";
 import { AtualizarSozinha } from "@/components/mesa/AtualizarSozinha";
 import { DeslizarAssinado } from "@/components/mesa/DeslizarAssinado";
 import { GraficoMesa } from "@/components/mesa/GraficoMesa";
@@ -393,6 +394,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
         <AtualizarSozinha />
         {cab(leitor ? "Visão de leitura: você acompanha a unidade, sem alterar nada." : naMesaDoJuiz ? "O que você fizer aqui fica registrado com o seu nome; só o juiz marca “Assinado”." : "")}
         {erro}
+        <AtalhosMesa u={u} gabinete={eu.magistrado || naMesaDoJuiz} />
         <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo gerenciaTudo={!leitor} leitor={leitor} hoje={hoje} />
         <div className="mesa-main pag-abas">
           {eu.magistrado && (
@@ -503,6 +505,7 @@ export default async function MinhaMesa({ searchParams }: { searchParams: Promis
       <AtualizarSozinha />
       {cab("")}
       {erro}
+      <AtalhosMesa u={u} gabinete={false} />
       <FaixaEventos eventos={eventos} provs={provs} euNome={eu.nome} veTudo={eu.chefia || chefeContadoria || assessor} gerenciaTudo={eu.chefia} hoje={hoje} />
       <div className="mesa-main pag-abas">
         <AbasPaisagem abas={faltou(abas, { comigo: !provsT, fila: !provsT, pedidas: !provsT, carga: !provsT, unidade: !provsT, substituto: !provsT, notas: !notasT })} rotulo="Partes da sua mesa" inicial={sp.ag && assessor ? "unidade" : ""} />

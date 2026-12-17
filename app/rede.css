@@ -1,0 +1,22 @@
+/* Infância e Juventude: comunicações da Rede de proteção (17/12/2026). */
+.bn { display: grid; gap: 8px; padding: 18px 22px; background: #fff; border-bottom: 1px solid #E9E0D2; } .bn:last-child { border-bottom: 0; } .bn > * { min-width: 0; margin: 0; }
+.bn-proc { font: 500 17px/1.3 var(--mono, "Red Hat Mono", monospace); color: #2A211B; overflow-wrap: anywhere; }
+.bn-trilha { list-style: none; margin: 8px 0 4px !important; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px 6px; }
+.bn-trilha li { font-size: 14px; line-height: 1.35; color: #6E6053; } .bn-trilha li::before { content: ""; display: block; height: 6px; margin-bottom: 6px; border-radius: 9px; background: #E4DACB; }
+.bn-trilha li.feito, .bn-trilha li.curso { color: #2A211B; font-weight: 600; } .bn-trilha li.feito::before { background: #2F7D5B; } .bn-trilha li.curso::before { background: #D19A2A; } .bn-trilha span { display: block; font-weight: 400; color: #6E6053; }
+.bn-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 16px; padding: 14px 16px; border-radius: 14px; background: #FAF6EF; } .bn-form label { display: grid; gap: 4px; flex: 1 1 210px; font-size: 14.5px; font-weight: 600; } .bn-form .bn-nota { flex: 2 1 300px; }
+.rd-t { font: 700 18px/1.3 var(--sans); color: #2A211B; }
+.bn-trilha.rd-trilha { grid-template-columns: repeat(3, minmax(0, 1fr)); } .rd-trilha li.nao { color: #8E2413; font-weight: 600; } .rd-trilha li.nao::before { background: #B3321E; }
+.rd-corpo { display: grid; gap: 18px; } .rd-corpo > * { min-width: 0; } .rd-pe { margin: 0; font-size: 15px; color: #4E4339; }
+.pagina .rd-cx { margin-top: 22px; padding: 22px 24px !important; border-radius: 20px; background: #fff !important; box-shadow: 0 12px 34px rgba(58, 38, 20, .12); } .rd-cx h2 { margin: 0; font: 700 21px/1.2 var(--serifa); } .rd-cx p { margin: 6px 0 0; font-size: 15.5px; line-height: 1.5; }
+.rd-fechada { max-width: 620px; } .rd-fechada form { margin-top: 18px; }
+.rd-cab { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; } .rd-cx .bn-form { margin-top: 16px; } .rd-cx .rd-msg:empty { display: none; }
+.rd-ag { list-style: none; margin: 14px 0 0; padding: 0; } .rd-ag li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; padding: 10px 0; border-top: 1px solid #E9E0D2; } .rd-ag small { display: block; font-size: 14.5px; color: #5D5045; overflow-wrap: anywhere; } .rd-ag li > span { min-width: 0; } .rd-conf { display: flex; gap: 14px; }
+.dp-etapa .campo + .campo-duplo { margin-top: 18px; } .dp-escolha .rd-al { color: #8E2413; font-weight: 600; } .rd-erro { display: block; margin-top: 4px; font-size: 14.5px; color: #8E2413; } .rd-erro:empty { display: none; }
+@media (max-width: 720px) { .bn { padding: 16px; } }
+/* Atalho da Minha mesa: a faixa dos Sistemas do Início. */
+.sis-f.sis-mesa { grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); margin-bottom: 18px; background-size: 100% 100%, cover; }
+.sis-mesa a { flex-direction: row; align-items: center; gap: 16px; min-height: 76px; padding: 14px 20px; } .sis-mesa a > span { flex: 1; min-width: 0; } .sis-mesa a > svg { flex: none; } .sis-mesa a > svg:last-child { position: static; }
+.sis-mesa .pede small:not(.al) { color: #fff; font-weight: 600; } .sis-mesa .al { color: #FFB49A; font-weight: 600; }
+@media (max-width: 1000px) { .sis-f.sis-mesa a { border-top: 0; border-left: 0; } }
+@media (max-width: 720px) { .sis-f.sis-mesa a { min-height: 68px; padding: 12px 16px; } }

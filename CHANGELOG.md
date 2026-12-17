@@ -2,6 +2,14 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-17 — versão 2.28
+
+- **Infância e Juventude: comunicações da Rede (opcional, desligado de fábrica):** Conselho Tutelar, CREAS, serviço de acolhimento, saúde e educação avisam, pelo portal, que uma peça **já está nos autos**. Não há pedido avulso: o agente escolhe o tipo numa lista e informa o número do processo, o documento e a data. Não existe campo para texto, nome ou anexo.
+- **Cadastro próprio:** só entra o agente que o juiz ou a Chefe de Secretaria incluir, na página **Infância e Juventude**. Ele vê as comunicações do próprio órgão e **não abre nenhuma página da equipe**.
+- **Na equipe:** a Secretaria confere nos autos e dá o destino (gabinete, Secretaria cumpre, só ciência ou "não localizei nos autos", que volta ao agente). Veem o juiz, quem trabalha na mesa dele, as chefias e quem tem o perfil Servidor; juiz visitante, estagiários e colaboradores não veem. Há atalho na Minha mesa.
+- **Alerta por e-mail** ao juiz e à Chefe de Secretaria em acolhimento emergencial, evasão ou retorno e descumprimento de medida. Nenhum e-mail traz o número do processo.
+- **O que a unidade precisa fazer:** nada, se não for usar. Para usar: Apps Script: **sim** — colar de novo `Despachos.gs` e publicar uma nova versão do app da Web (Implantar → Gerenciar implantações → editar → Nova versão; o endereço não muda). Depois, acrescentar na aba **Unidade** uma linha com o campo **Comunicações da Rede (infância)** e o valor **sim** (vale em até 5 minutos) e incluir os agentes. As abas "Rede", "Rede – histórico" e "Rede – agentes" são criadas sozinhas no primeiro uso.
+
 ## 2026-12-16 — versão 2.27
 
 - **"Despacho encerrado":** em Pedidos da advocacia, aba "Despachos marcados", o despacho já realizado ganha um segundo botão, ao lado de "Converter em prioridade". Serve para o que não deixou providência: o despacho sai da lista e vai para "Encerrados nos últimos 7 dias", com quem encerrou, a data e "Reabrir". Só o juiz e quem trabalha na mesa dele usam; a agenda não muda e o advogado não recebe aviso.

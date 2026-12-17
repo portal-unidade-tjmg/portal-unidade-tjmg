@@ -12,6 +12,7 @@ import "./tema-rede.css";
 import "./tema-redhat.css";
 import "./paisagem.css";
 import "./folhas.css";
+import "./rede.css";
 import { getUnidade } from "@/lib/unidade";
 
 export async function generateMetadata(): Promise<Metadata> {

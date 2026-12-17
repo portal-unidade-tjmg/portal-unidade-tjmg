@@ -30,3 +30,19 @@ export async function sairOAB() {
   const { signOut } = await import("@/auth");
   await signOut({ redirectTo: "/oab" });
 }
+
+export async function entrarNaInfancia() {
+  const { signIn } = await import("@/auth");
+  await signIn("google", { redirectTo: "/infancia" });
+}
+
+/** Agentes da Rede de proteção: o cadastro é conferido em /rede, não na lista da equipe. */
+export async function entrarRede() {
+  const { signIn } = await import("@/auth");
+  await signIn("google", { redirectTo: "/rede" });
+}
+
+export async function sairRede() {
+  const { signOut } = await import("@/auth");
+  await signOut({ redirectTo: "/rede" });
+}

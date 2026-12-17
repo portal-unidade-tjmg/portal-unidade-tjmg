@@ -5,6 +5,7 @@ import { Recado } from "@/components/Recado";
 import { MaximaUrgencia } from "@/components/MaximaUrgencia";
 import { SISTEMAS } from "@/lib/conteudo";
 import { requireUser } from "@/lib/user";
+import { podeVerInfancia } from "@/lib/rede";
 import { googleConfigured } from "@/lib/config";
 import { acessoRaioX, paineisProdutividade, perfil } from "@/lib/papel";
 import { Lateral } from "@/components/Lateral";
@@ -34,7 +35,7 @@ export default async function PortalLayout({ children }: { children: React.React
       <a href="#conteudo" className="skip">Pular para o conteúdo</a>
       <Lateral sigla={u.sigla} titulo={u.nomeCurto} sub={u.comarca ? `Comarca de ${u.comarca}` : "Portal dos Servidores"} nome={papeis.nome || user.name} papel={papel ? papel.charAt(0).toUpperCase() + papel.slice(1) : ""} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
       <div className="casca-main">
-      <Topo user={user} nome={papeis.nome} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
+      <Topo infancia={await podeVerInfancia(user).catch(() => false)} user={user} nome={papeis.nome} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
       {(user.demo || !googleConfigured) && (
         <div className="faixa-demo" role="note">
           <div>
