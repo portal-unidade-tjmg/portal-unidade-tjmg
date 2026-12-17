@@ -1,3 +1,4 @@
+import { lerLimite } from "./maxima";
 import "server-only";
 import { config, demoMode, googleConfigured } from "./config";
 import { readSheet, soSeNaoExiste } from "./google";
@@ -144,7 +145,7 @@ export async function getProvidencias(): Promise<Providencia[]> {
       comando: (r[15] || "").trim(),
       eventoId: (r[16] || "").trim(),
       sistema: (r[17] || "").trim(),
-      limite: /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test((r[19] || "").trim()) ? r[19].trim() : "",
+      limite: lerLimite(r[19] || ""),
       apoios: (r[18] || "").split(";").map((x) => x.trim()).filter(Boolean),
       historico: porId.get(r[0].trim()) || [],
     }));

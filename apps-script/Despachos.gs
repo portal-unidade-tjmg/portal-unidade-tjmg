@@ -628,11 +628,11 @@ function avisarProv_(para, assunto, corpo, pagina) {
 
 /* Máxima urgência (16/12/2026): coluna T "Limite" = "aaaa-mm-ddThh:mm", horário informado por quem pede. */
 function maximaTxt_(limite) {
-  const m = /T(\d{2}:\d{2})$/.exec(String(limite || ''));
+  const m = /[T ](\d{2}:\d{2})$/.exec(String(limite || ''));
   return m ? 'MÁXIMA URGÊNCIA, até ' + m[1] + ' – ' : '';
 }
 function maximaAviso_(limite) {
-  const m = /T(\d{2}:\d{2})$/.exec(String(limite || ''));
+  const m = /[T ](\d{2}:\d{2})$/.exec(String(limite || ''));
   return m ? 'MÁXIMA URGÊNCIA: precisa estar pronta hoje até as ' + m[1] + '. Abra o portal e responda ao aviso.\n\n' : '';
 }
 /** Na máxima urgência, quem pediu sabe que alguém começou. r = linha da aba Providências. */
@@ -661,6 +661,8 @@ function providencia_(p) {
       if ((!p.para && !p.setor) || !p.descricao) return { erro: 'Dados incompletos.' };
       const id = Utilities.getUuid().slice(0, 8);
       aba.appendRow([id, agora, p.por || '', p.setor ? '' : p.para, p.processo || '', p.origem || '', p.descricao, p.prazo || '', p.urgente ? 'SIM' : 'NÃO', 'pendente', '', '', '', p.setor || '', '', p.comando || '', p.evento || '', p.sistema || '', String(p.apoios || ''), String(p.limite || '')]);
+      // O appendRow converte o horário em data: grava de novo, como texto.
+      if (p.limite) aba.getRange(aba.getLastRow(), 20).setNumberFormat('@').setValue(String(p.limite));
       if (p.evento) { equipeEventoInclui_(p.evento, p.por || ''); if (p.para) equipeEventoInclui_(p.evento, p.para); }
       hist.appendRow([id, agora, p.por || '', 'pendente', p.setor ? 'Pedido criado para o setor ' + p.setor : 'Pedido criado']);
       const assunto = (maximaTxt_(p.limite) || (p.urgente ? 'URGENTE – ' : '')) + (p.comando ? p.comando + ' – pedido por ' : 'Providência pedida por ') + (p.por || 'o juiz') + (p.processo ? ' – ' + p.processo : '');
@@ -759,7 +761,7 @@ function providencia_(p) {
         : 'Uma providência do portal foi alterada (' + (p.nota || '') + ').') + '\n\n' + tarefa;
       const avisado = avisarProv_(p.para, (maximaTxt_(p.limite) || (p.urgente ? 'URGENTE – ' : '')) + (novoDono ? 'Providência transferida a você' : 'Providência alterada') + (p.processo ? ' – ' + p.processo : ''), corpo);
       // Só os apoios incluídos agora; quem já era apoio foi avisado antes. Na máxima urgência nova (ou com outro horário), todos.
-      const maximaNova = Boolean(p.limite) && String(p.limite) !== String(atual[19] || '').trim();
+      const maximaNova = Boolean(p.limite) && String(p.limite) !== String(atual[19] || '').trim().replace(' ', 'T');
       String(p.apoios || '').split(';').map(function (s) { return s.trim(); }).filter(String).forEach(function (nome) {
         const jaEra = apoiosAntes.indexOf(nomeChave_(nome)) >= 0;
         if (jaEra && !maximaNova) return;
