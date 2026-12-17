@@ -5,6 +5,7 @@ import { interagirProvidencia, mudarProvidencia } from "@/app/(portal)/providenc
 import { AlertaMaxima } from "./AlertaMaxima";
 import { recado } from "./Recado";
 import { nomeCurto } from "@/lib/texto";
+import { abrirAba } from "@/lib/abrirAba";
 import type { ProvView } from "./Providencias";
 
 type Item = ProvView & { resposta: "" | "sim" | "nao"; apoio: boolean; fila: boolean; fecha: boolean };
@@ -83,7 +84,7 @@ export function MaximaUrgencia() {
     router.refresh();
   };
 
-  const abrir = (p: Item) => router.push(p.resposta === "sim" ? "/mesa#comigo" : "/providencias#maxima");
+  const abrir = (p: Item) => p.resposta === "sim" ? abrirAba(router, "/mesa", "comigo") : abrirAba(router, "/providencias", "maxima");
   return (
     <>
       {fazendo.map((p) => <AlertaMaxima key={p.id} p={p} aceita aoAceitar={() => {}} aoRecusar={() => {}} aoAbrir={() => abrir(p)} />)}

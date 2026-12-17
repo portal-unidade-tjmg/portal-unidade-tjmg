@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { LinhaProv } from "./LinhaProv";
 import type { ProvView } from "./Providencias";
 import { Vazio } from "./Vazio";
@@ -20,6 +20,12 @@ export function BuscaProvidencias({ itens, hoje, eventos, euNome, magistrado, le
   const [f, setF] = useState<FiltroProv>(FILTRO_VAZIO);
   const [aberto, setAberto] = useState(false);
   const [limite, setLimite] = useState(LOTE);
+  // "Abrir a tarefa" da máxima urgência: com busca ou filtro ligado, as abas não estão na tela; limpa para elas voltarem.
+  useEffect(() => {
+    const limpar = () => { setF(FILTRO_VAZIO); setLimite(LOTE); };
+    window.addEventListener("abrir-aba", limpar);
+    return () => window.removeEventListener("abrir-aba", limpar);
+  }, []);
   const op = useMemo(() => opcoesProv(itens), [itens]);
   const nomeEv = useMemo(() => new Map(eventos.map((e) => [e.id, e.nome])), [eventos]);
   const ativo = temFiltro(f);

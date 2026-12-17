@@ -26,7 +26,7 @@ export function AbasPaisagem({ abas, rotulo, inicial = "" }: { abas: AbaPaisagem
   const [aberta, setAberta] = useState(inicial);
   const raiz = useRef<HTMLDivElement>(null);
   const atuais = useRef(abas);
-  useEffect(() => { atuais.current = abas; }, [abas]);
+  const espera = useRef(""); // aba pedida que ainda não chegou (a página está sendo lida de novo)
 
   const mostrar = useCallback((id: string) => requestAnimationFrame(() => {
     const el = document.getElementById(`ap-${id}`);
@@ -51,12 +51,25 @@ export function AbasPaisagem({ abas, rotulo, inicial = "" }: { abas: AbaPaisagem
       const a = h && atuais.current.find((x) => x.id === h || x.tambem?.includes(h));
       if (a) { setAberta(a.id); mostrar(a.id); }
     };
+    // Já nesta página, o endereço muda sem "hashchange": quem pede avisa por "abrir-aba" (lib/abrirAba).
+    const pedida = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      setAberta(id);
+      if (atuais.current.some((x) => x.id === id)) mostrar(id);
+      else espera.current = id;
+    };
     doHash();
     window.addEventListener("hashchange", doHash);
-    return () => window.removeEventListener("hashchange", doHash);
+    window.addEventListener("abrir-aba", pedida);
+    return () => { window.removeEventListener("hashchange", doHash); window.removeEventListener("abrir-aba", pedida); };
   }, [mostrar]);
+  useEffect(() => {
+    atuais.current = abas;
+    if (espera.current && abas.some((x) => x.id === espera.current)) { mostrar(espera.current); espera.current = ""; }
+  }, [abas, mostrar]);
 
   const tocar = (id: string, ativa: boolean) => {
+    espera.current = "";
     setAberta(ativa ? "" : id);
     history.replaceState(history.state, "", ativa ? location.pathname + location.search : `#${id}`);
     if (!ativa) mostrar(id);
