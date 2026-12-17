@@ -2,6 +2,11 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-17 — versão 2.29
+
+- **Corrigido: "Abrir a tarefa" da máxima urgência.** Com a página Providências (ou a Minha mesa) já aberta, o botão só fechava a janela, e a tarefa não aparecia. Agora ela abre também nesse caso, mesmo com busca ou filtro ligado.
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**.
+
 ## 2026-12-17 — versão 2.28
 
 - **Infância e Juventude: comunicações da Rede (opcional, desligado de fábrica):** Conselho Tutelar, CREAS, serviço de acolhimento, saúde e educação avisam, pelo portal, que uma peça **já está nos autos**. Não há pedido avulso: o agente escolhe o tipo numa lista e informa o número do processo, o documento e a data. Não existe campo para texto, nome ou anexo.
