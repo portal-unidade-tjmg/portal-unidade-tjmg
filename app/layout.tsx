@@ -13,6 +13,9 @@ import "./tema-redhat.css";
 import "./paisagem.css";
 import "./folhas.css";
 import "./rede.css";
+import "./mesa-faixas.css";
+import "./audiencias.css";
+import "./tema-navy.css";
 import { getUnidade } from "@/lib/unidade";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -24,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-export const viewport: Viewport = { themeColor: "#F6F1E9" };
+export const viewport: Viewport = { themeColor: "#F7F7F7" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

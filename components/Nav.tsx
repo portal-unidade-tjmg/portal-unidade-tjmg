@@ -6,7 +6,6 @@ import { IconeAbaixo, IconeMenu } from "./icones";
 
 export const ITENS = [
   { href: "/", nome: "Início" },
-  { href: "/mesa", nome: "Minha mesa" },
   { href: "/pauta", nome: "Pauta" },
   { href: "/assinaturas", nome: "Assinaturas" },
   { href: "/providencias", nome: "Providências" },

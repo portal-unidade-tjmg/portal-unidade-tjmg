@@ -15,6 +15,7 @@ import { redirect } from "next/navigation";
 import { addDays, ymd } from "@/lib/datas";
 import { seguro } from "@/lib/seguro";
 import { Vazio } from "@/components/Vazio";
+import Caixa from "@/components/Caixa";
 import { FormProvidencia } from "@/components/Providencias";
 import { AtualizarSozinha } from "@/components/mesa/AtualizarSozinha";
 import { AbasPaisagem, type AbaPaisagem } from "@/components/AbasPaisagem";
@@ -119,7 +120,7 @@ function CaixaAgrupada({ titulo, grupos, eventos, eu, euNome, hoje, meusSetores,
   );
 }
 
-export default async function Providencias({ searchParams }: { searchParams: Promise<{ para?: string; ag?: string ; ev?: string }> }) {
+export default async function Providencias({ searchParams }: { searchParams: Promise<{ para?: string; ag?: string ; ev?: string; v?: string }> }) {
   const u = await requireUser();
   const [eu, lista, equipe, setores, juizes, setoresMeus, eventos, comandos, sp] = await Promise.all([
     perfil(u),
@@ -197,6 +198,48 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
     ...(veTudo ? [{ id: "interacoes", titulo: "Últimas movimentações", valor: <IconeRelogio size={36} />, resumo: "Quem pediu, cumpriu, comentou ou finalizou", conteudo: <UltimasInteracoes lista={visiveis} /> }] : []),
   ];
 
+  // Três visões por direção do pedido (24/12/2026): o que me pediram, o que eu pedi e o que pediram aos outros.
+  const comigo = (p: Providencia) => p.para === eu.nome || p.responsavel === eu.nome;
+  const doMeuSetor = (p: Providencia) => Boolean(p.setorDestino) && !p.responsavel && !p.para && meusSetores.includes(p.setorDestino);
+  const vMim = na.filter((p) => comigo(p) || (comServidor(p) && doMeuSetor(p)));
+  const vPedi = na.filter((p) => p.por === eu.nome && !vMim.includes(p));
+  const vOutros = na.filter((p) => !vMim.includes(p) && !vPedi.includes(p));
+  const visao = sp.ag || sp.v === "situacao" ? "situacao" : sp.v === "pedi" ? "pedi" : sp.v === "outros" ? "outros" : "mim";
+  const urg = (l: Providencia[]) => l.filter((p) => comServidor(p) && (p.urgente || p.limite || (p.prazo && p.prazo <= hoje))).length;
+  const VISOES = [
+    { id: "mim", t: "Me pediram", l: vMim, d: "com você ou na fila do seu setor" },
+    { id: "pedi", t: "Eu pedi", l: vPedi, d: "o que você pediu e com quem está" },
+    { id: "outros", t: "Pediram aos outros", l: vOutros, d: veTudo ? "o restante da unidade" : "no seu setor e nos seus eventos" },
+  ] as const;
+  const secao = (titulo: string, l: Providencia[], nota?: string) => l.length > 0 && (
+    <Caixa key={titulo} id={`pv-${titulo.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`} titulo={titulo} altura={340}
+      urgente={urg(l) > 0} resumo={`${l.length}${urg(l) ? ` · ${urg(l)} ${urg(l) === 1 ? "urgente ou vencida" : "urgentes ou vencidas"}` : ""}${nota ? ` · ${nota}` : ""}`}>
+      <div className="nv-pv-lista">{linhas(l)}</div>
+    </Caixa>
+  );
+  const quem = (p: Providencia) => p.responsavel || p.para || (p.setorDestino ? `fila: ${p.setorDestino}` : "sem responsável");
+  const porQuem = (l: Providencia[]) => [...new Set(l.map(quem))].sort((a, b) => a.localeCompare(b, "pt-BR")).map((n) => secao(n.startsWith("fila: ") ? `Na fila do setor ${n.slice(6)}` : n === "sem responsável" ? "Sem responsável" : `Com ${n}`, l.filter((p) => quem(p) === n)));
+  const corpo = visao === "mim" ? (
+    <>
+      {secao("Com você, para fazer", vMim.filter((p) => comigo(p) && comServidor(p)), "o que pediram a você ou você assumiu")}
+      {secao("Na fila do seu setor", vMim.filter((p) => !comigo(p)), "ainda sem responsável; quem assume passa a responder")}
+      {secao("Cumpridas por você", vMim.filter((p) => comigo(p) && p.situacao === "cumprida"), "aguardando a conferência de quem pediu")}
+      {!vMim.length && <Vazio tom="ok">Ninguém pediu nada a você agora.</Vazio>}
+    </>
+  ) : visao === "pedi" ? (
+    <>
+      {secao("Para você conferir", vPedi.filter((p) => p.situacao === "cumprida"), "já cumpridas; falta você finalizar ou reabrir")}
+      {porQuem(vPedi.filter(comServidor))}
+      {!vPedi.length && <Vazio tom="ok">Você não tem pedidos em aberto com outras pessoas.</Vazio>}
+    </>
+  ) : visao === "outros" ? (
+    <>
+      {secao("Aguardando conferência", vOutros.filter((p) => p.situacao === "cumprida"))}
+      {porQuem(vOutros.filter(comServidor))}
+      {!vOutros.length && <Vazio tom="ok">Nada em aberto entre os outros.</Vazio>}
+    </>
+  ) : null;
+
   return (
     <main className="pagina">
       <AtualizarSozinha />
@@ -211,7 +254,19 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
           </details>
         )}
         <BuscaProvidencias itens={visiveis} hoje={hoje} eventos={eventos.map((e) => ({ id: e.id, nome: e.nome }))} euNome={eu.nome} magistrado={eu.magistrado} leitor={eu.visitante} meusSetores={meusSetores} equipe={equipe || []}>
-          <AbasPaisagem abas={lista ? abas : faltou(abas, Object.fromEntries(abas.map((a) => [a.id, true])))} rotulo="Providências por situação" inicial={sp.ag ? "todas" : ""} />
+          <nav className="nv-pv-visoes" aria-label="De quem é o pedido">
+            {VISOES.map((v) => (
+              <Link key={v.id} href={`/providencias?v=${v.id}`} scroll={false} aria-current={visao === v.id ? "page" : undefined}>
+                <span className="lb">{v.t}</span>
+                <span className="nv-num">{v.l.length}</span>
+                <span className="txt">{v.d}{urg(v.l) ? ` · ${urg(v.l)} ${urg(v.l) === 1 ? "urgente ou vencida" : "urgentes ou vencidas"}` : ""}</span>
+              </Link>
+            ))}
+            <Link className="nv-pv-sit" href="/providencias?v=situacao" scroll={false} aria-current={visao === "situacao" ? "page" : undefined}>Ver por situação, com as finalizadas</Link>
+          </nav>
+          {!lista ? null : visao === "situacao"
+            ? <AbasPaisagem abas={abas} rotulo="Providências por situação" inicial={sp.ag ? "todas" : ""} />
+            : corpo}
         </BuscaProvidencias>
       </div>
     </main>

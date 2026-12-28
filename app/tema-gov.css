@@ -18,13 +18,13 @@
   --petrol-dark: #071D41;
   --petrol-tint: #DBE8FB;
   --terra: #1351B4;
-  --urgent: #C2180A;
-  --amber: #7A5C00;
-  --amber-tint: #FFF5C2;
-  --c-verde: #168821;
+  --urgent: #456687;
+  --amber: #39586D;
+  --amber-tint: #D9E0E8;
+  --c-verde: #364F68;
   --c-azul: #1351B4;
-  --c-vinho: #C2180A;
-  --c-ouro: #B38C00;
+  --c-vinho: #456687;
+  --c-ouro: #3D5976;
   --gov-escuro: #071D41;
   --gov-sombra: 0 1px 6px rgba(51, 51, 51, .16);
   --gov-raio: 8px;
@@ -33,7 +33,7 @@
 }
 body { background: var(--creme); font-family: var(--sans); font-variant-numeric: lining-nums; font-feature-settings: "lnum" 1; color: var(--ink); }
 h1, h2, h3, h1.titulo, h1.titulo-sm, h1.titulo-md { font-family: var(--sans); font-weight: 700; color: var(--gov-escuro); letter-spacing: 0; }
-:focus-visible { outline: 3px solid #FFCD07; outline-offset: 2px; }
+:focus-visible { outline: 3px solid #5B83AB; outline-offset: 2px; }
 a { color: var(--petrol); }
 
 /* ---------------- cabeçalho ---------------- */
@@ -99,15 +99,15 @@ h2.sec { font-weight: 700; }
 
 /* ---------------- etiquetas: pílulas ---------------- */
 .etq-c, .etq, .agenda-st, .prov-sit, .pilula { border-radius: 100em !important; padding-left: 10px; padding-right: 10px; }
-.etq-c.verde { background: #E3F5E1; color: #146B1C; }
+.etq-c.verde { background: #E6EBF0; color: #2B3F54; }
 .etq-c.ambar { background: var(--amber-tint); color: var(--amber); }
-.etq-c.vermelho { background: #FDE0DB; color: #A31605; }
+.etq-c.vermelho { background: #E7ECF1; color: #39546F; }
 .etq-c.cinza { background: #EDEDED; color: #333; }
-.c-prep { background: var(--amber-tint); border-top: 1px solid #F5D98A; }
-.c-prep:hover { background: #FFEFA0; }
-.c-prep.ok { background: #E3F5E1; }
-.c-prep.ok b { color: #146B1C; }
-.c-ponto { background: #168821; }
+.c-prep { background: var(--amber-tint); border-top: 1px solid #ABBFD4; }
+.c-prep:hover { background: #C4D0DB; }
+.c-prep.ok { background: #E6EBF0; }
+.c-prep.ok b { color: #2B3F54; }
+.c-ponto { background: #364F68; }
 
 /* ---------------- botões e campos ---------------- */
 .btn { border-radius: 100em; font-weight: 600; font-family: var(--sans); height: 40px; padding-left: 22px; padding-right: 22px; font-size: 15px; }
@@ -133,12 +133,12 @@ input:focus, select:focus, textarea:focus { border-color: var(--petrol); }
 .lateral { display: none; }
 .faixa-crit { background: #fff; border-bottom: 1px solid var(--line); }
 .faixa-crit > div { max-width: var(--max); margin: 0 auto; padding: 10px 32px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.fc-tit { font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #A31605; margin-right: 4px; }
+.fc-tit { font-size: 12.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: #39546F; margin-right: 4px; }
 .fc-pil { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 100em; font-size: 13px; font-weight: 700; text-decoration: none; max-width: 360px; }
 .fc-pil:hover { text-decoration: none; filter: brightness(.96); }
 .fc-pil b { font-size: 15px; }
-.fc-pil.critico { background: #FDE0DB; color: #A31605; }
-.fc-pil.serio { background: #FFF5C2; color: #7A5C00; }
+.fc-pil.critico { background: #E7ECF1; color: #39546F; }
+.fc-pil.serio { background: #D9E0E8; color: #39586D; }
 .fc-ref { margin-left: auto; font-size: 12px; color: var(--slate); }
 @media (max-width: 760px) { .faixa-crit > div { padding: 10px 18px; flex-wrap: nowrap; overflow-x: auto; } .fc-pil { white-space: nowrap; max-width: none; } .fc-ref { display: none; } }
 
@@ -186,11 +186,11 @@ input:focus, select:focus, textarea:focus { border-color: var(--petrol); }
 .fc-linha { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--ink); text-decoration: none; width: 100%; }
 .fc-linha:hover { text-decoration: none; }
 .fc-linha:hover .fc-ir { text-decoration: underline; }
-.fc-ponto { width: 10px; height: 10px; border-radius: 50%; background: #E52207; flex: none; }
-.fc-ponto.serio { background: #FFCD07; }
+.fc-ponto { width: 10px; height: 10px; border-radius: 50%; background: #50769C; flex: none; }
+.fc-ponto.serio { background: #5B83AB; }
 .fc-n { font-size: 14px; font-weight: 700; }
-.fc-n.critico { color: #A31605; }
-.fc-n.serio { color: #7A5C00; }
+.fc-n.critico { color: #39546F; }
+.fc-n.serio { color: #39586D; }
 .fc-ir { font-size: 14px; font-weight: 600; color: var(--petrol); }
 .faixa-crit .fc-ref { margin-left: auto; }
 @media (max-width: 760px) { .faixa-crit > div, .faixa-crit > a { flex-wrap: wrap; } .fc-ir { display: none; } }

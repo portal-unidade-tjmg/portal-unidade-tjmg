@@ -5,6 +5,9 @@ import { getProvidencias } from "@/lib/providencias";
 import { getFichas } from "@/lib/pessoas";
 import { getAvisos } from "@/lib/avisos";
 import { seguro } from "@/lib/seguro";
+import { getAudienciasPreparo } from "@/lib/preparo";
+import { TIPOS } from "@/lib/dados";
+import { ddmm, hm } from "@/lib/datas";
 
 /**
  * Busca do portal (13/12/2026): páginas, processos (fila de assinaturas e providências), pessoas,
@@ -19,7 +22,6 @@ const digitos = (s: string) => s.replace(/\D/g, "");
 
 const PAGINAS: ResBusca[] = [
   { titulo: "Início", trecho: "Hoje, agenda, gabinete e notícias", href: "/", onde: "Página" },
-  { titulo: "Minha mesa", trecho: "Tudo o que pede você, numa tela só", href: "/mesa", onde: "Página" },
   { titulo: "Pauta", trecho: "Audiências das próximas duas semanas", href: "/pauta", onde: "Página" },
   { titulo: "Preparo das audiências", trecho: "Lista de cada audiência", href: "/pauta/preparo", onde: "Página" },
   { titulo: "Assinaturas", trecho: "Fila de assinaturas por prioridade", href: "/assinaturas", onde: "Página" },
@@ -54,8 +56,9 @@ function fixos(): ResBusca[] {
 }
 
 async function vivos(): Promise<ResBusca[]> {
-  const [fila, provs, fichas, avisos] = await Promise.all([seguro(getFila()), seguro(getProvidencias()), seguro(getFichas()), seguro(getAvisos())]);
+  const [fila, provs, fichas, avisos, auds] = await Promise.all([seguro(getFila()), seguro(getProvidencias()), seguro(getFichas()), seguro(getAvisos()), seguro(getAudienciasPreparo())]);
   return [
+    ...(auds?.lista || []).filter((x) => x.aud.proc).map((x) => ({ titulo: x.aud.proc as string, trecho: `${TIPOS[x.aud.tipo]} · ${ddmm(x.dia)} às ${hm(x.aud.start)} · extrato da audiência`, href: `/extrato-audiencia/${encodeURIComponent(x.aud.id)}`, onde: "Audiências" })),
     ...(fila?.pedidos || []).map((p) => ({ titulo: p.processo, trecho: `${p.ato} · ${p.urgencia || "Normal"} · pedido por ${p.servidor}`, href: "/assinaturas", onde: "Fila de assinaturas" })),
     ...(provs || [])
       .filter((p) => p.situacao !== "finalizada" && p.situacao !== "cancelada")

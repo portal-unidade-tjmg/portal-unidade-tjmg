@@ -114,8 +114,8 @@ export function GraficoMesa({ meses }: { meses: MesGrafico[] }) {
       >
         <defs>
           <linearGradient id="gm-g" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#B4532A" stopOpacity=".22" />
-            <stop offset="1" stopColor="#B4532A" stopOpacity="0" />
+            <stop offset="0" stopColor="#39586D" stopOpacity=".22" />
+            <stop offset="1" stopColor="#39586D" stopOpacity="0" />
           </linearGradient>
         </defs>
         {ticks.map((t) => (

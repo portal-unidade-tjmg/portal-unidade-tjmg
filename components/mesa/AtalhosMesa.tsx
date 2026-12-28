@@ -21,3 +21,10 @@ export async function AtalhosMesa({ u, gabinete }: { u: User; gabinete: boolean 
     </nav>
   );
 }
+
+/** Os mesmos atalhos, só com os dados: na Minha mesa em três faixas eles viram blocos-resumo ("Acompanhar"). */
+export async function itensAtalhos(u: User, papel: { magistrado: boolean; chefia: boolean; mesaDoJuiz: boolean }) {
+  if (!(await podeVerInfancia(u).catch(() => false))) return [];
+  const rede = await resumoRede(papel.magistrado || papel.mesaDoJuiz).catch(() => ({ txt: "Comunicações da Rede", alerta: "", pede: false }));
+  return [{ href: "/infancia", nome: "Infância e Juventude", ...rede }];
+}

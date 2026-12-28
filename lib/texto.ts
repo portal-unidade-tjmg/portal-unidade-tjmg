@@ -24,6 +24,10 @@ export function apresentarTexto(s: string): string {
 export const apresentarProcesso = (s: string) =>
   (s || "").replace(/(?<!\d)(\d{7})(\d{2})(\d{4})(\d)(\d{2})(\d{4})(?!\d)/g, "$1-$2.$3.$4.$5.$6");
 
+/** Vários processos num campo só ("5000397-… - 5003811-… -"): um por item, para a linha poder quebrar entre eles. */
+export const separarProcessos = (s: string) =>
+  apresentarProcesso(s).split(/\s+[-–]\s*|\s*[,;/]\s*|\s{2,}/).map((x) => x.trim()).filter(Boolean);
+
 /** Dois primeiros nomes, sem parar na partícula ("Isabel de Souza", e não "Isabel de"). */
 export function nomeCurto(n: string) {
   const p = (n || "").trim().split(/\s+/);

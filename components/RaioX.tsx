@@ -6,7 +6,7 @@ import { marcarFeito, publicarRodada } from "@/app/(portal)/raio-x/acao";
 import { FormProvidencia } from "./Providencias";
 
 const ST: Record<string, [string, string]> = {
-  critico: ["Crítico", "var(--urgent)"], serio: ["Sério", "#A4502A"], atencao: ["Atenção", "var(--amber)"],
+  critico: ["Crítico", "var(--urgent)"], serio: ["Sério", "#39586D"], atencao: ["Atenção", "var(--amber)"],
   bom: ["Bom", "var(--petrol)"], nd: ["Referência", "var(--slate)"], nao_lido: ["Não lido", "var(--slate)"],
 };
 const nf = (n: number | null | undefined) => (n == null ? "?" : n.toLocaleString("pt-BR"));

@@ -84,7 +84,7 @@ export function MaximaUrgencia() {
     router.refresh();
   };
 
-  const abrir = (p: Item) => p.resposta === "sim" ? abrirAba(router, "/mesa", "comigo") : abrirAba(router, "/providencias", "maxima");
+  const abrir = (p: Item) => p.resposta === "sim" ? abrirAba(router, "/", "comigo") : abrirAba(router, "/providencias", "maxima");
   return (
     <>
       {fazendo.map((p) => <AlertaMaxima key={p.id} p={p} aceita aoAceitar={() => {}} aoRecusar={() => {}} aoAbrir={() => abrir(p)} />)}

@@ -29,6 +29,14 @@ import { getUnidade } from "@/lib/unidade";
 import { CartaoAniversario, FaixaParabens } from "@/components/Parabens";
 import { IconeExterno, IconeEscudo, IconeMonitor, IconeDocumento, IconePessoa, IconePredio } from "@/components/icones";
 import { HeroInicio, type Criticos, type Parte } from "@/components/inicio/HeroInicio";
+import { MesaConteudo } from "./mesa/Mesa";
+import { QuatroSemanas, type DiaQS } from "@/components/inicio/QuatroSemanas";
+import Caixa from "@/components/Caixa";
+import { listarDespachos } from "@/lib/despachos";
+import { getPrioridades } from "@/lib/oab";
+import { getNumeros, rotuloMes } from "@/lib/numeros";
+import type { Situacao as SitChip } from "@/components/Chips";
+import { InicioNovo, type CartaoNovo } from "@/components/inicio/InicioNovo";
 import { acessoRaioX } from "@/lib/papel";
 import { rodadaAtual } from "@/lib/raiox";
 import { criticos } from "@/lib/raiox-modelo";
@@ -45,17 +53,7 @@ function linhaHoje(n: number | undefined, proxima?: Date) {
 }
 
 /** Cabeçalho de cada seção do Início: etiqueta, título em duas linhas e o número em contorno atrás. */
-function CabSecao({ n, etq, a, b, id }: { n: string; etq: string; a: string; b: string; id: string }) {
-  return (
-    <div className="rh-bl-h">
-      <svg className="rh-md" viewBox="0 0 400 260" aria-hidden="true"><text x="200" y="215" textAnchor="middle">{n}</text></svg>
-      <span className="etq-pg">{etq}</span>
-      <h2 className="rh-tt" id={id}><span><span>{a}</span></span> <span><span>{b}</span></span></h2>
-    </div>
-  );
-}
-
-export default async function Inicio() {
+export default async function Inicio({ searchParams }: { searchParams: Promise<{ ag?: string; ev?: string; de?: string }> }) {
   const hoje = ymd();
   const unidade = await getUnidade();
   const [user, pauta, fila, mural, comps] = await Promise.all([
@@ -88,7 +86,8 @@ export default async function Inicio() {
   const pedidasProv = eu.magistrado || eu.chefia
     ? (provs || []).filter((p) => aberta(p) && (eu.magistrado || p.por === eu.nome))
     : [];
-  const nConferir = pedidasProv.filter((p) => p.situacao === "cumprida" && !(meu(p.responsavel || p.para) && !meu(p.por))).length;
+  const paraConferir = pedidasProv.filter((p) => p.situacao === "cumprida" && !(meu(p.responsavel || p.para) && !meu(p.por)));
+  const nConferir = paraConferir.length;
   const semana = comps ? proximos(comps).filter((c) => c.data <= addDays(hoje, 7)) : [];
   const dia = pauta?.dias[0];
   const [, mesAtual, diaAtual] = hoje.split("-").map(Number);
@@ -191,6 +190,7 @@ export default async function Inicio() {
       conteudo: <>
         {eu.magistrado && fila?.pedidos.slice(0, 3).map((p) => <LinhaAba key={`${p.recebido}-${p.processo}`} t={p.ato} d={`Para assinar · pedido por ${p.servidor} · ${p.processo}`} v={p.urgencia || undefined} forte={p.cor === "urgente"} />)}
         {minhasProv.slice(0, 4).map((p) => <LinhaAba key={p.id} t={p.comando || p.descricao} d={`${p.comando ? `${p.descricao} · ` : ""}pedido por ${p.por.split(" ")[0]}`} v={p.prazo ? ddmm(p.prazo) : p.urgente ? "urgente" : undefined} forte={p.urgente || Boolean(p.prazo && p.prazo <= hoje)} />)}
+        {paraConferir.slice(0, 3).map((p) => <LinhaAba key={`conf-${p.id}`} t={p.comando || p.descricao} d={`Para conferir · cumprida por ${(p.responsavel || p.para).split(" ")[0]}`} v="conferir" />)}
         <PeAba><Link href="/mesa">Abrir a Minha mesa</Link></PeAba>
       </>,
     },
@@ -222,6 +222,8 @@ export default async function Inicio() {
     };
   });
   const semReagir = avisosIni.filter((a) => a.naoLido).length;
+  const em7 = addDays(hoje, 7);
+  const nComps7 = comps ? proximos(comps).filter((c) => c.data <= em7).length : 0;
   const proxFerias = fora?.proximas[0];
   const abasGabinete: AbaPaisagem[] = [
     {
@@ -255,16 +257,53 @@ export default async function Inicio() {
     },
   ];
 
+  // Início no layout da prévia: cartões "Agora" e Sua mesa, só com dados que já são lidos acima.
+  // Parado na fila comum: providência urgente, ainda sem responsável, pedida há mais de 12 horas.
+  const idadeH = (em: string) => { const m = /^(\d\d)\/(\d\d)\/(\d{4}) (\d\d):(\d\d)/.exec(em); return m ? (agoraMs - Date.parse(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:00-03:00`)) / 36e5 : 0; };
+  const parados = (provs || []).filter((p) => comServidor(p) && p.urgente && !p.para && !p.responsavel && idadeH(p.em) > 12);
+  // Advocacia: prioridades indicadas no mês e despachos marcados para os próximos 7 dias.
+  const [prioMes, despSemana, numerosT] = await Promise.all([seguro(getPrioridades(hoje.slice(0, 7))), seguro(listarDespachos(undefined, 7)), seguro(getNumeros())]);
+  const nPrio = prioMes?.itens.length || 0, nDesp = despSemana?.length || 0;
+  const ultimoMesNum = numerosT?.meses.length ? numerosT.meses.map((m) => m.mes).sort().slice(-1)[0] : "";
+
+  // Próximas quatro semanas, da segunda-feira desta semana em diante.
+  const diaSem = (new Date(`${hoje}T12:00:00-03:00`).getUTCDay() + 6) % 7;
+  const pauta4 = await seguro(getPauta(addDays(hoje, -diaSem), 28));
+  const sitDe = new Map<string, SitChip>((preparo?.lista || []).map((x) => [x.aud.id, x.prep.situacao === "pronta" ? "pronta" : x.prep.situacao === "risco" ? "risco" : x.alerta ? "atencao" : "pendente"]));
+  const dias4: DiaQS[] = (pauta4?.dias || []).map((d) => {
+    const auds = d.audiencias.filter((a) => a.tipo === "crime" || a.tipo === "civel" || a.tipo === "audiencia");
+    return { ymd: d.ymd, n: auds.length, rotulo: d.rotulos[0], auds: auds.map((a) => ({ id: a.id, hora: hm(a.start), tipo: TIPOS[a.tipo], proc: a.proc || "", sit: sitDe.get(a.id) || null })) };
+  });
+  // Aniversário de colega hoje: primeira linha do "Agora". Quem pediu para não aparecer já vem fora da lista.
+  const meuNome = (eu.nome || "").trim().toLowerCase();
+  const anivDia = aniversarios.filter((a) => a.dia === diaAtual && a.nome.trim().toLowerCase() !== meuNome);
+  const nomesAniv = anivDia.map((a) => a.nome.split(" ")[0]);
+  const listaAniv = nomesAniv.length > 1 ? `${nomesAniv.slice(0, -1).join(", ")} e ${nomesAniv[nomesAniv.length - 1]}` : nomesAniv[0] || "";
+  const cartoesNovos: CartaoNovo[] = [
+    ...(anivDia.length ? [{ l: "Aniversário", n: "", t: `${listaAniv} ${anivDia.length === 1 ? "faz" : "fazem"} aniversário hoje`, href: colegasAniv.length ? "/#parabens" : "/#agenda", ln: colegasAniv.length ? "Dar os parabéns" : "Ver na agenda" }] : []),
+    ...(temMaxima ? [{ l: "Máxima urgência", n: String(mx?.itens.length || 0), t: mx?.itens.length ? "em aberto, com prazo em horas" : "nenhuma em aberto", href: "/providencias", ln: "Ver providências", urg: Boolean(mx?.itens.length) }] : []),
+    ...(crit ? [{ l: "Críticos agora", n: String(crit.criticas), t: `críticas · ${crit.serias} sérias · Raio-X de ${crit.corte}`, href: "/raio-x", ln: "Ver no Raio-X", urg: crit.criticas > 0 }] : []),
+    ...(parados.length ? [{ l: "Parado na fila comum", n: String(parados.length), t: `${parados.length === 1 ? "pedido urgente" : "pedidos urgentes"} sem responsável há mais de 12 horas`, href: "/providencias?v=situacao#sem-responsavel", ln: "Ver o pedido", urg: true }] : []),
+    ...(eu.magistrado ? [{ l: "Assinaturas", n: String(nFila || 0), t: urgentes ? `${urgentes} urgentes` : "nenhuma urgente", href: "/assinaturas", ln: "Assinar", urg: urgentes > 0 }] : []),
+    { l: "Providências com você", n: String(minhasProv.length), t: mesaUrg ? "há urgente" : "sem urgente", href: "/#comigo", ln: "Abrir", urg: mesaUrg },
+    ...(eu.magistrado || eu.chefia ? [{ l: "Para conferir", n: String(nConferir), t: "pedidos de servidores", href: "/providencias?v=pedi", ln: "Conferir" }] : []),
+    { l: "Advocacia", n: String(nPrio + nDesp), t: `${nPrio} ${nPrio === 1 ? "prioridade indicada" : "prioridades indicadas"} no mês · ${nDesp} ${nDesp === 1 ? "despacho" : "despachos"} em 7 dias`, href: "/prioridades", ln: "Abrir" },
+    { l: "Pauta", n: String(nPauta || 0), t: nPauta ? "audiências hoje" : "pauta livre", href: "/pauta", ln: "Ver pauta" },
+    { l: "Preparo", n: String(nConferirPrep), t: rp ? `${rp.alerta || 0} em até 7 dias` : "não carregado agora", href: "/pauta/preparo", ln: "Conferir", urg: Boolean(rp?.alerta) },
+  ];
+
   return (
     <main className="pagina inicio c-inicio rh-inicio">
       <Camadas>
-        <HeroInicio saudacao={saudacao()} nome={nomeCurto || "bem-vindo"} linha3={linhaHoje(nPauta, proxima?.start)} data={longDate(hoje)} partes={partes} crit={crit} maxima={temMaxima ? <JanelaMaxima sempre={mx ? mx.acompanha : true} iniciais={mx ? mx.itens.map(({ id, limite, comando, descricao, para, responsavel, setorDestino, situacao }) => ({ id, limite, comando, descricao, para, responsavel, setorDestino, situacao })) : null} /> : undefined} />
-        <div className="folga" aria-hidden="true" />
-
-        <section className="cam rh-bl" id="hoje" aria-labelledby="t-hoje">
-          <div className="rh-wrap">
-            <CabSecao n="01" etq="Hoje" a="A unidade" b="hoje." id="t-hoje" />
-      {souAniv && (
+        <InicioNovo
+          etq={longDate(hoje)}
+          titulo={linhaHoje(nPauta, proxima?.start)}
+          sub="A pauta de hoje, o que está parado e o que tem a sua assinatura."
+          saudacao={`${saudacao()}, ${nomeCurto || "bem-vindo"}.`}
+          cards={cartoesNovos}
+          topo={(souAniv || colegasAniv.length > 0) && (
+            <div className="nv-parabens" id="parabens">
+            {souAniv && (
               <FaixaParabens
                 nome={(eu.nome || souAniv.nome).split(" ")[0]}
                 dia={String(diaAtual).padStart(2, "0")}
@@ -290,9 +329,32 @@ export default async function Inicio() {
                 />
               );
             })}
+            </div>
+          )}
+          saude={[rp ? `Preparo: ${rp.alerta} em risco` : "", ultimoMesNum ? `Números: até ${rotuloMes(ultimoMesNum)}` : "", crit ? `Raio-X: rodada de ${crit.corte}` : ""].filter(Boolean)}
+        />
+        <div className="rh-wrap">
+          <Caixa id="mesa-cx" titulo="Minha mesa" altura={540} urgente={mesaUrg}
+            resumo={`${minhasProv.length} ${minhasProv.length === 1 ? "providência com você" : "providências com você"}${mesaUrg ? " · há urgente" : ""}`}
+            link={{ href: "/providencias", rotulo: "Abrir Providências" }}>
+            <MesaConteudo searchParams={searchParams} />
+          </Caixa>
+          {dias4.length > 0 && (
+            <Caixa id="semanas" titulo="Próximas quatro semanas" altura={262}
+              resumo={nPauta ? `${nPauta} ${nPauta === 1 ? "audiência" : "audiências"} hoje` : "pauta livre hoje"}
+              link={{ href: "/pauta", rotulo: "Abrir a pauta" }}>
+              <QuatroSemanas dias={dias4} hoje={hoje} />
+            </Caixa>
+          )}
+        </div>
+        <div className="folga" aria-hidden="true" />
+
+        <section className="cam rh-bl cx-sec" id="hoje" aria-label="A unidade hoje">
+          <div className="rh-wrap">
+            <Caixa id="hoje-cx" titulo="A unidade hoje" resumo={[nPauta ? plural(nPauta, "audiência hoje", "audiências hoje") : "pauta livre", nFora ? `${nFora} de férias` : "equipe completa", rp?.alerta ? `${rp.alerta} audiências em risco no preparo` : ""].filter(Boolean).join(" · ")} altura={330}>
 
             <AvisoLeitura />
-            <div className="rh-rv"><AbasPaisagem abas={faltou(abasHoje, { hoje: !pauta, mesa: mesaFalhou, ferias: !mural || !!mural.faltaFerias, preparo: !preparo })} rotulo="A unidade hoje" inicial="hoje" /></div>
+            <div className="rh-rv"><AbasPaisagem abas={faltou(abasHoje.filter((a) => a.id !== "mesa"), { hoje: !pauta, mesa: mesaFalhou, ferias: !mural || !!mural.faltaFerias, preparo: !preparo })} rotulo="A unidade hoje" inicial="hoje" /></div>
             <nav className="rh-rv sis" aria-labelledby="sistemas">
               <div className="sis-t"><h2 id="sistemas">Sistemas</h2><Link href="/sistemas">Todos os sistemas e serviços</Link></div>
               <div className="sis-f">
@@ -305,13 +367,14 @@ export default async function Inicio() {
                 ))}
               </div>
             </nav>
+          </Caixa>
           </div>
         </section>
         <div className="folga" aria-hidden="true" />
 
-        <section className="cam rh-bl esc" id="agenda" aria-labelledby="t-agenda">
+        <section className="cam rh-bl cx-sec" id="agenda" aria-label="Agenda">
           <div className="rh-wrap">
-            <CabSecao n="02" etq="Agenda" a="Compromissos," b="feriados e plantões." id="t-agenda" />
+            <Caixa id="agenda-cx" titulo="Agenda" resumo={comps ? (nComps7 ? plural(nComps7, "compromisso nos próximos 7 dias", "compromissos nos próximos 7 dias") : "nenhum compromisso nos próximos 7 dias") : "Compromissos, feriados e plantões"} altura={560}>
             <div className="rh-rv">
               <AgendaInicio
                 hoje={hoje}
@@ -323,21 +386,23 @@ export default async function Inicio() {
                 semFerias={!mural || !!mural.faltaFerias}
               />
             </div>
+          </Caixa>
           </div>
         </section>
         <div className="folga" aria-hidden="true" />
 
-        <section className="cam rh-bl" id="gabinete" aria-labelledby="t-gab">
+        <section className="cam rh-bl cx-sec" id="gabinete" aria-label="Gabinete">
           <div className="rh-wrap">
-            <CabSecao n="03" etq="Gabinete" a="Avisos, fotos" b="e quem está na unidade." id="t-gab" />
+            <Caixa id="gabinete-cx" titulo="Gabinete" resumo={[plural(avisosIni.length, "aviso", "avisos"), semReagir ? `${semReagir} sem a sua reação` : "", fotosQuadro.length ? plural(fotosQuadro.length, "foto", "fotos") : ""].filter(Boolean).join(" · ")} inicial="r" altura={380}>
             <div className="rh-rv"><AbasPaisagem abas={faltou(abasGabinete, { avisos: !mural, equipe: !mural || !!mural.faltaFerias })} rotulo="Gabinete" inicial="avisos" /></div>
+          </Caixa>
           </div>
         </section>
         <div className="folga" aria-hidden="true" />
 
-        <section className="cam rh-bl" id="noticias" aria-labelledby="t-not">
+        <section className="cam rh-bl cx-sec" id="noticias" aria-label="Notícias dos tribunais">
           <div className="rh-wrap">
-            <CabSecao n="04" etq="Notícias" a="O que saiu" b="nos tribunais." id="t-not" />
+            <Caixa id="noticias-cx" titulo="Notícias dos tribunais" resumo="TJMG, STJ e STF" inicial="r" altura={300}>
       <section aria-labelledby="noticias" className="rh-rv painel noticias-home noticias-largo">
             <div className="painel-topo">
               <h2 id="noticias">Notícias dos tribunais</h2>
@@ -349,6 +414,7 @@ export default async function Inicio() {
             </div>
           </section>
 
+          </Caixa>
           </div>
         </section>
       </Camadas>

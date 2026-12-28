@@ -2,6 +2,17 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-28 — versão 2.31
+
+- **Novo desenho do portal (azul-marinho):** cores mais sóbrias em todas as páginas, inclusive na área da advocacia. No computador, a barra lateral fica sempre visível e a busca vai para o topo; no celular, continua o botão "Menu". O vermelho fica só para o que é urgente ou está vencido.
+- **Início reorganizado:** a janela **Agora** reúne, uma linha por assunto, o que pede atenção (máxima urgência, pedido urgente parado há mais de 12 horas sem responsável, assinaturas, providências com você, para conferir, advocacia, pauta e preparo), com o atalho ao lado. Logo acima, as ações rápidas (pedir assinatura, nova providência, aviso, compromisso, despacho, foto).
+- **Minha mesa dentro do Início,** em três faixas: Fazer agora, Acompanhar e Consultar. O endereço antigo da mesa leva ao Início.
+- **Caixas semiabertas e recolhíveis:** Minha mesa, próximas quatro semanas, a unidade hoje, agenda, gabinete e notícias mostram o começo, abrem em "Ver tudo" e recolhem pela seta. Cada navegador lembra como a pessoa deixou.
+- **Próximas quatro semanas e extrato da audiência:** tocar no dia mostra as audiências; cada uma abre um extrato com o preparo em cinco fases, a próxima providência por setor e os participantes pelo papel (sem nomes). Só o número do processo e o tipo do ato aparecem.
+- **Providências em três visões:** "Me pediram", "Eu pedi" e "Pediram aos outros". A visão por situação, com as finalizadas, continua a um toque.
+- **Aniversário:** os parabéns do dia sobem para o topo do Início e a janela Agora ganha uma linha quando algum colega faz aniversário (só no dia; quem pediu para não aparecer continua fora).
+- **O que a unidade precisa fazer:** nada. Apps Script: **não**. A mudança de aparência é grande: vale avisar a equipe antes da atualização.
+
 ## 2026-12-17 — versão 2.30
 
 - **Corrigido: máxima urgência entrava como "Urgente".** A planilha guardava o horário-limite como data, e o portal não o reconhecia: o pedido ficava sem a janela, sem a contagem regressiva e sem o cartão do Início. Agora as duas formas são aceitas, e os pedidos já gravados voltam a valer.

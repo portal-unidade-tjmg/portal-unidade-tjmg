@@ -248,6 +248,7 @@ export function CartaoPreparo({
           {gravando > 0 && <span className="muted"> · salvando…</span>}
         </span>
         <span className="prep-acoes">
+          <a className="btn btn-p" href={`/extrato-audiencia/${encodeURIComponent(base.id)}`}>Extrato</a>
           {!prep.responsavel && (
             <button type="button" className="btn btn-principal btn-p" disabled={enviando} onClick={() => rodar(() => assumirPreparo(base))}>
               Assumir o preparo

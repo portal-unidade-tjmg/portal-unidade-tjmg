@@ -4,18 +4,22 @@ import { usePathname } from "next/navigation";
 import { ITENS, MAIS } from "./Nav";
 
 /** Menu lateral fixo (computador). No celular e no tablet continua o menu do topo. */
-export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magistrado = false, chefia = false, admin = false, produtividade = false, raioX = false }: {
-  sigla?: string; titulo?: string; sub?: string; nome: string; papel: string; magistrado?: boolean; chefia?: boolean; admin?: boolean; produtividade?: boolean; raioX?: boolean;
+export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magistrado = false, chefia = false, admin = false, produtividade = false, raioX = false, infancia = false }: {
+  sigla?: string; titulo?: string; sub?: string; nome: string; papel: string; magistrado?: boolean; chefia?: boolean; admin?: boolean; produtividade?: boolean; raioX?: boolean; infancia?: boolean;
 }) {
   const path = usePathname();
   const ativo = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
+  // Ordem da prévia consolidada (24/12/2026); cada item só aparece para quem tem acesso à página.
   const gestao = [
     ...(raioX ? [{ href: "/raio-x", nome: "Raio-X" }] : []),
-    ...(chefia ? [{ href: "/chefia", nome: "Chefia" }] : []),
     ...(produtividade ? [{ href: "/produtividade", nome: "Produtividade" }] : []),
     ...(admin ? [{ href: "/pessoas", nome: "Pessoas" }] : []),
     ...(magistrado ? [{ href: "/magistrado", nome: "Magistrado" }] : []),
+    ...(chefia ? [{ href: "/chefia", nome: "Chefia" }] : []),
+    ...(infancia ? [{ href: "/infancia", nome: "Infância e Juventude" }] : []),
+    ...(admin ? [{ href: "/usuarios", nome: "Usuários" }] : []),
   ];
+
   const grupo = (titulo: string, itens: { href: string; nome: string }[]) =>
     itens.length > 0 && (
       <div className="lat-grupo">
@@ -37,7 +41,7 @@ export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magi
       <nav className="lat-nav" aria-label="Seções">
         {grupo("Dia a dia", ITENS)}
         {grupo("Gestão", gestao)}
-        {grupo("Mais", MAIS)}
+        {grupo("Mais", [...MAIS, ...(infancia ? [{ href: "/rede", nome: "Rede" }] : []), { href: "/busca", nome: "Busca" }, { href: "/privacidade", nome: "Privacidade" }])}
       </nav>
       <div className="lat-quem"><b>{nome}</b>{papel && <span>{papel}</span>}</div>
     </aside>

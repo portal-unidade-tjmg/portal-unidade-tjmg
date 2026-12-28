@@ -3,12 +3,12 @@
    hora à esquerda como na pauta, ato em destaque, pastilhas de sistema e
    urgência à direita; réu preso / alvará com fundo avermelhado. */
 .fa-lista { list-style: none; margin: 0 0 -20px; padding: 0; }
-.fa-item { display: flex; align-items: center; gap: 18px; margin: 0 -22px; padding: 13px 22px; border-top: 1px solid #F0E7D9; }
+.fa-item { display: flex; align-items: center; gap: 18px; margin: 0 -22px; padding: 13px 22px; border-top: 1px solid #DEE4EB; }
 .fa-item:last-child { border-radius: 0 0 var(--gov-raio, 20px) var(--gov-raio, 20px); }
-.fa-item.urgente { background: #FBEDEA; }
+.fa-item.urgente { background: #EFF2F6; }
 .fa-hora { flex: none; width: 92px; }
 .fa-hora b { display: block; font-family: var(--serifa); font-size: 19px; color: #163E70; line-height: 1.15; }
-.fa-item.urgente .fa-hora b { color: #8F2B1F; }
+.fa-item.urgente .fa-hora b { color: #3B5773; }
 .fa-hora span { font-size: 12px; color: var(--slate); }
 .fa-meio { flex: 1; min-width: 0; }
 .fa-ato { font-weight: 650; }
@@ -18,14 +18,25 @@
 .fa-fim { flex: none; display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; max-width: 320px; }
 .fa-pill { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
 .fa-sis { background: var(--azul-tint, #DCE7F0); color: var(--azul, #1D4F8F); }
-.fa-urg.urgente { background: #F7DDD8; color: #8F2B1F; }
-.fa-urg.hoje { background: #FCEBD9; color: #9A5B1B; }
-.fa-urg.normal { background: #EEE8DD; color: var(--slate); }
+.fa-urg.urgente { background: #E2E8ED; color: #3B5773; }
+.fa-urg.hoje { background: #E5EBF0; color: #3E5A77; }
+.fa-urg.normal { background: #DFE6EC; color: var(--slate); }
 @media (max-width: 760px) {
   .fa-item { flex-wrap: wrap; gap: 10px 18px; }
   .fa-hora { width: auto; display: flex; align-items: baseline; gap: 8px; }
   .fa-fim { width: 100%; justify-content: flex-start; max-width: none; }
 }
+
+/* prévia, para o juiz, dos pedidos em conferência com a Chefe de Secretaria (14/12/2026) */
+.conf-previa summary { cursor: pointer; list-style: none; }
+.conf-previa summary::-webkit-details-marker { display: none; }
+.conf-previa .conf-ver { margin-left: 8px; font-weight: 700; color: #2F455B; white-space: nowrap; }
+.conf-previa .conf-ver::after { content: " ▾"; }
+.conf-previa[open] .conf-ver::after { content: " ▴"; }
+.conf-previa .fa-lista { margin-top: 12px; opacity: .85; }
+/* faixa de conferência com a curva do site (vale também para a versão sem prévia) */
+.casca .conf-faixa { border-radius: 20px; padding: 14px 20px; background: rgba(238, 242, 245, .78); border: 1px solid rgba(255, 255, 255, .8); box-shadow: 0 10px 30px rgba(29, 42, 56, .07); }
+.conf-previa .fa-lista { border-radius: 14px; overflow: hidden; }
 
 /* Assinadas por você (14/12/2026) */
 .ass-janela { margin-top: 8px; }
@@ -38,7 +49,7 @@
 .ass-dia > summary b { font-size: 15.5px; color: var(--ink); text-transform: capitalize; }
 .ass-dia > summary span { font-size: 13px; color: var(--slate); }
 .ass-dia ul { list-style: none; margin: 0; padding: 0 12px 10px; }
-.ass-dia li { display: grid; grid-template-columns: 54px minmax(0, 1.3fr) minmax(0, 1.3fr) 70px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 8px; border-top: 1px solid rgba(42, 33, 27, .07); font-size: 14px; }
+.ass-dia li { display: grid; grid-template-columns: 54px minmax(0, 1.3fr) minmax(0, 1.3fr) 70px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 8px; border-top: 1px solid rgba(44, 65, 86, .07); font-size: 14px; }
 .ass-h { font-weight: 700; color: var(--ink); }
 .ass-ato b { color: var(--ink); }
 .ass-ato em { display: block; font-style: normal; font-size: 12px; color: var(--urgent); }

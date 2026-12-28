@@ -50,7 +50,7 @@ export function EquipeEvento({ id, criadoPor, equipe, pedidos, gerencia, nomes }
         </>
       )}
       {gerencia && pedidos.map((n) => (
-        <span key={n} className="nome" style={{ background: "#FDF6E7", color: "#8a6d1a" }}>
+        <span key={n} className="nome" style={{ background: "#EEF1F3", color: "#8a6d1a" }}>
           {n.split(" ").slice(0, 2).join(" ")} pediu
           <button type="button" aria-label={`Aprovar ${n}`} disabled={enviando} onClick={() => mandar("aprovar", n)} style={{ color: "var(--c-verde)" }}>✓</button>
           <button type="button" aria-label={`Recusar ${n}`} disabled={enviando} onClick={() => mandar("recusar", n)}>✕</button>

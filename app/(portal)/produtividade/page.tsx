@@ -24,9 +24,9 @@ const QUEM: Record<Painel, string> = {
 };
 
 /** Cores por tipo (paleta conferida para daltonismo e contraste) e rampa do mapa de calor. */
-const COR: Record<string, string> = { "Decisão": "#1F8A5F", "Despacho": "#5B7FD1", "Sentença": "#C2702C", "Outros": "#A59E92", "Sem tipo": "#D6CFC2" };
-const PARTES = ["#1F8A5F", "#5B7FD1", "#C2702C", "#A59E92"];
-const RAMPA = ["#EAF3EE", "#C3DFCF", "#86BE9F", "#3F9670", "#1B6A49"];
+const COR: Record<string, string> = { "Decisão": "#39586D", "Despacho": "#5B7FD1", "Sentença": "#39586D", "Outros": "#98A1AA", "Sem tipo": "#D2D7DB" };
+const PARTES = ["#39586D", "#5B7FD1", "#39586D", "#98A1AA"];
+const RAMPA = ["#E8EEF3", "#C3DFCF", "#86BE9F", "#3F9670", "#1B6A49"];
 const TIPOS_TODOS = [...TIPOS, "Outros", "Sem tipo"] as const;
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
@@ -229,7 +229,7 @@ function Gabinete({ meses, sel, ano, geradoEm, duplicadas, avisos, gabinete, pla
                   <th scope="row">{c.p}</th>
                   {c.v.map((v, i) => {
                     const n = nivel(v);
-                    return <td key={i} title={`${c.p} · ${monthName(meses[i].mes)}: ${fmt(v)}`} style={{ background: n < 0 ? "#F7F5F0" : RAMPA[n], color: n >= 3 ? "#fff" : "#1F1E1C" }}>{v ? fmt(v) : ""}</td>;
+                    return <td key={i} title={`${c.p} · ${monthName(meses[i].mes)}: ${fmt(v)}`} style={{ background: n < 0 ? "#F7F7F7" : RAMPA[n], color: n >= 3 ? "#fff" : "#1F1E1C" }}>{v ? fmt(v) : ""}</td>;
                   })}
                   <td className="pv-calor-tot tn">{fmt(c.t)}</td>
                 </tr>
@@ -411,7 +411,7 @@ function MovimentoPainel({ mv, rec, ver, proc, magistrado }: { mv: Mov; rec: { t
                     const k = encodeURIComponent(p.nome);
                     return (
                       <tr key={p.nome}>
-                        <th scope="row">{p.nome}<span className="pv-rank-trilho" style={{ display: "block", marginTop: 4 }}><span className="pv-rank-barra" style={{ width: `${Math.max(3, Math.round((p.total / mxPessoa) * 100))}%`, background: "#1F8A5F" }} /></span></th>
+                        <th scope="row">{p.nome}<span className="pv-rank-trilho" style={{ display: "block", marginTop: 4 }}><span className="pv-rank-barra" style={{ width: `${Math.max(3, Math.round((p.total / mxPessoa) * 100))}%`, background: "#39586D" }} /></span></th>
                         <td className="num tn"><N v={`s.${k}.assPedidas`} n={p.assPedidas} /></td>
                         <td className="num tn"><N v={`s.${k}.audProntas`} n={p.audProntas} /></td>
                         <td className="num tn"><N v={`s.${k}.provPedidas`} n={p.provPedidas} /></td>

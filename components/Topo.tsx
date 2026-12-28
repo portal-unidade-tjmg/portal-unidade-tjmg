@@ -3,6 +3,7 @@ import type { User } from "@/lib/user";
 import { MenuCircular } from "./MenuCircular";
 import { sair } from "@/app/acoes";
 import { getUnidade } from "@/lib/unidade";
+import { longDate, ymd } from "@/lib/datas";
 
 /**
  * Cabeçalho discreto (13/12/2026): à esquerda, o botão "Menu" (menu circular);
@@ -16,12 +17,17 @@ export async function Topo({ user, nome, magistrado = false, chefia = false, adm
   return (
     <header className="topo topo-d">
       <div className="topo-d-in">
-        <MenuCircular magistrado={magistrado} chefia={chefia} admin={admin} produtividade={produtividade} raioX={raioX} infancia={infancia} podeSair={!user.demo} />
+        <div className="nv-so-celular"><MenuCircular magistrado={magistrado} chefia={chefia} admin={admin} produtividade={produtividade} raioX={raioX} infancia={infancia} podeSair={!user.demo} /></div>
+        <form action="/busca" method="get" role="search" className="nv-busca">
+          <span aria-hidden="true">⌕</span>
+          <input type="search" name="q" placeholder="Buscar página, processo ou pessoa" aria-label="Buscar no portal" autoComplete="off" />
+        </form>
         <div className="id-d">
           <Link href="/" className="marca-d" aria-label={`Início — TJMG, ${u.nome}`}><b>TJMG</b><i aria-hidden="true">·</i>{lugar}</Link>
           <span className="eu-d" title={user.email}>
             {nome || user.name}
             {cargo && <small> ({cargo})</small>}
+            <small className="nv-data"> · {longDate(ymd())}</small>
             {!user.demo && (
               <form action={sair} className="sair-d">
                 <span aria-hidden="true">·</span>

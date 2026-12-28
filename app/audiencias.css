@@ -1,0 +1,52 @@
+/* Layout das audiências (P2–P3, decisão de 23/12): azul-marinho, forma e texto no semáforo. Prefixo aud- para não colidir. */
+.aud-caixa { background: rgba(255,255,255,.62); backdrop-filter: blur(20px); border: 1px solid rgba(255,255,255,.7); border-radius: 20px; box-shadow: 0 14px 40px rgba(44,65,86,.14); }
+.aud-cartao { background: rgba(255,255,255,.62); border: 1px solid rgba(255,255,255,.7); border-radius: 18px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 10px 28px rgba(44,65,86,.12); min-width: 0; }
+.aud-grade { display: grid; gap: 16px; }
+.aud-g2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.aud-g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+@media (max-width: 760px) { .aud-g2, .aud-g3 { grid-template-columns: 1fr; } }
+.aud-lb { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #5C6F7F; font-weight: 600; }
+.aud-txt { color: #39586D; font-size: 14px; display: block; }
+.aud-ln { margin-top: auto; padding-top: 10px; border-top: 1px solid rgba(44,65,86,.1); font-weight: 600; font-size: 14px; color: #2C4156; }
+.aud-num { font: 700 46px/1 var(--serif); color: #2C4156; }
+.aud-urg { color: #2C4156; }
+.aud-sec { font: 700 21px var(--serif); color: #2C4156; margin: 30px 0 14px; }
+.aud-sub { color: #39586D; margin: 12px 0 0; max-width: 680px; }
+.aud-linha { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 12px; padding: 14px 18px; border-bottom: 1px solid rgba(44,65,86,.09); align-items: center; }
+.aud-linha small { display: block; color: #5C6F7F; font-size: 13.5px; }
+.aud-tabela { width: 100%; border-collapse: collapse; font-size: 14px; color: #39586D; }
+.aud-tabela th { text-align: left; padding: 12px 14px; font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; color: #5C6F7F; border-bottom: 1px solid rgba(44,65,86,.16); }
+.aud-tabela td { padding: 12px 14px; border-bottom: 1px solid rgba(44,65,86,.09); }
+.aud-trilha { display: flex; gap: 10px; }
+@media (max-width: 760px) { .aud-trilha { flex-direction: column; gap: 12px; } }
+.aud-chip { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; white-space: nowrap; }
+.aud-risco { background: #2C4156; color: #F7F7F7; }
+.aud-atencao { background: rgba(127,153,178,.35); color: #2C4156; border: 1px solid #39586D; }
+.aud-neutro { background: rgba(152,161,170,.3); color: #2C4156; }
+.aud-ok { background: #fff; color: #2C4156; border: 1px solid #98A1AA; }
+.aud-rolagem { overflow-x: auto; padding: 4px 0; }
+.aud-rolagem .aud-tabela { min-width: 620px; }
+@media (max-width: 760px) { .aud-tabela th, .aud-tabela td { padding: 10px 8px; } }
+
+/* P4: janela de andamento do BNMP */
+.aud-andar { margin-top: 8px; }
+.aud-dlg { border: 0; border-radius: 22px; padding: 0; width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 48px); background: #F7F5F0; box-shadow: 0 30px 80px rgba(28,42,56,.35); }
+.aud-dlg::backdrop { background: rgba(28,42,56,.45); }
+.aud-dlg-corpo { padding: 26px 28px; display: flex; flex-direction: column; gap: 16px; }
+.aud-dlg-t { font: 700 22px var(--serif); color: #2C4156; margin: 0; }
+.aud-marcos { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0,1fr)); gap: 10px; }
+.aud-marco { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.aud-marco i { display: block; height: 6px; border-radius: 9px; background: rgba(152,161,170,.6); }
+.aud-marco b { font-size: 13px; color: #2C4156; }
+.aud-marco small { font-size: 12px; color: #5C6F7F; }
+.aud-m-feito i { background: #2C4156; }
+.aud-m-curso i { background: #39586D; box-shadow: 0 0 0 3px rgba(57,88,109,.25); }
+.aud-m-parado i { background: transparent; border: 1px dashed #98A1AA; }
+@media (max-width: 560px) { .aud-marcos { grid-template-columns: 1fr; } }
+.aud-ultimo { padding: 14px 18px; border-radius: 14px; }
+.aud-ultimo p { margin: 4px 0 0; color: #39586D; }
+.aud-atencao { color: #2C4156; font-weight: 700; }
+.aud-hist-t { margin-top: 4px; }
+.aud-hist { list-style: none; margin: 0; padding: 0; max-height: 240px; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.aud-hist li { font-size: 14px; color: #39586D; padding: 8px 0; border-bottom: 1px solid rgba(44,65,86,.1); }
+.aud-dlg { position: fixed; inset: 0; margin: auto; height: fit-content; }

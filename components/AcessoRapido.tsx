@@ -4,7 +4,7 @@ import { IconeAbaixo, IconeGrade } from "./icones";
 
 export type Atalho = { sigla?: string; desc: string; url: string; icone?: React.ReactNode };
 
-const CORES = ["#1e6b52", "#2c5f8f", "#8e2a3b", "#b45f34", "#6a4c93", "#b8861b"];
+const CORES = ["#1e6b52", "#2c5f8f", "#8e2a3b", "#39586D", "#6a4c93", "#b8861b"];
 
 function Bloco({ l, i }: { l: Atalho; i: number }) {
   return (

@@ -49,7 +49,7 @@ export default async function Preparo({ searchParams }: { searchParams: Promise<
             As audiências da unidade dos próximos {DIAS_ANTES} dias (agenda do gabinete) entram aqui sozinhas, cada uma com a régua de marcos, da triagem
             45 dias antes à audiência, e a checklist pela ordem do trabalho. O perfil da audiência dispensa sozinho o que não se aplica. Qualquer pessoa
             da equipe marca um item como feito; “não se aplica”, só quem é do setor da tarefa. Cada marcação guarda quem marcou e quando.
-            Marco atrasado ou audiência a {DIAS_ALERTA} dias sem estar pronta fica em vermelho.
+            Marco atrasado ou audiência a {DIAS_ALERTA} dias sem estar pronta fica em destaque.
           </p>
         </div>
         <Link href="/pauta" className="btn btn-linha">Ver a pauta</Link>

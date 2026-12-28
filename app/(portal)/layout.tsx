@@ -29,13 +29,14 @@ export default async function PortalLayout({ children }: { children: React.React
     const atual = await rodadaAtual().catch(() => undefined);
     if (atual) { crit = criticos(atual.modelo); corte = (atual.modelo.dataCorte || "").split("-").reverse().join("/"); }
   }
+  const infancia = await podeVerInfancia(user).catch(() => false);
   const papel = [papeis.magistrado ? "Juiz de Direito" : papeis.visitante ? "Juiz visitante · leitura" : papeis.chefia ? "Chefia de Secretaria" : "", papeis.admin ? "administrador" : ""].filter(Boolean).join(", ");
   return (
     <div className="casca">
       <a href="#conteudo" className="skip">Pular para o conteúdo</a>
-      <Lateral sigla={u.sigla} titulo={u.nomeCurto} sub={u.comarca ? `Comarca de ${u.comarca}` : "Portal dos Servidores"} nome={papeis.nome || user.name} papel={papel ? papel.charAt(0).toUpperCase() + papel.slice(1) : ""} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
+      <Lateral sigla={u.sigla} titulo={u.nomeCurto} sub={u.comarca ? `Comarca de ${u.comarca}` : "Portal dos Servidores"} nome={papeis.nome || user.name} papel={papel ? papel.charAt(0).toUpperCase() + papel.slice(1) : ""} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} infancia={infancia} />
       <div className="casca-main">
-      <Topo infancia={await podeVerInfancia(user).catch(() => false)} user={user} nome={papeis.nome} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
+      <Topo infancia={infancia} user={user} nome={papeis.nome} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
       {(user.demo || !googleConfigured) && (
         <div className="faixa-demo" role="note">
           <div>

@@ -14,7 +14,7 @@ import { getUnidade } from "@/lib/unidade";
 export const metadata: Metadata = { title: "Números da comarca" };
 
 const fmt = (n: number) => n.toLocaleString("pt-BR");
-const COR = { petrol: "#2e3832", taupe: "#a8927f", azul: "#6d7f9b" };
+const COR = { petrol: "#2e3832", taupe: "#98A1AA", azul: "#6d7f9b" };
 
 export default async function Numeros() {
   await requireUser();
