@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 
 /** Início no layout da prévia consolidada (24/12/2026): saudação, cartões "Agora" e Minha mesa com dados reais. */
-export type CartaoNovo = { l: string; n: string; t: string; href: string; ln: string; urg?: boolean };
+export type CartaoNovo = { l: string; n: string; t: string; href: string; ln: string; urg?: boolean; dest?: boolean };
 export type ItemNovo = { t: string; d?: string; v?: string; forte?: boolean };
 
 export function InicioNovo({
@@ -37,7 +37,7 @@ export function InicioNovo({
       {/* Uma janela só, uma linha por assunto: rótulo, número e o essencial, e o atalho (28/12/2026). */}
       <ul className="nv-linhas">
         {cards.map((c) => (
-          <li key={c.l} className={c.urg ? "nv-ln-urg" : undefined}>
+          <li key={c.l} className={c.urg ? "nv-ln-urg" : c.dest ? "nv-ln-dest" : undefined}>
             <Link href={c.href}>
               <span className="lb">{c.l}</span>
               <span className="oq"><b>{c.n}</b>{c.n && c.t ? " " : ""}{c.t}</span>

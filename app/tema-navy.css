@@ -268,3 +268,76 @@ main .cx.cx.cx-urg { border-left: 4px solid #c2543f; }
   .nv-linhas a { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; padding: 10px 14px; }
   .nv-linhas .lb { grid-column: 1 / -1; font-size: 11px; }
 }
+
+
+/* ===== Plantão (espelho da planilha) ===== */
+.pl-resumo { margin: 18px 0 16px; }
+.pl-resumo a[aria-current] { background: #EAF0F8; }
+.pl-resumo a[aria-current] .ln { color: #44546A; }
+.pl-lista { padding: 4px 6px; margin-top: 14px; background: #fff; border: 1px solid #B7C4D5; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 36, 59, .05), 0 10px 26px rgba(20, 36, 59, .07); backdrop-filter: none; }
+.pl-exp b { font-family: var(--mono, ui-monospace, monospace); font-weight: 700; font-size: 14.5px; color: #0C1B31; }
+.pl-exp small { color: #44546A; }
+.pl-exp .pl-obs { margin-top: 4px; color: #1F2F49; border-left: 3px solid #B7C4D5; padding-left: 8px; }
+.pl-exp .pl-falta { margin-top: 4px; color: #A3351F; font-weight: 600; }
+.pl-lado { display: grid; justify-items: end; gap: 6px; }
+.pl-lado a { font-size: 13px; font-weight: 600; color: #17438C; text-decoration: none; white-space: nowrap; }
+.pl-lado a:hover { text-decoration: underline; }
+.pl-pe { margin: 14px 2px 0; font-size: 13.5px; color: #44546A; }
+.cx .pl-exp { padding-left: 0; padding-right: 0; }
+@media (max-width: 700px) { .pl-exp { grid-template-columns: minmax(0, 1fr); } .pl-lado { justify-items: start; grid-auto-flow: column; justify-content: space-between; align-items: center; } }
+/* Plantão: lançar e atualizar */
+.pl-exp { grid-template-columns: minmax(0, 1fr) auto; }
+.pl-atualizar { grid-column: 1 / -1; margin-top: 4px; }
+.pl-atualizar summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #17438C; width: fit-content; }
+.pl-atualizar form { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end; margin-top: 10px; padding: 12px 14px; background: #F3F6FB; border: 1px solid #D5DDE8; border-radius: 10px; }
+.pl-atualizar label { display: grid; gap: 4px; font-size: 12.5px; font-weight: 600; color: #2A3A54; }
+.pl-atualizar .pl-at-obs { flex: 1 1 260px; }
+.pl-atualizar select, .pl-atualizar input, .pl-campo select, .pl-campo input, .pl-campo textarea { font: inherit; font-size: 15px; font-weight: 400; color: #14243B; background: #fff; border: 1px solid #AEBBCB; border-radius: 8px; padding: 8px 10px; min-height: 40px; box-sizing: border-box; width: 100%; }
+.pl-atualizar select:focus-visible, .pl-atualizar input:focus-visible, .pl-campo :focus-visible { outline: 2px solid #2B5FB0; outline-offset: 1px; }
+.pl-gravado { grid-column: 1 / -1; color: #1F5A3A; font-weight: 600; }
+.pl-erro { margin: 12px 0; padding: 10px 14px; border: 1px solid #B8432F; border-left-width: 4px; border-radius: 10px; background: #fff; color: #8C2A1A; font-size: 14.5px; }
+.pl-form { margin-top: 18px; padding: 20px; background: #fff; border: 1px solid #B7C4D5; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 36, 59, .05), 0 10px 26px rgba(20, 36, 59, .07); max-width: 860px; }
+.pl-grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px 16px; }
+.pl-campo { display: grid; gap: 5px; font-size: 13px; font-weight: 600; color: #2A3A54; align-content: start; }
+.pl-campo small { font-weight: 400; color: #44546A; }
+.pl-campo input[readonly] { background: #EEF2F7; color: #44546A; }
+.pl-largo { grid-column: span 2; }
+.pl-inteiro { grid-column: 1 / -1; }
+.pl-marca { display: flex; align-items: center; gap: 8px; font-weight: 600; }
+.pl-marca input { width: 18px; min-height: 18px; height: 18px; }
+.pl-botoes { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.pl-feito h2 { margin: 0 0 6px; font-size: 20px; color: #0C1B31; }
+@media (max-width: 760px) { .pl-grade { grid-template-columns: minmax(0, 1fr); } .pl-largo { grid-column: auto; } .pl-form { padding: 14px; } }
+/* Plantão: escala e cadastro fácil */
+.pl-dest { display: inline-flex; align-items: center; min-height: 40px; padding: 0 18px; border-radius: 999px; background: #F2C230; border: 1px solid #D9A80F; color: #1B1B1B; font-weight: 700; font-size: 14.5px; }
+.pl-facil { margin: 4px 0 14px; }
+.pl-facil summary { list-style: none; cursor: pointer; width: fit-content; border-radius: 999px; }
+.pl-facil summary::-webkit-details-marker { display: none; }
+.pl-facil summary:focus-visible { outline: 2px solid #2B5FB0; outline-offset: 2px; }
+.pl-facil form { display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: end; margin-top: 10px; padding: 14px 16px; background: #fff; border: 1px solid #B7C4D5; border-left: 4px solid #D9A80F; border-radius: 12px; box-shadow: 0 1px 2px rgba(20, 36, 59, .05), 0 10px 26px rgba(20, 36, 59, .07); }
+.pl-facil form .pl-campo { flex: 1 1 260px; }
+.pl-facil form small { flex: 1 1 100%; color: #44546A; font-size: 13px; }
+.pl-feito-msg { margin: 12px 0; padding: 10px 14px; border: 1px solid #1F5A3A; border-left-width: 4px; border-radius: 10px; background: #fff; color: #1F5A3A; font-weight: 600; font-size: 14.5px; }
+.pl-pessoa b { font-family: inherit; font-size: 15px; }
+.pl-bt { min-height: 34px; padding: 4px 14px; font-size: 13.5px; }
+.pl-fixo { display: grid; grid-template-columns: minmax(150px, 220px) minmax(0, 1fr) auto; gap: 18px; align-items: center; padding: 11px 18px; min-height: 46px; }
+
+/* ==== Destaques em amarelo ====
+   O amarelo marca "comece por aqui" e as boas notícias. Sempre como fundo ou barra, com letra escura: amarelo não
+   vira cor de letra sobre branco (não se lê). Vermelho continua só para urgente e vencido. */
+:root { --am: #F2C230; --am-borda: #D9A80F; --am-tinta: #1B1B1B; }
+/* 1. A ação principal de cada tela */
+.nv-acoes a.principal, .nv-acoes a.principal:hover { background: var(--am); border-color: var(--am-borda); color: var(--am-tinta); font-weight: 700; }
+.nv-acoes a.principal:hover { background: #F7CF4E; }
+/* 3. O traço que abre cada página */
+.etq-pg { display: block; }
+.etq-pg::before { content: ""; display: block; width: 34px; height: 4px; border-radius: 2px; background: var(--am); margin-bottom: 12px; }
+/* 4. O que espera a sua reação */
+.avi-m em, .cx-aviso { background: var(--am) !important; border: 1px solid var(--am-borda) !important; color: var(--am-tinta) !important; font-style: normal; font-weight: 700; border-radius: 999px; padding: 2px 9px; margin-left: 8px; }
+/* 5. Aniversário: a linha do Início e a faixa de parabéns */
+.nv-linhas li.nv-ln-dest { box-shadow: inset 4px 0 0 var(--am); background: #FFFAE8; }
+.nv-linhas li.nv-ln-dest a:hover { background: #FFF4CF; }
+.parab-data { background: var(--am) !important; color: var(--am-tinta) !important; }
+.parab-faixa { border-color: var(--am-borda) !important; }
+/* 6. A marca da unidade */
+.lateral .lat-marca > :first-child:not(span:has(b)) { box-shadow: 0 3px 0 var(--am); }

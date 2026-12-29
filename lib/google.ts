@@ -82,6 +82,21 @@ export function soSeNaoExiste(e: unknown): never[] {
   throw e;
 }
 
+/**
+ * Listas das setas de uma aba que é TABELA do Google Planilhas: nome da coluna → opções. As opções ficam nas
+ * propriedades das colunas da tabela, não nas células. Só leitura (o mesmo escopo das demais leituras).
+ */
+export async function readListasDaTabela(sheetId: string, aba: string, revalidate = 60): Promise<Record<string, string[]>> {
+  type Tabelas = { sheets?: { properties?: { title?: string }; tables?: { columnProperties?: { columnName?: string; dataValidationRule?: { condition?: { type?: string; values?: { userEnteredValue?: string }[] } } }[] }[] }[] };
+  const r = await gget<Tabelas>(`https://sheets.googleapis.com/v4/spreadsheets/${sheetId}?fields=${encodeURIComponent("sheets.properties.title,sheets.tables.columnProperties")}`, direta.getStore() ? 0 : revalidate);
+  const out: Record<string, string[]> = {};
+  for (const c of r.sheets?.find((x) => x.properties?.title === aba)?.tables?.[0]?.columnProperties || []) {
+    const cond = c.dataValidationRule?.condition;
+    if (c.columnName && cond?.type === "ONE_OF_LIST") out[c.columnName] = (cond.values || []).map((v) => (v.userEnteredValue || "").trim()).filter(Boolean);
+  }
+  return out;
+}
+
 export async function readSheet(sheetId: string, range: string, revalidate = 300): Promise<string[][]> {
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/${encodeURIComponent(range)}?valueRenderOption=FORMATTED_VALUE&dateTimeRenderOption=FORMATTED_STRING`;
   const buscar = async () => (await gget<{ values?: string[][] }>(url, revalidate)).values || [];

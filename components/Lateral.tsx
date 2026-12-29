@@ -4,8 +4,8 @@ import { usePathname } from "next/navigation";
 import { ITENS, MAIS } from "./Nav";
 
 /** Menu lateral fixo (computador). No celular e no tablet continua o menu do topo. */
-export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magistrado = false, chefia = false, admin = false, produtividade = false, raioX = false, infancia = false }: {
-  sigla?: string; titulo?: string; sub?: string; nome: string; papel: string; magistrado?: boolean; chefia?: boolean; admin?: boolean; produtividade?: boolean; raioX?: boolean; infancia?: boolean;
+export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magistrado = false, chefia = false, admin = false, produtividade = false, raioX = false, infancia = false, plantao = false }: {
+  sigla?: string; titulo?: string; sub?: string; nome: string; papel: string; magistrado?: boolean; chefia?: boolean; admin?: boolean; produtividade?: boolean; raioX?: boolean; infancia?: boolean; plantao?: boolean;
 }) {
   const path = usePathname();
   const ativo = (h: string) => (h === "/" ? path === "/" : path.startsWith(h));
@@ -16,6 +16,7 @@ export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magi
     ...(admin ? [{ href: "/pessoas", nome: "Pessoas" }] : []),
     ...(magistrado ? [{ href: "/magistrado", nome: "Magistrado" }] : []),
     ...(chefia ? [{ href: "/chefia", nome: "Chefia" }] : []),
+    ...(plantao ? [{ href: "/plantao", nome: "Plantão" }] : []),
     ...(infancia ? [{ href: "/infancia", nome: "Infância e Juventude" }] : []),
     ...(admin ? [{ href: "/usuarios", nome: "Usuários" }] : []),
   ];

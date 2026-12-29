@@ -2,6 +2,14 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-29 — versão 2.32
+
+- **Plantão regional (opcional, desligado de fábrica):** para a unidade que controla os expedientes do plantão numa planilha do Google compartilhada entre comarcas. O portal espelha a planilha (consultas, filtros por comarca e setor, passagem do plantão) e a equipe da unidade lança e atualiza por ele; tudo é gravado na própria planilha, que continua sendo o lugar de todas as comarcas. Só aparece o número do processo, o tipo de urgência, a comarca, o setor e a situação.
+- **Escala:** o juiz, a chefia de gabinete e a chefia de secretaria incluem e retiram servidores da unidade. A chefia de secretaria tem o botão "Cadastrar servidor no plantão" na própria tela. Quem não está na escala nem cuida dela não vê a página, o item de menu nem a linha no Início.
+- **Formato da planilha:** aba "Expedientes" como tabela do Google, cabeçalho na linha 6 e dados a partir da 7, colunas A a J: Data de entrada, Processo (CNJ), Tipo de urgência, Comarca responsável, Magistrado, Setor, Servidor designado, Situação, Observação da equipe, Sistema. As listas das setas ficam nas colunas da tabela.
+- **Destaques em amarelo:** a ação principal de cada tela, o traço acima do título, os selos de aviso, a linha de aniversário e a faixa de parabéns. O vermelho continua só para urgente e vencido.
+- **O que a unidade precisa fazer:** para o amarelo, nada. Para ligar o Plantão: no site, as variáveis `PLANTAO_SHEET_ID` (ID da planilha), `PLANTAO_COMARCA` (nome da comarca como está na planilha) e, se quiser, `PLANTAO_NOME`; compartilhar a planilha com a conta de serviço do portal, como leitor. Apps Script: **sim, só para quem ligar o Plantão** — criar o arquivo `Plantao.gs`, acrescentar no `doPost` de `Despachos.gs` a linha `if (p.acao === 'plantao') return json_(plantao_(p));`, ativar o serviço avançado "Google Sheets API", criar as propriedades do script `PLANTAO_PLANILHA` e `PLANTAO_COMARCA`, publicar nova versão do app da Web e deixar a conta que publica como editora da planilha.
+
 ## 2026-12-28 — versão 2.31
 
 - **Novo desenho do portal (azul-marinho):** cores mais sóbrias em todas as páginas, inclusive na área da advocacia. No computador, a barra lateral fica sempre visível e a busca vai para o topo; no celular, continua o botão "Menu". O vermelho fica só para o que é urgente ou está vencido.

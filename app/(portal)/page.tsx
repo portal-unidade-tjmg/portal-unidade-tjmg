@@ -1,4 +1,5 @@
 import { maximasDe } from "@/lib/maximasDe";
+import { acessoPlantao } from "@/lib/plantao-expedientes";
 import { JanelaMaxima } from "@/components/inicio/JanelaMaxima";
 import { faltou } from "@/lib/resumoAbas";
 import { AvisoLeitura } from "@/components/AvisoLeitura";
@@ -279,8 +280,13 @@ export default async function Inicio({ searchParams }: { searchParams: Promise<{
   const anivDia = aniversarios.filter((a) => a.dia === diaAtual && a.nome.trim().toLowerCase() !== meuNome);
   const nomesAniv = anivDia.map((a) => a.nome.split(" ")[0]);
   const listaAniv = nomesAniv.length > 1 ? `${nomesAniv.slice(0, -1).join(", ")} e ${nomesAniv[nomesAniv.length - 1]}` : nomesAniv[0] || "";
+  // Plantão regional (opcional): a linha só existe para quem está na escala e tem algo em aberto.
+  const pl = await acessoPlantao(user).catch(() => null);
+  const plN = pl ? pl.meu.assinar.length + pl.meu.minhas.length : 0;
+  const plTxt = pl ? [pl.meu.assinar.length ? `${pl.meu.assinar.length} para a sua assinatura` : "", pl.meu.minhas.length ? `${pl.meu.minhas.length} em aberto com você` : ""].filter(Boolean).join(" · ") : "";
   const cartoesNovos: CartaoNovo[] = [
-    ...(anivDia.length ? [{ l: "Aniversário", n: "", t: `${listaAniv} ${anivDia.length === 1 ? "faz" : "fazem"} aniversário hoje`, href: colegasAniv.length ? "/#parabens" : "/#agenda", ln: colegasAniv.length ? "Dar os parabéns" : "Ver na agenda" }] : []),
+    ...(pl?.naEscala && plN ? [{ l: "Plantão", n: String(plN), t: plTxt, href: "/plantao", ln: "Abrir", urg: pl.meu.assinar.length > 0 }] : []),
+    ...(anivDia.length ? [{ l: "Aniversário", n: "", t: `${listaAniv} ${anivDia.length === 1 ? "faz" : "fazem"} aniversário hoje`, href: colegasAniv.length ? "/#parabens" : "/#agenda", ln: colegasAniv.length ? "Dar os parabéns" : "Ver na agenda", dest: true }] : []),
     ...(temMaxima ? [{ l: "Máxima urgência", n: String(mx?.itens.length || 0), t: mx?.itens.length ? "em aberto, com prazo em horas" : "nenhuma em aberto", href: "/providencias", ln: "Ver providências", urg: Boolean(mx?.itens.length) }] : []),
     ...(crit ? [{ l: "Críticos agora", n: String(crit.criticas), t: `críticas · ${crit.serias} sérias · Raio-X de ${crit.corte}`, href: "/raio-x", ln: "Ver no Raio-X", urg: crit.criticas > 0 }] : []),
     ...(parados.length ? [{ l: "Parado na fila comum", n: String(parados.length), t: `${parados.length === 1 ? "pedido urgente" : "pedidos urgentes"} sem responsável há mais de 12 horas`, href: "/providencias?v=situacao#sem-responsavel", ln: "Ver o pedido", urg: true }] : []),

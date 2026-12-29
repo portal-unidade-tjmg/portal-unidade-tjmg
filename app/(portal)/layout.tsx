@@ -7,6 +7,7 @@ import { SISTEMAS } from "@/lib/conteudo";
 import { requireUser } from "@/lib/user";
 import { podeVerInfancia } from "@/lib/rede";
 import { googleConfigured } from "@/lib/config";
+import { acessoPlantao } from "@/lib/plantao-expedientes";
 import { acessoRaioX, paineisProdutividade, perfil } from "@/lib/papel";
 import { Lateral } from "@/components/Lateral";
 import { FaixaCriticos } from "@/components/FaixaCriticos";
@@ -30,13 +31,14 @@ export default async function PortalLayout({ children }: { children: React.React
     if (atual) { crit = criticos(atual.modelo); corte = (atual.modelo.dataCorte || "").split("-").reverse().join("/"); }
   }
   const infancia = await podeVerInfancia(user).catch(() => false);
+  const plantao = await acessoPlantao(user).then((x) => x.ve).catch(() => false);
   const papel = [papeis.magistrado ? "Juiz de Direito" : papeis.visitante ? "Juiz visitante · leitura" : papeis.chefia ? "Chefia de Secretaria" : "", papeis.admin ? "administrador" : ""].filter(Boolean).join(", ");
   return (
     <div className="casca">
       <a href="#conteudo" className="skip">Pular para o conteúdo</a>
-      <Lateral sigla={u.sigla} titulo={u.nomeCurto} sub={u.comarca ? `Comarca de ${u.comarca}` : "Portal dos Servidores"} nome={papeis.nome || user.name} papel={papel ? papel.charAt(0).toUpperCase() + papel.slice(1) : ""} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} infancia={infancia} />
+      <Lateral sigla={u.sigla} titulo={u.nomeCurto} sub={u.comarca ? `Comarca de ${u.comarca}` : "Portal dos Servidores"} nome={papeis.nome || user.name} papel={papel ? papel.charAt(0).toUpperCase() + papel.slice(1) : ""} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} plantao={plantao} infancia={infancia} />
       <div className="casca-main">
-      <Topo infancia={infancia} user={user} nome={papeis.nome} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
+      <Topo infancia={infancia} plantao={plantao} user={user} nome={papeis.nome} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
       {(user.demo || !googleConfigured) && (
         <div className="faixa-demo" role="note">
           <div>
