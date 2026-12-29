@@ -367,3 +367,71 @@ main .cx.cx.cx-urg { border-left: 4px solid #c2543f; }
 .pl-assinei button.pl-dest { cursor: pointer; font-family: inherit; }
 .pl-assinei button.pl-dest:hover { background: #F7CF4E; }
 .pl-assinei small { color: #44546A; font-size: 12.5px; }
+.pl-exp b { font-family: inherit; font-variant-numeric: tabular-nums; font-weight: 700; font-size: 14.5px; color: #0C1B31; }
+/* Plantão: conferência do que foi assinado, por dia */
+.pl-assinados .pl-dia h3 { margin: 0; padding: 14px 18px 8px; font-family: inherit; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; font-weight: 700; color: #14243B; display: flex; gap: 12px; align-items: baseline; border-bottom: 1px solid #D5DDE8; background: #F6F8FB; }
+.pl-assinados .pl-dia h3 span { font-weight: 500; letter-spacing: 0; text-transform: none; color: #44546A; font-size: 13px; }
+/* Plantão no desenho da aba Assinaturas */
+.pl-lista .fa-item.pl-fa, .cx .fa-item.pl-fa { margin: 0; padding: 14px 18px; flex-wrap: wrap; row-gap: 6px; border-radius: 0; }
+.cx .fa-item.pl-fa { padding-left: 0; padding-right: 0; }
+.pl-fa .fa-ato { font-size: 15.5px; color: #0C1B31; }
+.pl-fa .fa-sub .proc { font-family: inherit; font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; font-weight: 600; color: #1F2F49; display: inline; }
+.pl-fa .fa-fim { max-width: 460px; }
+.pl-fa .pl-assinei { display: flex; flex-wrap: nowrap; gap: 8px; margin: 0; align-items: center; }
+.pl-fa .pl-assinei .pl-dest { min-height: 36px; padding: 0 16px; font-size: 14px; }
+.pl-fa-pe { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px 18px; align-items: baseline; padding-left: 110px; font-size: 13px; }
+.pl-fa-pe > a { font-weight: 600; color: #17438C; text-decoration: none; }
+.pl-fa-pe > a:hover { text-decoration: underline; }
+.pl-fa-pe .pl-atualizar { margin: 0; }
+.pl-fa-pe .pl-atualizar[open] { flex: 1 1 100%; }
+.pl-fa .pl-falta { color: #A3351F; font-weight: 600; }
+@media (max-width: 720px) { .pl-fa-pe { padding-left: 0; } .pl-fa .fa-fim { max-width: none; } .pl-fa .pl-assinei { flex-wrap: wrap; } }
+.pl-fa .fa-sub .proc { white-space: nowrap; }
+@media (max-width: 720px) { .pl-fa .fa-hora, .pl-fa .fa-meio { flex: 1 1 100%; } }
+/* Plantão como seção própria: abas e mesa */
+.pl-abas { display: flex; flex-wrap: wrap; gap: 4px; margin: 18px 0 16px; border-bottom: 2px solid #B7C4D5; }
+.pl-abas a { display: inline-flex; align-items: center; gap: 8px; padding: 10px 16px; margin-bottom: -2px; border-bottom: 3px solid transparent; color: #44546A; font-weight: 600; font-size: 14.5px; text-decoration: none; border-radius: 8px 8px 0 0; }
+.pl-abas a:hover { color: #14243B; background: #fff; }
+.pl-abas a[aria-current] { color: #14243B; border-bottom-color: #F2C230; background: #fff; }
+.pl-abas a b { min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #E1E7EF; color: #14243B; font-size: 12px; text-align: center; }
+.pl-abas a[aria-current] b { background: #F2C230; color: #1B1B1B; }
+.pl-panorama { margin-bottom: 16px; }
+.pl-panorama li.pl-calmo .oq, .pl-panorama li.pl-calmo .oq b { color: #6A788C; font-weight: 500; }
+.pl-situacoes { list-style: none; margin: 0; padding: 12px 18px 4px; display: flex; flex-wrap: wrap; gap: 8px 22px; color: #44546A; font-size: 14px; }
+.pl-situacoes b { color: #14243B; }
+.pl-mesa .cx .pl-pe { padding: 0 18px 10px; }
+.lateral .lat-grupo:has(a[href="/plantao"]) .lat-tit { color: #8A6A00; }
+/* Sem corte no meio: blocos e caixas ficam inteiros; a seta do cabeçalho recolhe */
+.pvc-b .pvc-c { max-height: none !important; }
+.pvc-b .pvc-c::after { content: none !important; }
+.pvc-h { display: flex; align-items: center; gap: 12px; }
+.pvc-seta { margin-left: auto; display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px; border: 1px solid #B7C4D5; border-radius: 999px; background: #fff; color: #1F3350; font: 600 13px var(--sans, inherit); cursor: pointer; }
+.pvc-seta:hover { background: #EEF2F7; }
+.pvc-seta svg { transition: transform .15s; }
+.pvc-seta[aria-expanded="true"] svg { transform: rotate(180deg); }
+.pvc-b.pvc-fech { opacity: .96; }
+@media (prefers-reduced-motion: reduce) { .pvc-seta svg { transition: none; } }
+.pvc-b .pvc-c[hidden] { display: none !important; }
+.etq-pg { display: block; }
+/* Plantão: histórico e gráfico de movimentação */
+.pl-graf { background: #fff; border: 1px solid #B7C4D5; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 36, 59, .05), 0 10px 26px rgba(20, 36, 59, .07); margin-bottom: 18px; padding: 0 !important; }
+.pl-graf header { display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: baseline; padding: 16px 18px 6px; }
+.pl-graf h2 { margin: 0; font-family: inherit; font-size: 16px; font-weight: 700; color: #14243B; }
+.pl-leg { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: #44546A; }
+.pl-leg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.pl-graf-rolo { overflow-x: auto; padding: 0 10px 6px; }
+.pl-graf svg { display: block; font-family: inherit; }
+.pl-graf-tab { border-top: 1px solid #D5DDE8; padding: 10px 18px 14px; font-size: 13.5px; }
+.pl-graf-tab summary { cursor: pointer; font-weight: 600; color: #17438C; }
+.pl-graf-tab table { margin-top: 10px; border-collapse: collapse; }
+.pl-graf-tab th, .pl-graf-tab td { padding: 5px 16px 5px 0; text-align: left; border-bottom: 1px solid #E1E7EF; font-variant-numeric: tabular-nums; color: #14243B; background: none !important; }
+.pl-graf-tab thead th { font-size: 12px; color: #44546A !important; font-weight: 600; }
+.pl-hist-dia { margin-top: 14px; }
+.pl-hist-dia h4 { margin: 0; padding: 12px 18px 2px; font-family: inherit; font-size: 12.5px; font-weight: 700; color: #44546A; }
+/* A ação principal das telas com formulário recolhido (Nova providência, Novo compromisso) segue o amarelo */
+.comp-novo > summary.btn-principal { background: #F2C230; border-color: #D9A80F; color: #1B1B1B; font-weight: 700; }
+.comp-novo > summary.btn-principal:hover { background: #F7CF4E; }
+.pag-abas .pl-abas { margin-top: 22px; }
+.cab-acoes .btn-principal, .cab-acoes .btn-principal:hover { background: #F2C230; border-color: #D9A80F; color: #1B1B1B; font-weight: 700; }
+.cab-acoes .btn-principal:hover { background: #F7CF4E; }
+.pl-exp b { font-family: inherit; font-variant-numeric: tabular-nums; }

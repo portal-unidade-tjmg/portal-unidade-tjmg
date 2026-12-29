@@ -206,11 +206,15 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   const vOutros = na.filter((p) => !vMim.includes(p) && !vPedi.includes(p));
   const visao = sp.ag || sp.v === "situacao" ? "situacao" : sp.v === "pedi" ? "pedi" : sp.v === "outros" ? "outros" : "mim";
   const urg = (l: Providencia[]) => l.filter((p) => comServidor(p) && (p.urgente || p.limite || (p.prazo && p.prazo <= hoje))).length;
-  const VISOES = [
-    { id: "mim", t: "Me pediram", l: vMim, d: "com você ou na fila do seu setor" },
-    { id: "pedi", t: "Eu pedi", l: vPedi, d: "o que você pediu e com quem está" },
-    { id: "outros", t: "Pediram aos outros", l: vOutros, d: veTudo ? "o restante da unidade" : "no seu setor e nos seus eventos" },
-  ] as const;
+  const paraFazer = vMim.filter((p) => comigo(p) && comServidor(p));
+  const naFila = vMim.filter((p) => !comigo(p));
+  const cumpridasMinhas = vMim.filter((p) => comigo(p) && p.situacao === "cumprida");
+  const ABAS: { id: string; t: string; n?: number }[] = [
+    { id: "mim", t: "Minha mesa", n: paraFazer.length },
+    { id: "pedi", t: "Eu pedi", n: vPedi.length },
+    { id: "outros", t: "Equipe", n: vOutros.length },
+    { id: "situacao", t: "Por situação" },
+  ];
   const secao = (titulo: string, l: Providencia[], nota?: string) => l.length > 0 && (
     <Caixa key={titulo} id={`pv-${titulo.normalize("NFD").replace(/[^a-zA-Z0-9]+/g, "-").toLowerCase()}`} titulo={titulo} altura={340}
       urgente={urg(l) > 0} resumo={`${l.length}${urg(l) ? ` · ${urg(l)} ${urg(l) === 1 ? "urgente ou vencida" : "urgentes ou vencidas"}` : ""}${nota ? ` · ${nota}` : ""}`}>
@@ -221,9 +225,9 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
   const porQuem = (l: Providencia[]) => [...new Set(l.map(quem))].sort((a, b) => a.localeCompare(b, "pt-BR")).map((n) => secao(n.startsWith("fila: ") ? `Na fila do setor ${n.slice(6)}` : n === "sem responsável" ? "Sem responsável" : `Com ${n}`, l.filter((p) => quem(p) === n)));
   const corpo = visao === "mim" ? (
     <>
-      {secao("Com você, para fazer", vMim.filter((p) => comigo(p) && comServidor(p)), "o que pediram a você ou você assumiu")}
-      {secao("Na fila do seu setor", vMim.filter((p) => !comigo(p)), "ainda sem responsável; quem assume passa a responder")}
-      {secao("Cumpridas por você", vMim.filter((p) => comigo(p) && p.situacao === "cumprida"), "aguardando a conferência de quem pediu")}
+      {secao("Depende de você", paraFazer, "o que pediram a você ou você assumiu")}
+      {secao("Na fila do seu setor", naFila, "ainda sem responsável; quem assume passa a responder")}
+      {secao("Já cumprido por você", cumpridasMinhas, "aguardando a conferência de quem pediu")}
       {!vMim.length && <Vazio tom="ok">Ninguém pediu nada a você agora.</Vazio>}
     </>
   ) : visao === "pedi" ? (
@@ -254,16 +258,20 @@ export default async function Providencias({ searchParams }: { searchParams: Pro
           </details>
         )}
         <BuscaProvidencias itens={visiveis} hoje={hoje} eventos={eventos.map((e) => ({ id: e.id, nome: e.nome }))} euNome={eu.nome} magistrado={eu.magistrado} leitor={eu.visitante} meusSetores={meusSetores} equipe={equipe || []}>
-          <nav className="nv-pv-visoes" aria-label="De quem é o pedido">
-            {VISOES.map((v) => (
-              <Link key={v.id} href={`/providencias?v=${v.id}`} scroll={false} aria-current={visao === v.id ? "page" : undefined}>
-                <span className="lb">{v.t}</span>
-                <span className="nv-num">{v.l.length}</span>
-                <span className="txt">{v.d}{urg(v.l) ? ` · ${urg(v.l)} ${urg(v.l) === 1 ? "urgente ou vencida" : "urgentes ou vencidas"}` : ""}</span>
-              </Link>
+          {/* Mesma lógica da Mesa do plantão (29/12/2026): abas no lugar dos três quadros e, na mesa, só o que depende de quem entrou. */}
+          <nav className="pl-abas" aria-label="De quem é o pedido">
+            {ABAS.map((v) => (
+              <Link key={v.id} href={`/providencias?v=${v.id}`} scroll={false} aria-current={visao === v.id ? "page" : undefined}>{v.t}{v.n !== undefined && <b>{v.n}</b>}</Link>
             ))}
-            <Link className="nv-pv-sit" href="/providencias?v=situacao" scroll={false} aria-current={visao === "situacao" ? "page" : undefined}>Ver por situação, com as finalizadas</Link>
           </nav>
+          {lista && visao === "mim" && (
+            <ul className="nv-linhas pl-panorama" aria-label="Panorama">
+              <li className={paraFazer.length ? (urg(paraFazer) ? "nv-ln-urg" : "nv-ln-dest") : undefined}><span className="pl-fixo"><span className="lb">Depende de você</span><span className="oq"><b>{paraFazer.length}</b> {paraFazer.length ? `para fazer${urg(paraFazer) ? ` · ${urg(paraFazer)} ${urg(paraFazer) === 1 ? "urgente ou vencida" : "urgentes ou vencidas"}` : ""}` : "nada para fazer agora"}</span><span className="ln" /></span></li>
+              <li><span className="pl-fixo"><span className="lb">Já cumprido por você</span><span className="oq"><b>{cumpridasMinhas.length}</b> aguardando a conferência de quem pediu</span><span className="ln" /></span></li>
+              <li className="pl-calmo"><span className="pl-fixo"><span className="lb">Na fila do seu setor</span><span className="oq"><b>{naFila.length}</b> ainda sem responsável{urg(naFila) ? ` · ${urg(naFila)} ${urg(naFila) === 1 ? "urgente ou vencida" : "urgentes ou vencidas"}` : ""}</span><span className="ln" /></span></li>
+              <li className="pl-calmo"><Link href="/providencias?v=outros" scroll={false}><span className="lb">Com a equipe</span><span className="oq"><b>{vPedi.length + vOutros.length}</b> em aberto, não dependem de você</span><span className="ln">Ver →</span></Link></li>
+            </ul>
+          )}
           {!lista ? null : visao === "situacao"
             ? <AbasPaisagem abas={abas} rotulo="Providências por situação" inicial={sp.ag ? "todas" : ""} />
             : corpo}

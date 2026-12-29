@@ -59,9 +59,13 @@ export function AbasPaisagem({ abas, rotulo, inicial = "" }: { abas: AbaPaisagem
       else espera.current = id;
     };
     doHash();
+    // Link para a mesma página (ex.: "Abrir →" do Início, que aponta para /#comigo) troca o endereço sem "hashchange":
+    // confere de novo logo depois do clique, senão o quadro não abre nem vem para a vista.
+    const clique = (e: MouseEvent) => { if ((e.target as Element | null)?.closest?.('a[href*="#"]')) window.setTimeout(doHash, 150); };
+    document.addEventListener("click", clique);
     window.addEventListener("hashchange", doHash);
     window.addEventListener("abrir-aba", pedida);
-    return () => { window.removeEventListener("hashchange", doHash); window.removeEventListener("abrir-aba", pedida); };
+    return () => { window.removeEventListener("hashchange", doHash); window.removeEventListener("abrir-aba", pedida); document.removeEventListener("click", clique); };
   }, [mostrar]);
   useEffect(() => {
     atuais.current = abas;

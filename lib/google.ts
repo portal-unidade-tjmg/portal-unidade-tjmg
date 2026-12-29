@@ -20,6 +20,45 @@ function getClient() {
   return client;
 }
 
+/**
+ * Cliente de ESCRITA, usado só na planilha do plantão (29/12/2026). A conta do Portal só consegue gravar onde for
+ * editora: na planilha do Mural ela é leitora, e lá toda gravação continua passando pelo Apps Script.
+ */
+let clienteEscrita: JWT | null = null;
+function getClienteEscrita() {
+  if (!clienteEscrita) clienteEscrita = new JWT({ email: config.saEmail, key: config.saKey, scopes: ["https://www.googleapis.com/auth/spreadsheets"] });
+  return clienteEscrita;
+}
+
+/**
+ * Grava a situação (coluna H) e, se vier, a observação (coluna I) de uma linha da aba Expedientes do plantão.
+ * Antes confere, lendo na hora, se a linha ainda é do mesmo processo (e, se pedido, da mesma comarca).
+ * Valores gravados como texto puro (RAW): nada do que a pessoa digita vira fórmula.
+ */
+export async function gravarSituacaoPlantao(sheetId: string, d: { linha: number; processo: string; situacao: string; obs?: string; comarca?: string; por?: string; movimento?: string }): Promise<{ ok?: true; erro?: string }> {
+  const { token } = await getClienteEscrita().getAccessToken();
+  const base = `https://sheets.googleapis.com/v4/spreadsheets/${sheetId}/values/`;
+  const h = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  const lido = await fetch(`${base}${encodeURIComponent(`Expedientes!B${d.linha}:H${d.linha}`)}`, { headers: h, cache: "no-store" });
+  if (!lido.ok) throw new Error(`Google ${lido.status}`);
+  const r = ((await lido.json()) as { values?: string[][] }).values?.[0] || [];
+  const dig = (x: string) => (x || "").replace(/\D/g, "");
+  if (!dig(r[0]) || dig(r[0]) !== dig(d.processo)) return { erro: "A planilha mudou desde que a página foi aberta. Atualize a página e tente de novo." };
+  if (d.comarca && (r[2] || "").trim() !== d.comarca) return { erro: `Pelo Portal só se altera expediente de ${d.comarca}. Os demais, direto na planilha.` };
+  const alvo = d.obs === undefined ? `Expedientes!H${d.linha}` : `Expedientes!H${d.linha}:I${d.linha}`;
+  const res = await fetch(`${base}${encodeURIComponent(alvo)}?valueInputOption=RAW`, { method: "PUT", headers: h, cache: "no-store", body: JSON.stringify({ values: [d.obs === undefined ? [d.situacao] : [d.situacao, d.obs]] }) });
+  if (!res.ok) throw new Error(`Google ${res.status}`);
+  // Histórico do plantão: uma linha por movimentação feita pelo Portal, na aba "Histórico" da própria planilha.
+  // Se a aba não existir (ou não der para gravar), a movimentação vale do mesmo jeito; só não entra no histórico.
+  const de = (r[6] || "").trim();
+  if (de !== d.situacao || d.movimento) {
+    const quando = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date()).replace(", ", " ");
+    await fetch(`${base}${encodeURIComponent("'Histórico'!A:G")}:append?valueInputOption=RAW&insertDataOption=INSERT_ROWS`, { method: "POST", headers: h, cache: "no-store", body: JSON.stringify({ values: [[quando, r[0], d.movimento || "Situação", de, d.situacao, d.por || "", "Portal"]] }) }).catch(() => null);
+  }
+  planilhaMudou();
+  return { ok: true };
+}
+
 async function gget<T>(url: string, revalidate: number): Promise<T> {
   const { token } = await getClient().getAccessToken();
   const res = await fetch(url, {

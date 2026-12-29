@@ -2,6 +2,18 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-29 — versão 2.34
+
+- **Plantão regional como seção própria:** grupo "Plantão" no menu e abas Mesa do plantão, Equipe, Passagem, Histórico, Planilha e Escala. A Mesa mostra só o que depende de quem entrou ("Depende de você"), o que a pessoa já resolveu e, em número, o que está com a equipe.
+- **Assinatura com um toque:** botão único "Assinado" para o magistrado do expediente; grava "Em andamento" (quem finaliza é a equipe) e a hora na observação. As linhas seguem o desenho da aba Assinaturas.
+- **Histórico do plantão:** gráfico de movimentação por dia (registrados, assinados, finalizados) e registro diário. As mudanças de situação feitas pelo portal são anotadas numa aba "Histórico" da planilha do plantão.
+- **Gravação direta da situação:** o portal grava a situação e a observação direto na planilha do plantão quando a conta de serviço é editora dela; o Apps Script fica como reserva. Lançar expediente e alterar a escala continuam pelo `Plantao.gs`.
+- **Apoio do juiz (opcional):** pessoas com o acesso do juiz ao Plantão, sem os atos de juiz.
+- **Providências:** abas (Minha mesa, Eu pedi, Equipe, Por situação) no lugar dos três quadros, com o panorama do que depende de quem entrou.
+- **Caixas e blocos sem corte:** ficam inteiros ou recolhidos pela seta do cabeçalho; saiu o estado "meio aberto". Links do Início para quadros da própria página abrem e rolam até o alvo.
+- **Outros:** botão principal das telas em amarelo; a faixa "Críticos agora" saiu das páginas (a chamada fica no Início).
+- **O que a unidade precisa fazer:** nada para as mudanças de tela. Para o Plantão: criar na planilha a aba `Histórico` (cabeçalho: Data e hora, Processo, Movimento, Situação anterior, Situação nova, Por, Origem); dar à conta de serviço do portal permissão de edição na planilha do plantão, se quiser a gravação direta; e, se houver apoio do juiz, a variável `PLANTAO_APOIO` com os nomes completos separados por ponto e vírgula. Apps Script: **não**.
+
 ## 2026-12-29 — versão 2.33
 
 - **Plantão regional · espelho da planilha:** a visão "Planilha inteira" mostra dentro do portal todas as linhas da aba Expedientes, na ordem e com as colunas da planilha, só para leitura. As linhas da comarca da unidade ficam marcadas, as finalizadas ficam apagadas e a observação da equipe continua reservada ao designado e ao magistrado do expediente.

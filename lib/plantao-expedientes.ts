@@ -1,6 +1,6 @@
 import "server-only";
 import { demoMode, googleConfigured } from "./config";
-import { planilhaMudou, readListasDaTabela, readSheet } from "./google";
+import { gravarSituacaoPlantao, planilhaMudou, readListasDaTabela, readSheet } from "./google";
 import { chamar } from "./despachos";
 import { semAcento } from "./pessoas";
 
@@ -63,7 +63,8 @@ function linhaDe(c: string[], linha: number): Expediente {
 /** Todos os expedientes lançados (linhas com número de processo). Erro de leitura sobe para quem chamou. */
 export async function getExpedientesPlantao(): Promise<Expediente[]> {
   if (demoMode || !googleConfigured) return demo();
-  const linhas = await readSheet(PLANTAO_SHEET_ID, "Expedientes!A7:J1000", 60);
+  // Leitura "na hora" (0): dividida por todos durante 30 s e descartada assim que o Portal grava, para a tela já voltar atualizada.
+  const linhas = await readSheet(PLANTAO_SHEET_ID, "Expedientes!A7:J1000", 0);
   return linhas.map((c, i) => linhaDe(c, i + 7)).filter((e) => e.processo);
 }
 
@@ -123,6 +124,7 @@ export type AcessoPlantao = {
   /** Está na escala (pode lançar e atualizar). */ naEscala: boolean;
   /** Cuida da escala: juiz administrador, chefia de gabinete e chefia de secretaria. */ gestor: boolean;
   /** Chefia de secretaria: botão de cadastro em destaque na tela do Plantão. */ facil: boolean;
+  /** Apoio do juiz no plantão: vê e faz o que o juiz administrador faz, menos os atos de juiz ("Assinei"). */ apoio: boolean;
 };
 
 /**
@@ -130,8 +132,15 @@ export type AcessoPlantao = {
  * planilha, listas da aba Início ou alguma linha). Os demais não veem página, linha no Início nem item de menu.
  * `lista: null` = a planilha não pôde ser lida.
  */
+/**
+ * Apoio do juiz no plantão (opcional): pessoas com o mesmo acesso dele ao Plantão — consultas, lançamento, atualização,
+ * escala e observações da comarca —, sem os atos de juiz. Variável PLANTAO_APOIO: nomes completos, como estão na aba
+ * Acessos, separados por ponto e vírgula. Vazia = ninguém.
+ */
+const PLANTAO_APOIO = (process.env.PLANTAO_APOIO || "").split(";").map((x) => x.trim()).filter(Boolean);
+
 export async function acessoPlantao(u: { email: string; demo?: boolean }): Promise<AcessoPlantao> {
-  if (!plantaoLigado) return { ve: false, juiz: false, nomes: [], lista: null, meu: { participa: false, minhas: [], assinar: [] }, naEscala: false, gestor: false, facil: false };
+  if (!plantaoLigado) return { ve: false, juiz: false, nomes: [], lista: null, meu: { participa: false, minhas: [], assinar: [] }, naEscala: false, gestor: false, facil: false, apoio: false };
   const [{ perfil }, { getFichas }] = await Promise.all([import("./papel"), import("./pessoas")]);
   const eu = await perfil(u as Parameters<typeof perfil>[0]);
   const fichas = await getFichas().catch(() => []);
@@ -149,8 +158,9 @@ export async function acessoPlantao(u: { email: string; demo?: boolean }): Promi
   const naEscala = eu.magistrado || meu.participa || [...escala.servidores, ...escala.magistrados, ...daTabela].some((n) => nomes.some((x) => mesmaPessoa(n, x)));
   const chefeGabinete = Boolean(f && f.coordena && /^gabinete$/i.test(f.setor) && !f.subsetor);
   // (demonstração: DEMO_PLANTAO=gabinete faz de quem entrou a chefia de gabinete, para conferir a tela)
-  const gestor = eu.magistrado || eu.chefia || chefeGabinete || (demoMode && process.env.DEMO_PLANTAO === "gabinete");
-  return { ve: gestor || naEscala, juiz: eu.magistrado, nomes, lista, meu, naEscala, gestor, facil: eu.chefia };
+  const apoio = !eu.magistrado && nomes.some((x) => PLANTAO_APOIO.some((n) => mesmaPessoa(n, x)));
+  const gestor = eu.magistrado || eu.chefia || chefeGabinete || apoio || (demoMode && process.env.DEMO_PLANTAO === "gabinete");
+  return { ve: gestor || naEscala, juiz: eu.magistrado, nomes, lista, meu, naEscala: naEscala || apoio, gestor, facil: eu.chefia, apoio };
 }
 
 /** Como a comarca da unidade está escrita na coluna "Comarca responsável" da planilha (variável PLANTAO_COMARCA). */
@@ -197,11 +207,21 @@ export async function lancarExpediente(d: NovoExpediente): Promise<Resposta> {
   return { ok: true, linha };
 }
 
-export async function atualizarExpediente(d: { linha: number; processo: string; situacao: string; obs?: string }): Promise<Resposta> {
-  if (!(demoMode || !googleConfigured)) return (await chamar<Resposta>({ acao: "plantao", op: "atualizar", ...d })) || SEM_SCRIPT;
+export async function atualizarExpediente(d: { linha: number; processo: string; situacao: string; obs?: string; qualquerComarca?: boolean; por?: string; movimento?: string }): Promise<Resposta> {
+  if (!(demoMode || !googleConfigured)) {
+    // 1º: o Portal grava direto na planilha do plantão (a conta dele precisa poder editar a planilha).
+    try {
+      const r = await gravarSituacaoPlantao(PLANTAO_SHEET_ID, { linha: d.linha, processo: d.processo, situacao: d.situacao, obs: d.obs, comarca: d.qualquerComarca ? undefined : COMARCA_DAQUI, por: d.por, movimento: d.movimento });
+      return r.ok ? { ok: true, linha: d.linha } : { erro: r.erro };
+    } catch { /* sem permissão de edição: tenta pelo Apps Script */ }
+    const r = await chamar<Resposta>({ acao: "plantao", op: "atualizar", linha: d.linha, processo: d.processo, situacao: d.situacao, obs: d.obs });
+    if (r?.ok) return r;
+    return { erro: "O Portal não conseguiu gravar na planilha do plantão: a conta do Portal não tem permissão de edição nela. Atualize direto na planilha e avise o juiz administrador." };
+  }
   const e = demo().find((x) => x.linha === d.linha);
   if (!e || e.processo.replace(/\D/g, "") !== d.processo.replace(/\D/g, "")) return { erro: "A planilha mudou desde que a página foi aberta. Atualize a página e tente de novo." };
-  if (e.comarca !== COMARCA_DAQUI) return { erro: `Pelo Portal só se altera expediente de ${COMARCA_DAQUI}. Os demais, direto na planilha.` };
+  if (!d.qualquerComarca && e.comarca !== COMARCA_DAQUI) return { erro: `Pelo Portal só se altera expediente de ${COMARCA_DAQUI}. Os demais, direto na planilha.` };
+  if (e.situacao !== d.situacao || d.movimento) historicoDemo().push({ quando: agoraBR(), processo: e.processo, movimento: d.movimento || "Situação", de: e.situacao, para: d.situacao, por: d.por || "" });
   e.situacao = d.situacao;
   if (d.obs !== undefined) e.obs = d.obs;
   return { ok: true, linha: e.linha };
@@ -242,4 +262,21 @@ export async function equipeNaEscala(): Promise<{ pessoas: PessoaEscala[]; lida:
     return { nome: f.nome, naPlanilha, cargo: f.cargo, setor: f.setor, dentro: Boolean(naPlanilha), abertos: naPlanilha ? exp.filter((e) => e.servidor === naPlanilha && emAberto(e)).length : 0 };
   });
   return { pessoas, lida: Boolean(listas) };
+}
+
+/** Uma movimentação feita pelo Portal (aba "Histórico" da planilha do plantão). `quando` = "dd/mm/aaaa hh:mm". */
+export type Movimento = { quando: string; processo: string; movimento: string; de: string; para: string; por: string };
+const agoraBR = () => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }).format(new Date()).replace(", ", " ");
+const historicoDemo = () => ((globalThis as unknown as { __plantaoHist?: Movimento[] }).__plantaoHist ||= [
+  { quando: "28/12/2026 16:40", processo: "5000107-77.2026.8.13.0000", movimento: "Situação", de: "Em andamento", para: "Finalizado", por: "Carla Souza Nunes" },
+  { quando: "28/12/2026 18:05", processo: "5000102-22.2026.8.13.0000", movimento: "Situação", de: "Pendente", para: "Em andamento", por: "Paulo Reis Lima" },
+]);
+
+/** Movimentações registradas. `null` = a planilha ainda não tem a aba "Histórico" (ou não deu para ler). */
+export async function getHistoricoPlantao(): Promise<Movimento[] | null> {
+  if (demoMode || !googleConfigured) return historicoDemo();
+  try {
+    const l = await readSheet(PLANTAO_SHEET_ID, "'Histórico'!A2:G5000", 0);
+    return l.filter((c) => c[0] && c[1]).map((c) => ({ quando: (c[0] || "").trim(), processo: (c[1] || "").trim(), movimento: (c[2] || "").trim(), de: (c[3] || "").trim(), para: (c[4] || "").trim(), por: (c[5] || "").trim() }));
+  } catch { return null; }
 }

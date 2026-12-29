@@ -27,6 +27,8 @@ const curto = (t: string) => CURTOS[t] || (t.startsWith("Fila: ") ? "Fila do set
 
 export function AbasColunas({ abas, rotulo, resumos }: { abas: AbaPaisagem[]; rotulo: string; inicial?: string; resumos?: ResumoMesa[] }) {
   const [abertos, setAbertos] = useState<string[]>([]);
+  // Blocos de "Fazer agora": sempre inteiros (sem corte no meio); a seta do cabeçalho recolhe o bloco todo (29/12/2026).
+  const [fechados, setFechados] = useState<string[]>([]);
   const caixa = useRef<HTMLDivElement>(null);
   const atuais = useRef(abas);
   useEffect(() => { atuais.current = abas; }, [abas]);
@@ -39,6 +41,7 @@ export function AbasColunas({ abas, rotulo, resumos }: { abas: AbaPaisagem[]; ro
       // Aba absorvida por um bloco-resumo ("Pauta de hoje" dentro de "Pauta"): abre o resumo, com a lista dentro.
       const alvo = resumosAtuais.current?.find((r) => r.abas?.includes(a.id))?.id || a.id;
       setAbertos((l) => (l.includes(alvo) ? l : [...l, alvo]));
+      setFechados((l) => l.filter((x) => x !== alvo && x !== a.id));
       requestAnimationFrame(() => caixa.current?.querySelector(`#ap-${CSS.escape(alvo)}`)?.scrollIntoView({ block: "start", behavior: "smooth" }));
     };
     const doHash = () => ir(location.hash.slice(1));
@@ -75,16 +78,19 @@ export function AbasColunas({ abas, rotulo, resumos }: { abas: AbaPaisagem[]; ro
           <div key={col} className="pvc-col">
             {cheias.map((a, i) => {
               if (i % 2 !== col) return null;
-              const aberto = abertos.includes(a.id);
+              const fechado = fechados.includes(a.id);
               return (
-                <section key={a.id} id={`ap-${a.id}`} style={{ order: i }} className={`pvc-b${aberto ? " aberto" : ""}${cabem.includes(a.id) ? " cabe" : ""}`} aria-label={a.titulo}>
+                <section key={a.id} id={`ap-${a.id}`} style={{ order: i }} className={`pvc-b aberto cabe${fechado ? " pvc-fech" : ""}`} aria-label={a.titulo}>
                   <header className="pvc-h">
                     <h2>{curto(a.titulo)}</h2>
                     <span className="pvc-n tn">{num(a)}</span>
                     {a.alerta && <span className="pvc-al">{a.alerta}</span>}
+                    <button type="button" className="pvc-seta" aria-expanded={!fechado} onClick={() => setFechados((l) => (fechado ? l.filter((x) => x !== a.id) : [...l, a.id]))}>
+                      <svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M5 7.5l5 5 5-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                      <span>{fechado ? "Abrir" : "Recolher"}</span>
+                    </button>
                   </header>
-                  <div className="ap-p pvc-c" data-id={a.id}>{a.conteudo}</div>
-                  <button type="button" className="pvc-mais" aria-expanded={aberto} onClick={() => alternar(a.id)}>{aberto ? "Mostrar menos" : "Ver todos"}</button>
+                  <div className="ap-p pvc-c" data-id={a.id} hidden={fechado}>{a.conteudo}</div>
                 </section>
               );
             })}

@@ -16,7 +16,6 @@ export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magi
     ...(admin ? [{ href: "/pessoas", nome: "Pessoas" }] : []),
     ...(magistrado ? [{ href: "/magistrado", nome: "Magistrado" }] : []),
     ...(chefia ? [{ href: "/chefia", nome: "Chefia" }] : []),
-    ...(plantao ? [{ href: "/plantao", nome: "Plantão" }] : []),
     ...(infancia ? [{ href: "/infancia", nome: "Infância e Juventude" }] : []),
     ...(admin ? [{ href: "/usuarios", nome: "Usuários" }] : []),
   ];
@@ -40,6 +39,8 @@ export function Lateral({ sigla = "TJ", titulo = "", sub = "", nome, papel, magi
         <span><b>{titulo}</b>{sub && <small>{sub}</small>}</span>
       </Link>
       <nav className="lat-nav" aria-label="Seções">
+        {/* Seção extraordinária, à parte da rotina: só aparece para quem participa do plantão. */}
+        {plantao && grupo("Plantão", [{ href: "/plantao", nome: "Mesa do plantão" }])}
         {grupo("Dia a dia", ITENS)}
         {grupo("Gestão", gestao)}
         {grupo("Mais", [...MAIS, ...(infancia ? [{ href: "/rede", nome: "Rede" }] : []), { href: "/busca", nome: "Busca" }, { href: "/privacidade", nome: "Privacidade" }])}

@@ -10,9 +10,6 @@ import { googleConfigured } from "@/lib/config";
 import { acessoPlantao } from "@/lib/plantao-expedientes";
 import { acessoRaioX, paineisProdutividade, perfil } from "@/lib/papel";
 import { Lateral } from "@/components/Lateral";
-import { FaixaCriticos } from "@/components/FaixaCriticos";
-import { rodadaAtual } from "@/lib/raiox";
-import { criticos, type Critico } from "@/lib/raiox-modelo";
 import { getUnidade } from "@/lib/unidade";
 
 export const dynamic = "force-dynamic";
@@ -23,13 +20,7 @@ export default async function PortalLayout({ children }: { children: React.React
   const papeis = await perfil(user).catch(() => ({ nome: user.name, magistrado: false, chefia: false, admin: false, visitante: false }));
   const prod = await paineisProdutividade(user).catch(() => ({ gabinete: false, secretaria: false, oficiais: false }));
   const rx = await acessoRaioX(user).catch(() => ({ ver: false, enviar: false, atribuir: false }));
-  // Faixa "Críticos agora": só para quem vê o Raio-X (juízes, assessor do juiz e Chefe de Secretaria).
-  let crit: Critico[] = [];
-  let corte = "";
-  if (rx.ver) {
-    const atual = await rodadaAtual().catch(() => undefined);
-    if (atual) { crit = criticos(atual.modelo); corte = (atual.modelo.dataCorte || "").split("-").reverse().join("/"); }
-  }
+  // A faixa "Críticos agora" saiu de todas as páginas: a chamada fica só na linha do Início.
   const infancia = await podeVerInfancia(user).catch(() => false);
   const plantao = await acessoPlantao(user).then((x) => x.ve).catch(() => false);
   const papel = [papeis.magistrado ? "Juiz de Direito" : papeis.visitante ? "Juiz visitante · leitura" : papeis.chefia ? "Chefia de Secretaria" : "", papeis.admin ? "administrador" : ""].filter(Boolean).join(", ");
@@ -46,9 +37,6 @@ export default async function PortalLayout({ children }: { children: React.React
             {!googleConfigured ? "Pauta, fila e mural mostram dados de exemplo até a conexão com o Google ser feita." : ""}
           </div>
         </div>
-      )}
-      {crit.length > 0 && (
-        <FaixaCriticos criticas={crit.filter((c) => c.st === "critico").length} serias={crit.filter((c) => c.st === "serio").length} corte={corte} />
       )}
       <div id="conteudo">{children}</div>
       <Recado />

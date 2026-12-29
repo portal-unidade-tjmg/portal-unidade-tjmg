@@ -46,12 +46,13 @@ export async function lancar(_: EstadoPlantao, f: FormData): Promise<EstadoPlant
 export async function atualizar(f: FormData) {
   const t = (k: string) => String(f.get(k) || "").trim().slice(0, 500);
   const volta = (q: string) => redirect(`/plantao?v=${encodeURIComponent(t("v") || "comarca")}&${q}`);
-  if (!(await quem())) return volta(`erro=${encodeURIComponent("Só quem está na escala do plantão pode atualizar expediente.")}`);
+  const eu = await quem();
+  if (!eu) return volta(`erro=${encodeURIComponent("Só quem está na escala do plantão pode atualizar expediente.")}`);
   const listas = await getListasPlantao();
   if (!listas) return volta(`erro=${encodeURIComponent("O Portal ainda não consegue gravar na planilha do plantão. Atualize direto na planilha.")}`);
   const linha = Number(t("linha")), situacao = t("situacao");
   if (!Number.isInteger(linha) || linha < 7 || !situacao || (listas.situacao.length && !listas.situacao.includes(situacao))) return volta(`erro=${encodeURIComponent("Escolha a situação.")}`);
-  const r = await atualizarExpediente({ linha, processo: t("processo"), situacao, obs: f.has("obs") ? t("obs") : undefined });
+  const r = await atualizarExpediente({ linha, processo: t("processo"), situacao, obs: f.has("obs") ? t("obs") : undefined, por: eu.nomes[0] });
   revalidatePath("/plantao"); revalidatePath("/");
   return volta(r.ok ? `ok=${linha}` : `erro=${encodeURIComponent(r.erro || "Não foi possível atualizar.")}`);
 }
@@ -82,13 +83,12 @@ export async function escala(f: FormData) {
 }
 
 /**
- * "Assinei": o juiz dá a minuta como assinada com um toque. Só o magistrado do expediente, e só enquanto a linha
- * está "Para assinatura". A situação passa a "Em andamento" (volta à equipe para cumprir) ou a "Finalizado"
- * (nada mais a cumprir), e a observação da planilha ganha na frente "Assinado em dd/mm às hh:mm.".
+ * "Assinado": o juiz dá a minuta como assinada com um toque. Só o magistrado do expediente, e só enquanto a linha
+ * está "Para assinatura". A situação passa a "Em andamento" (volta à equipe para cumprir e finalizar), e a observação da planilha ganha na frente "Assinado em dd/mm às hh:mm.".
  */
 export async function assinado(f: FormData) {
   const t = (k: string) => String(f.get(k) || "").trim().slice(0, 100);
-  const volta = (q: string) => redirect(`/plantao?v=assinar&${q}`);
+  const volta = (q: string) => redirect(`/plantao?v=mesa&${q}`);
   const a = await acessoPlantao(await requireUser());
   if (!a.juiz) return volta(`erro=${encodeURIComponent("Só o magistrado do expediente marca como assinado.")}`);
   const linha = Number(t("linha"));
@@ -96,12 +96,12 @@ export async function assinado(f: FormData) {
   if (!e) return volta(`erro=${encodeURIComponent("Este expediente não está mais aguardando a sua assinatura. Confira a lista.")}`);
   const listas = await getListasPlantao();
   if (!listas) return volta(`erro=${encodeURIComponent("O Portal ainda não consegue gravar na planilha do plantão. Atualize direto na planilha.")}`);
-  const alvo = t("para") === "finalizado" ? /^finalizad/i : /^em andamento/i;
-  const situacao = listas.situacao.find((x) => alvo.test(x));
+  // O juiz só assina: quem finaliza é a equipe.
+  const situacao = listas.situacao.find((x) => /^em andamento/i.test(x));
   if (!situacao) return volta(`erro=${encodeURIComponent("A planilha não tem mais essa situação na lista. Atualize pela opção \"Atualizar situação\".")}`);
   const quando = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).format(new Date()).replace(", ", " às ");
   const obs = `Assinado em ${quando}. ${e.obs}`.trim().slice(0, 500);
-  const r = await atualizarExpediente({ linha, processo: e.processo, situacao, obs });
+  const r = await atualizarExpediente({ linha, processo: e.processo, situacao, obs, qualquerComarca: true, por: a.nomes[0], movimento: "Assinado" });
   revalidatePath("/plantao"); revalidatePath("/");
   return volta(r.ok ? `feito=${encodeURIComponent(`${e.processo}: assinado, agora "${situacao}" na planilha.`)}` : `erro=${encodeURIComponent(r.erro || "Não foi possível gravar na planilha.")}`);
 }

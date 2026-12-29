@@ -43,7 +43,16 @@ export default function Caixa({ id, titulo, resumo, urgente, altura = 360, link,
       const h = decodeURIComponent(window.location.hash.slice(1));
       if (!h) return;
       const alvo = document.getElementById(h) || document.getElementById(`ap-${h}`); // as abas de dentro usam o prefixo "ap-"
-      if (h === id || tambem?.includes(h) || (alvo && corpo.current && (corpo.current.contains(alvo) || alvo.contains(corpo.current)))) setEstado("a");
+      if (!(h === id || tambem?.includes(h) || (alvo && corpo.current && (corpo.current.contains(alvo) || alvo.contains(corpo.current))))) return;
+      setEstado("a");
+      // Traz o alvo para a vista: os quadros de dentro usam "ap-<nome>", que o navegador não acha sozinho (29/12/2026).
+      window.setTimeout(() => {
+        const el = document.getElementById(h) || document.getElementById(`ap-${h}`) || document.getElementById(id);
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        if (r.top >= 70 && r.top < window.innerHeight * 0.55) return;
+        window.scrollTo({ top: window.scrollY + r.top - 90, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      }, 80);
     };
     // Pedido vindo da própria página (lib/abrirAba): abre e traz a caixa para a vista.
     const pedida = (e: Event) => {
@@ -75,7 +84,8 @@ export default function Caixa({ id, titulo, resumo, urgente, altura = 360, link,
   }, [altura, estado]);
 
   const recolhida = vazia || estado === "r";
-  const cortada = estado === "s" && sobra;
+  // Sem meio-termo (29/12/2026): a caixa fica inteira ou recolhida pela seta do cabeçalho; nada é cortado no meio.
+  const cortada = false;
   return (
     <section className={`cx${recolhida ? " cx-rec" : ""}${urgente ? " cx-urg" : ""}${vazia ? " cx-vazia" : ""}`} id={id} aria-labelledby={`${idCorpo}-t`}>
       <header className="cx-cab">
@@ -93,7 +103,7 @@ export default function Caixa({ id, titulo, resumo, urgente, altura = 360, link,
         style={cortada ? { maxHeight: altura } : undefined}>
         {children}
       </div>
-      {!recolhida && sobra && (
+      {false && !recolhida && sobra && (
         <button type="button" className="cx-mais" onClick={() => muda(estado === "a" ? "s" : "a")}>
           {estado === "a" ? "Mostrar menos" : "Ver tudo"}
         </button>
