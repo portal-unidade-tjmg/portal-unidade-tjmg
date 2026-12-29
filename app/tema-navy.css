@@ -341,3 +341,29 @@ main .cx.cx.cx-urg { border-left: 4px solid #c2543f; }
 .parab-faixa { border-color: var(--am-borda) !important; }
 /* 6. A marca da unidade */
 .lateral .lat-marca > :first-child:not(span:has(b)) { box-shadow: 0 3px 0 var(--am); }
+/* Plantão: espelho da planilha, no desenho do Portal */
+.pl-espelho { margin-top: 18px; background: #fff; border: 1px solid #B7C4D5; border-radius: 14px; box-shadow: 0 1px 2px rgba(20, 36, 59, .05), 0 10px 26px rgba(20, 36, 59, .07); overflow: hidden; }
+.pl-esp-rolo { overflow: auto; max-height: 70vh; }
+.pl-esp-rolo:focus-visible { outline: 2px solid #2B5FB0; outline-offset: -2px; }
+.pl-espelho table { width: 100%; min-width: 1180px; margin: 0; border-collapse: separate; border-spacing: 0; font-size: 13.5px; color: #14243B; }
+.pl-espelho caption { caption-side: top; text-align: left; padding: 12px 16px; font-size: 13px; color: #44546A; border-bottom: 1px solid #D5DDE8; }
+.pl-espelho thead th { position: sticky; top: 0; z-index: 2; background: #1D3350 !important; color: #F7F7F7 !important; text-align: left; font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; font-weight: 700; padding: 10px 12px; white-space: nowrap; }
+.pl-espelho td, .pl-espelho tbody th { padding: 9px 12px; border-bottom: 1px solid #E1E7EF; text-align: left; vertical-align: middle; font-weight: 400; background: #fff; }
+.pl-espelho tbody tr:nth-child(even) td, .pl-espelho tbody tr:nth-child(even) th { background: #F6F8FB; }
+.pl-espelho tbody th { position: sticky; left: 0; z-index: 1; white-space: nowrap; font-variant-numeric: tabular-nums; border-right: 1px solid #D5DDE8; }
+.pl-espelho tbody th a { color: #1F4A8F; font-weight: 600; text-decoration: none; }
+.pl-espelho tbody th a:hover { text-decoration: underline; }
+.pl-espelho tr.pl-daqui th { box-shadow: inset 4px 0 0 #F2C230; }
+.pl-espelho tr.pl-fim td, .pl-espelho tr.pl-fim th a { color: #6A788C; }
+.pl-espelho .pl-vz { color: #A8402F; font-style: normal; font-weight: 600; }
+.pl-esp-obs { max-width: 260px; color: #44546A; }
+.pl-esp-obs span { font-size: 12px; color: #6A788C; }
+.pl-espelho td, .pl-espelho th { white-space: nowrap; }
+.pl-espelho td.pl-esp-obs { white-space: normal; min-width: 180px; }
+.pl-espelho .aud-chip { white-space: nowrap; }
+.pagina .pl-espelho { padding: 0 !important; }
+/* Plantão: "Assinei" com um toque */
+.pl-assinei { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px 12px; align-items: center; margin-top: 8px; }
+.pl-assinei button.pl-dest { cursor: pointer; font-family: inherit; }
+.pl-assinei button.pl-dest:hover { background: #F7CF4E; }
+.pl-assinei small { color: #44546A; font-size: 12.5px; }

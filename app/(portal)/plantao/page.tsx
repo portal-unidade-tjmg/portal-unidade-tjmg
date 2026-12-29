@@ -6,7 +6,7 @@ import { TituloPagina } from "@/components/TituloPagina";
 import { Vazio } from "@/components/Vazio";
 import { Chip, type Situacao } from "@/components/Chips";
 import Caixa from "@/components/Caixa";
-import { atualizar, escala } from "./acao";
+import { assinado, atualizar, escala } from "./acao";
 
 export const metadata: Metadata = { title: "Plantão" };
 export const dynamic = "force-dynamic";
@@ -23,7 +23,7 @@ const chipDe = (e: Expediente): { s: Situacao; t: string } =>
             : /^em andamento/i.test(e.situacao) ? { s: "pronta", t: "Em andamento" }
               : { s: "pendente", t: e.situacao };
 
-type Visao = "minhas" | "assinar" | "comarca" | "abertas" | "passagem" | "finalizados";
+type Visao = "minhas" | "assinar" | "comarca" | "abertas" | "passagem" | "finalizados" | "planilha";
 
 /**
  * Plantão da microrregião : espelho da planilha do plantão. A equipe da unidade também lança e atualiza
@@ -48,7 +48,8 @@ export default async function Plantao({ searchParams }: { searchParams: Promise<
       <nav className="nv-acoes" aria-label="Planilha do plantão">
         {a.naEscala && <Link className="principal" href="/plantao/novo">Novo expediente</Link>}
         {a.gestor && !a.facil && <Link href="/plantao/escala">Escala do plantão</Link>}
-        <a href={`${PLANTAO_URL}#gid=${GID}`} target="_blank" rel="noopener noreferrer">Abrir a planilha</a>
+        <Link href="/plantao?v=planilha#espelho">Ver a planilha aqui</Link>
+        <a href={`${PLANTAO_URL}#gid=${GID}`} target="_blank" rel="noopener noreferrer">Abrir no Google Planilhas</a>
         <Link href="/plantao?v=passagem">Passagem do plantão</Link>
       </nav>
     </>
@@ -89,7 +90,7 @@ export default async function Plantao({ searchParams }: { searchParams: Promise<
   const finalizados = lista.filter((e) => !emAberto(e));
   const assinar = a.juiz ? a.meu.assinar : [];
   const padrao: Visao = assinar.length ? "assinar" : a.meu.minhas.length ? "minhas" : "comarca";
-  const v = (["minhas", "assinar", "comarca", "abertas", "passagem", "finalizados"].includes(sp.v || "") ? sp.v : padrao) as Visao;
+  const v = (["minhas", "assinar", "comarca", "abertas", "passagem", "finalizados", "planilha"].includes(sp.v || "") ? sp.v : padrao) as Visao;
 
   const comarcas = [...new Set(abertas.map((e) => e.comarca).filter(Boolean))].sort((x, y) => x.localeCompare(y, "pt-BR"));
   const setores = [...new Set(abertas.map((e) => e.setor).filter(Boolean))].sort((x, y) => x.localeCompare(y, "pt-BR"));
@@ -110,6 +111,14 @@ export default async function Plantao({ searchParams }: { searchParams: Promise<
           <Chip situacao={c.s} texto={c.t} />
           <a href={`${PLANTAO_URL}#gid=${GID}&range=A${e.linha}`} target="_blank" rel="noopener noreferrer">Abrir na planilha</a>
         </div>
+        {a.juiz && assinar.includes(e) && (
+          <form action={assinado} className="pl-assinei">
+            <input type="hidden" name="linha" value={e.linha} /><input type="hidden" name="processo" value={e.processo} />
+            <button type="submit" name="para" value="andamento" className="pl-dest">✓ Assinei</button>
+            <button type="submit" name="para" value="finalizado" className="btn btn-linha pl-bt">Assinei e finalizou</button>
+            <small>&quot;Assinei&quot; devolve à equipe para cumprir (Em andamento). Os dois gravam na planilha.</small>
+          </form>
+        )}
         {e.comarca === COMARCA && a.naEscala && situacoes.length > 0 && (
           <details className="pl-atualizar">
             <summary>Atualizar situação</summary>
@@ -140,6 +149,7 @@ export default async function Plantao({ searchParams }: { searchParams: Promise<
     { v: "abertas", l: "Todas as pendências", n: abertas.length, t: "da microrregião" },
     { v: "passagem", l: "Passagem do plantão", n: incompletos.length, t: incompletos.length === 1 ? "cadastro incompleto para conferir" : "cadastros incompletos para conferir", urg: incompletos.length > 0 },
     { v: "finalizados", l: "Finalizados", n: finalizados.length, t: "saíram das pendências" },
+    { v: "planilha", l: "Planilha inteira", n: lista.length, t: "linhas, na ordem e com as colunas da planilha" },
   ];
   const visiveis = resumo.filter((r) => r.so !== false);
 
@@ -191,6 +201,35 @@ export default async function Plantao({ searchParams }: { searchParams: Promise<
           </Caixa>
           <p className="pl-pe">Antes de sair: atualize a situação de cada expediente, anote o próximo passo na observação e comunique as urgências diretamente ao plantonista.</p>
         </div>
+      ) : v === "planilha" ? (
+        <section className="pl-espelho" id="espelho" aria-label="Espelho da planilha">
+          <div className="pl-esp-rolo" tabIndex={0}>
+            <table>
+              <caption>Espelho da aba Expedientes · {lista.length} {lista.length === 1 ? "linha" : "linhas"} · {abertas.length} em aberto. Para alterar, use &quot;Atualizar situação&quot; nas consultas acima.</caption>
+              <thead><tr>{["Entrada", "Processo", "Tipo de urgência", "Comarca", "Magistrado", "Setor", "Servidor designado", "Situação", "Observação", "Sistema"].map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+              <tbody>
+                {lista.map((e) => {
+                  const c = chipDe(e);
+                  return (
+                    <tr key={e.linha} className={`${e.comarca === COMARCA ? "pl-daqui" : ""}${emAberto(e) ? "" : " pl-fim"}`}>
+                      <td>{e.entrada}</td>
+                      <th scope="row"><a href={`${PLANTAO_URL}#gid=${GID}&range=A${e.linha}`} target="_blank" rel="noopener noreferrer" title="Abrir esta linha no Google Planilhas">{e.processo || "—"}</a></th>
+                      <td>{e.urgencia || <i className="pl-vz">falta</i>}</td>
+                      <td>{e.comarca || <i className="pl-vz">falta</i>}</td>
+                      <td>{e.magistrado || <i className="pl-vz">falta</i>}</td>
+                      <td>{e.setor || <i className="pl-vz">falta</i>}</td>
+                      <td>{e.servidor || "—"}</td>
+                      <td><Chip situacao={c.s} texto={c.t} /></td>
+                      <td className="pl-esp-obs">{e.obs ? (meu(e) ? e.obs : <span title="Só o designado e o magistrado do expediente leem">reservada</span>) : ""}</td>
+                      <td>{e.sistema}</td>
+                    </tr>
+                  );
+                })}
+                {!lista.length && <tr><td colSpan={10}>Nenhum expediente lançado.</td></tr>}
+              </tbody>
+            </table>
+          </div>
+        </section>
       ) : (
         <section className="aud-caixa pl-lista" aria-label="Expedientes">
           {v === "assinar" && <Lista l={assinar} nada="Nada aguardando a sua assinatura." />}

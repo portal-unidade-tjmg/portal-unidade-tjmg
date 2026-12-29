@@ -2,6 +2,12 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-29 — versão 2.33
+
+- **Plantão regional · espelho da planilha:** a visão "Planilha inteira" mostra dentro do portal todas as linhas da aba Expedientes, na ordem e com as colunas da planilha, só para leitura. As linhas da comarca da unidade ficam marcadas, as finalizadas ficam apagadas e a observação da equipe continua reservada ao designado e ao magistrado do expediente.
+- **Plantão regional · "Assinei":** em cada expediente "Para assinatura", o magistrado do expediente dá a minuta como assinada com um toque. "Assinei" grava "Em andamento" (volta à equipe para cumprir); "Assinei e finalizou" grava "Finalizado". A observação ganha na frente a data e a hora da assinatura.
+- **O que a unidade precisa fazer:** nada além do que a versão 2.32 já pede para ligar o Plantão. Apps Script: **não** (usa a mesma operação de atualizar que já existe no `Plantao.gs`).
+
 ## 2026-12-29 — versão 2.32
 
 - **Plantão regional (opcional, desligado de fábrica):** para a unidade que controla os expedientes do plantão numa planilha do Google compartilhada entre comarcas. O portal espelha a planilha (consultas, filtros por comarca e setor, passagem do plantão) e a equipe da unidade lança e atualiza por ele; tudo é gravado na própria planilha, que continua sendo o lugar de todas as comarcas. Só aparece o número do processo, o tipo de urgência, a comarca, o setor e a situação.
