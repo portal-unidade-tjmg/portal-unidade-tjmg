@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/user";
 import { podeVerInfancia } from "@/lib/rede";
 import { googleConfigured } from "@/lib/config";
 import { acessoPlantao } from "@/lib/plantao-expedientes";
+import { getFila } from "@/lib/dados";
 import { acessoRaioX, paineisProdutividade, perfil } from "@/lib/papel";
 import { Lateral } from "@/components/Lateral";
 import { getUnidade } from "@/lib/unidade";
@@ -22,12 +23,16 @@ export default async function PortalLayout({ children }: { children: React.React
   const rx = await acessoRaioX(user).catch(() => ({ ver: false, enviar: false, atribuir: false }));
   // A faixa "Críticos agora" saiu de todas as páginas: a chamada fica só na linha do Início.
   const infancia = await podeVerInfancia(user).catch(() => false);
-  const plantao = await acessoPlantao(user).then((x) => x.ve).catch(() => false);
+  const pl = await acessoPlantao(user).catch(() => null);
+  const plantao = !!pl?.ve;
+  // Selos da dock de atalhos: só a contagem do que depende de quem entrou; sem nomes nem números de processo.
+  const nFila = papeis.magistrado ? await getFila().then((f) => f.pedidos.length).catch(() => 0) : 0;
+  const selos: Record<string, number> = { "/assinaturas": nFila, "/plantao": pl?.ve ? pl.meu.assinar.length + pl.meu.minhas.length : 0 };
   const papel = [papeis.magistrado ? "Juiz de Direito" : papeis.visitante ? "Juiz visitante · leitura" : papeis.chefia ? "Chefia de Secretaria" : "", papeis.admin ? "administrador" : ""].filter(Boolean).join(", ");
   return (
     <div className="casca">
       <a href="#conteudo" className="skip">Pular para o conteúdo</a>
-      <Lateral sigla={u.sigla} titulo={u.nomeCurto} sub={u.comarca ? `Comarca de ${u.comarca}` : "Portal dos Servidores"} nome={papeis.nome || user.name} papel={papel ? papel.charAt(0).toUpperCase() + papel.slice(1) : ""} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} plantao={plantao} infancia={infancia} />
+      <Lateral selos={selos} sigla={u.sigla} titulo={u.nomeCurto} sub={u.comarca ? `Comarca de ${u.comarca}` : "Portal dos Servidores"} nome={papeis.nome || user.name} papel={papel ? papel.charAt(0).toUpperCase() + papel.slice(1) : ""} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} plantao={plantao} infancia={infancia} />
       <div className="casca-main">
       <Topo infancia={infancia} plantao={plantao} user={user} nome={papeis.nome} magistrado={papeis.magistrado} chefia={papeis.chefia} admin={papeis.admin} produtividade={prod.gabinete || prod.secretaria || prod.oficiais} raioX={rx.ver} />
       {(user.demo || !googleConfigured) && (

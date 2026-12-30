@@ -15,7 +15,7 @@ const DESENHO: Record<string, string> = {
   "/plantao": "M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9",
 };
 
-export function Dock({ itens, ativo }: { itens: { href: string; nome: string }[]; ativo: (h: string) => boolean }) {
+export function Dock({ itens, ativo, selos = {} }: { itens: { href: string; nome: string }[]; ativo: (h: string) => boolean; selos?: Record<string, number> }) {
   const ref = useRef<HTMLElement>(null);
   useEffect(() => {
     const dock = ref.current;
@@ -51,10 +51,11 @@ export function Dock({ itens, ativo }: { itens: { href: string; nome: string }[]
   return (
     <nav ref={ref} className="dk" aria-label="Atalhos">
       {itens.map((i) => (
-        <Link key={i.href} href={i.href} aria-label={i.nome} aria-current={ativo(i.href) ? "page" : undefined}>
+        <Link key={i.href} href={i.href} aria-label={selos[i.href] ? `${i.nome}, ${selos[i.href]} com você` : i.nome} aria-current={ativo(i.href) ? "page" : undefined}>
           <span className="dk-balao" aria-hidden="true">{i.nome}</span>
           <span className="dk-bola">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={DESENHO[i.href] || DESENHO["/"]} /></svg>
+            {selos[i.href] > 0 && <i className="dk-selo" aria-hidden="true">{selos[i.href] > 99 ? "99+" : selos[i.href]}</i>}
           </span>
         </Link>
       ))}

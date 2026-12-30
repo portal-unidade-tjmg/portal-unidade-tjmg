@@ -528,3 +528,73 @@ html body main section.cam.cx-sec, html body .rh-inicio .camadas > section.cx-se
 .dk-balao { position: absolute; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 9px; border-radius: 6px; background: #14243B; color: #fff; font-size: 13px; font-weight: 400; opacity: 0; pointer-events: none; transition: opacity .12s; }
 .dk a:hover .dk-balao, .dk a:focus-visible .dk-balao { opacity: 1; }
 @media print { .dk { display: none !important; } }
+
+/* ==== Números em grade fixa (29/12/2026): quatro colunas no computador, duas no tablet, uma no celular ==== */
+.ng { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; container: ng / inline-size; }
+.pag-abas:has(> .ng) { container: ngp / inline-size; }
+@container ngp (min-width: 620px) {
+  .ng { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ng-abre, .ng-linhas { grid-column: span 2; }
+}
+@container ngp (min-width: 1000px) {
+  .ng { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ng-abre { grid-column: 1 / span 2; grid-row: 1; }
+  .ng-dec { grid-column: 3; grid-row: 1; }
+  .ng-jul { grid-column: 4; grid-row: 1; }
+  .ng-linhas { grid-column: 1 / span 2; grid-row: 2 / span 2; }
+  .ng-doze { grid-column: 3; grid-row: 2; }
+  .ng-susp { grid-column: 3; grid-row: 3; }
+  .ng-ass { grid-column: 4; grid-row: 2 / span 2; }
+}
+.ng-q { display: flex; flex-direction: column; min-width: 0; overflow: hidden; background: #fff; border-radius: 12px; padding: 18px 20px; box-shadow: var(--sombra-suspensa); }
+.ng-rot { font-family: var(--serifa, inherit) !important; font-size: 13px !important; font-weight: 700 !important; letter-spacing: .12em !important; text-transform: uppercase; color: #55657A !important; margin: 0 0 10px !important; }
+.ng-num { font: 700 40px/1 var(--serifa, inherit); font-variant-numeric: tabular-nums; margin: 0; color: #14243B; }
+.ng-med { font: 700 20px/1.2 var(--serifa, inherit); font-variant-numeric: tabular-nums; margin: 0; color: #14243B; }
+.ng-leg { font-size: 13px; color: #55657A; margin: 4px 0 0; }
+.ng-topo { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 10px 24px; }
+.ng-dir { text-align: right; }
+.ng-bm { display: flex; flex-direction: column; flex: 1; justify-content: flex-end; margin-top: 16px; }
+.ng-barras { display: flex; align-items: flex-end; gap: 2px; height: 72px; }
+.ng-abre .ng-barras { height: 96px; }
+.ng-barras button { all: unset; flex: 1; background: #2B5FB0; border-radius: 4px 4px 0 0; min-height: 3px; }
+.ng-barras button.z { background: #E6ECF3; }
+.ng-barras button.h { background: #F2C230; }
+.ng-barras button:focus-visible { outline: 2px solid #14243B; outline-offset: 1px; }
+.ng-barras:hover button:not(:hover) { opacity: .4; }
+.ng-eixo { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: #55657A; margin-top: 6px; }
+.ng-eixo b { color: #14243B; font-weight: 600; text-align: center; }
+.ng-lista { list-style: none; margin: 0; padding: 0; font-size: 15px; }
+.ng-lista li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; }
+.ng-lista li + li { border-top: 1px solid #DCE3EC; }
+.ng-lista b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ng-selo { margin: 12px 0 0; border-radius: 6px; padding: 6px 10px; background: #E3F1E8; color: #17432B; font-size: 13px; font-weight: 600; }
+.ng-selo.neg { background: #FFF6D6; color: #5C4300; }
+.ng-trilho { height: 10px; border-radius: 5px; background: #E6ECF3; margin-top: 14px; overflow: hidden; }
+.ng-trilho div { height: 100%; border-radius: 5px; background: #2B5FB0; }
+.ng-det { margin-top: 10px; font-size: 13px; }
+.ng-det summary { cursor: pointer; color: #1F3352; font-weight: 600; }
+.ng-det .hist-tabela-wrap { margin-top: 10px; overflow-x: auto; }
+.ng-ass { background: #1F3352; color: #F4F7FB; }
+.ng-ass .ng-rot { color: #B9C6D8 !important; }
+.ng-ass .ng-num { color: #fff; }
+.ng-ass .ng-leg, .ng-ass .ng-eixo { color: #C9D4E3; }
+.ng-ass .ng-eixo b { color: #fff; }
+.ng-ass .ng-barras button { background: rgba(255, 255, 255, .34); }
+.ng-ass .ng-barras button.z { background: rgba(255, 255, 255, .12); }
+.ng-ass .ng-barras button.h { background: #F2C230; }
+.ng-ass .ng-barras button:focus-visible { outline-color: #F2C230; }
+.ng-fatos { margin: 16px 0 0; font-size: 13px; }
+.ng-fatos div { display: flex; justify-content: space-between; padding: 6px 0; border-top: 1px solid rgba(255, 255, 255, .14); }
+.ng-fatos dt { color: #C9D4E3; }
+.ng-fatos dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ng-ir { display: block; margin-top: auto; text-align: center; padding: 10px; border-radius: 8px; background: #F2C230; color: #14243B !important; font-weight: 700; text-decoration: none; }
+.ng-ass .ng-bm { flex: 0 0 auto; margin-bottom: 14px; }
+.ng-ass > .ng-leg + .ng-ir, .ng-ass > .ng-num + .ng-leg + .ng-ir { margin-top: 18px; }
+/* A grade vence os estilos gerais de seção e de gráfico. */
+html body main .ng > section.ng-q { background: #fff !important; border: 0 !important; border-radius: 12px !important; padding: 18px 20px !important; margin: 0 !important; box-shadow: var(--sombra-suspensa) !important; }
+html body main .ng > section.ng-q.ng-ass { background: #1F3352 !important; }
+.ng-q .grafico { margin: 0; padding: 0; background: none; border: 0; box-shadow: none; border-radius: 0; flex: 1; display: flex; flex-direction: column; }
+.ng-q .grafico svg { width: 100%; height: auto; flex: 1; }
+.ng-q .grafico-titulo { padding: 0; margin: 0 0 8px; font-size: 13px; color: #55657A; }
+.dk-bola { position: relative; }
+.dk-selo { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #F2C230; color: #14243B; font: 700 13px/18px var(--serifa, inherit); font-style: normal; text-align: center; }

@@ -2,6 +2,12 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-29 — versão 2.36
+
+- **Números em grade:** a página Números passou a uma grade fixa de sete quadros (quatro colunas no computador, duas no tablet, uma no celular), só com dado que o portal já lê: acervo e pendentes líquidos com julgados por mês, conclusos para decisão e para julgamento, casos novos e baixados em linhas (com a tabela mês a mês recolhida), últimos 12 meses, suspensos e a fila de assinaturas (os assinados aparecem só para o magistrado). As abas de indicadores saíram; a comparação por período continua.
+- **Selos na dock:** contagem em Assinaturas (fila, para o magistrado) e no Plantão (o que depende de quem entrou).
+- Apps Script: não. Planilhas: não.
+
 ## 2026-12-29 — versão 2.35
 
 - **Régua de letras:** uma família (Red Hat) em duas variantes, cinco tamanhos (40, 20, 16, 15, 13) e três pesos (400, 600, 700) no site todo. Os tamanhos e pesos dos estilos foram reescritos para a régua.
