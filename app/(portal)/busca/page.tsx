@@ -54,7 +54,7 @@ export default async function Busca({ searchParams }: { searchParams: Promise<{ 
       </div>
       {q && (
         <section aria-live="polite">
-          <p className="muted" style={{ fontSize: 14, margin: "0 0 8px" }}>
+          <p className="muted" style={{ fontSize: 15, margin: "0 0 8px" }}>
             {res.length === 0 ? `Nada encontrado para “${q}”. Tente outra palavra, como “citação”, “embargos” ou “presídio”.` : `${res.length} resultado${res.length === 1 ? "" : "s"} para “${q}”`}
           </p>
           {res.map((r, i) =>

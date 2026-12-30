@@ -2,6 +2,15 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-29 — versão 2.35
+
+- **Régua de letras:** uma família (Red Hat) em duas variantes, cinco tamanhos (40, 20, 16, 15, 13) e três pesos (400, 600, 700) no site todo. Os tamanhos e pesos dos estilos foram reescritos para a régua.
+- **Menos "modelo pronto":** cabeçalho do Início sóbrio (data em texto, um título, resumo como subtítulo); botões com canto de 8 px e selos de 6 px no lugar das pílulas; uma elevação só nas caixas; abas do Plantão e de Providências em controle de opções; avisos de resultado sem moldura.
+- **Processo como título:** nos pedidos de assinatura (Mesa e aba Assinaturas) o número do processo vem primeiro e, abaixo, "Servidor | ato". No celular o número fica inteiro na primeira linha.
+- **Menu lateral recolhível:** a tecla M (ou o botão) recolhe e devolve o menu no computador; a página mantém a largura.
+- **Dock de atalhos:** com o menu recolhido, uma barra no pé da tela leva a Início, Pauta, Assinaturas e Providências (e ao Plantão, se ligado). Só no computador.
+- Apps Script: não. Planilhas: não.
+
 ## 2026-12-29 — versão 2.34
 
 - **Plantão regional como seção própria:** grupo "Plantão" no menu e abas Mesa do plantão, Equipe, Passagem, Histórico, Planilha e Escala. A Mesa mostra só o que depende de quem entrou ("Depende de você"), o que a pessoa já resolveu e, em número, o que está com a equipe.

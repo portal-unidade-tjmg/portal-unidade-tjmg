@@ -164,7 +164,8 @@ export function MenuCircular(papeis: Papeis) {
   // tecla M abre de qualquer página (fora de campos de texto)
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
-      if (aberto || e.metaKey || e.ctrlKey || e.altKey) return;
+      // No computador a tecla M recolhe ou devolve o menu lateral (components/Lateral.tsx); aqui ela só vale em tela estreita.
+      if (aberto || e.metaKey || e.ctrlKey || e.altKey || window.innerWidth >= 1101) return;
       const t = e.target as HTMLElement | null;
       if (t?.closest?.("input, textarea, select, [contenteditable]")) return;
       if (e.key === "m" || e.key === "M") { e.preventDefault(); abrir(); }

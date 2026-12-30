@@ -104,7 +104,7 @@ function QuadroCarga({ titulo, prefixo, provs, fichas, hoje }: { titulo: string;
   if (!semResp.length && !linhas.length) return null;
   return (
     <section aria-labelledby="ms-carga">
-      <h2 id="ms-carga" className="sec">{titulo} — quem está com o quê <span className="muted" style={{ fontSize: 13, fontWeight: 500 }}>· só a chefia e o juiz veem</span></h2>
+      <h2 id="ms-carga" className="sec">{titulo} — quem está com o quê <span className="muted" style={{ fontSize: 13, fontWeight: 600 }}>· só a chefia e o juiz veem</span></h2>
       <div className="mesa-cartao">
         <ul className="mesa-lista">
           {semResp.length > 0 && (
@@ -290,7 +290,7 @@ export async function MesaConteudo({ searchParams }: { searchParams: Promise<{ a
   const chefeContadoria = !eu.magistrado && !eu.chefia && /chefe de contadoria/i.test(`${fichaMinha?.cargo || ""} ${fichaMinha?.perfil || ""}`);
   const cab = (sub: string) => (
     <div className="nv-mesa-cab">
-      <h2 className="nv-sec">{naMesaDoJuiz ? "Mesa do juiz" : "Minha mesa"}{sub && <small style={{ letterSpacing: 0, textTransform: "none", fontWeight: 400, fontSize: 14 }}>{sub}</small>}</h2>
+      <h2 className="nv-sec">{naMesaDoJuiz ? "Mesa do juiz" : "Minha mesa"}{sub && <small style={{ letterSpacing: 0, textTransform: "none", fontWeight: 400, fontSize: 15 }}>{sub}</small>}</h2>
       {auxilia && (
         <nav className="mesa-troca" aria-label="De quem é a mesa">
           <Link href="/#mesa" aria-current={naMesaDoJuiz ? undefined : "page"}>Minha mesa</Link>
@@ -367,8 +367,9 @@ export async function MesaConteudo({ searchParams }: { searchParams: Promise<{ a
                     <span className={`comp-sit ${p.cor === "urgente" ? "s-atrasado" : p.cor === "hoje" ? "s-pendente" : ""}`}>{p.urgencia || "Normal"}</span>
                     <span className="comp-sit">{p.sistema}</span>
                   </div>
-                  <div className="prov-desc" style={{ fontSize: 15 }}>{p.ato}</div>
-                  <div className="comp-rodape muted" style={{ margin: 0 }}>Pedido por {p.servidor} · {separarProcessos(p.processo).map((n, i) => <span key={i}>{i ? " · " : ""}<span className="tn" style={{ whiteSpace: "nowrap" }}>{n}</span></span>)} · {p.recebido.replace(/^(\d{2}\/\d{2})\/\d{4} (\d{1,2}:\d{2}).*$/, "$1 às $2")}</div>
+                  {/* O número do processo é o título; depois, quem pediu; por fim, o ato e a hora. */}
+                  <div className="prov-desc proc-tit">{p.processo ? separarProcessos(p.processo).map((n, i) => <span key={i}>{i ? " · " : ""}<span className="tn" style={{ whiteSpace: "nowrap" }}>{n}</span></span>) : p.ato}</div>
+                  <div className="comp-rodape proc-quem" style={{ margin: 0 }}><b>{p.servidor}</b>{p.processo ? ` | ${p.ato}` : ""} · {p.recebido.replace(/^(\d{2}\/\d{2})\/\d{4} (\d{1,2}:\d{2}).*$/, "$1 às $2")}</div>
                 </div>
                 {eu.magistrado && <DeslizarAssinado recebido={p.recebido} processo={p.processo} ato={p.ato} />}
               </li>

@@ -35,7 +35,7 @@
 }
 body { background: var(--creme); font-family: var(--sans); color: var(--ink); }
 h1, h2, h3, h1.titulo, h1.titulo-sm, h1.titulo-md { font-family: var(--serifa); font-weight: 700; color: var(--ink); letter-spacing: -0.01em; }
-h1.titulo, h1.titulo-sm, h1.titulo-md, .pagina > :first-child h1.titulo-sm { font-weight: 800; }
+h1.titulo, h1.titulo-sm, h1.titulo-md, .pagina > :first-child h1.titulo-sm { font-weight: 700; }
 :focus-visible { outline: 3px solid #7999BA; outline-offset: 2px; }
 a { color: var(--petrol); }
 
@@ -45,7 +45,7 @@ a { color: var(--petrol); }
 .marca-nome { font-family: var(--serifa); color: var(--ink); font-weight: 700; }
 .busca { border-radius: 100em; border-color: var(--field); background: #fff; }
 .avatar { background: var(--petrol); color: #F7F7F7; }
-.nav a { color: var(--slate); font-weight: 500; }
+.nav a { color: var(--slate); font-weight: 600; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); font-weight: 600; border-bottom: 2px solid var(--petrol); }
 .nav a.nav-mag { color: var(--petrol); }
@@ -89,14 +89,14 @@ a { color: var(--petrol); }
 }
 .painel, .c-kpi, .cartao, .cartao-t, .num-cartao, .mag-resumo a { border: 0 !important; box-shadow: none; background: #fff; }
 .painel-topo { border-bottom: 1px solid var(--line-soft); }
-.painel-topo h2 { font-family: var(--serifa); font-size: 19px; }
+.painel-topo h2 { font-family: var(--serifa); font-size: 20px; }
 .painel-topo > a, .painel-pe a, .regua .mais-link, .sec-topo .mais-link { color: var(--petrol) !important; }
 .painel-pe { border-top: 1px solid var(--line-soft); }
 .c-kpi:hover, .c-anel:hover { box-shadow: 0 0 0 1.5px var(--field); }
-.c-kpi-v { font-family: var(--serifa); font-weight: 800; color: var(--ink); }
+.c-kpi-v { font-family: var(--serifa); font-weight: 700; color: var(--ink); }
 .c-kpi.atencao .c-kpi-v { color: #7F99B2; }
 .c-kpi.urg .c-kpi-v { color: var(--urgent); }
-.c-titulo { font-family: var(--serifa); font-weight: 800; color: var(--ink); font-size: 44px; letter-spacing: -0.02em; }
+.c-titulo { font-family: var(--serifa); font-weight: 700; color: var(--ink); font-size: 40px; letter-spacing: -0.02em; }
 .c-selo { font-family: var(--serifa); border-radius: 9px; background: var(--petrol); color: #F7F7F7; }
 .c-sis-item { background: #fff; border-color: var(--line-soft); }
 .c-sis-item:hover { border-color: var(--petrol); }
@@ -192,7 +192,7 @@ h2.sec { background: var(--azul-fundo); color: #163E70; padding: 10px 16px; bord
 .cal-dia-info { background: var(--azul-fundo); }
 
 /* ---------------- tela de entrada e área da advocacia (faixa clara) ---------------- */
-.faixa-hero h1.titulo-md, .faixa-hero h1 { color: var(--ink); font-family: var(--serifa); font-weight: 800; }
+.faixa-hero h1.titulo-md, .faixa-hero h1 { color: var(--ink); font-family: var(--serifa); font-weight: 700; }
 .faixa-hero .frase { color: var(--ink-2); }
 .faixa-hero .frase b { color: var(--ink); }
 .faixa-hero .saudacao { color: var(--slate); }

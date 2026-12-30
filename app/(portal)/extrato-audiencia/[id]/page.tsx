@@ -91,7 +91,7 @@ export default async function ExtratoAudiencia({ params }: { params: Promise<{ i
           {fases.map((f) => (
             <div key={f.nome} role="listitem" style={{ flex: 1, minWidth: 0 }}>
               <div style={{ height: 6, borderRadius: 9, background: f.feita ? "#2C4156" : f.atraso ? "#7F99B2" : "rgba(152,161,170,.6)" }} />
-              <b style={{ display: "block", marginTop: 8, fontSize: 14 }}>{f.nome}</b>
+              <b style={{ display: "block", marginTop: 8, fontSize: 15 }}>{f.nome}</b>
               <small style={{ color: "var(--slate)" }}>{f.feita ? "feita" : f.atraso ? `atrasada · até ${f.data}` : `até ${f.data}`}</small>
             </div>
           ))}

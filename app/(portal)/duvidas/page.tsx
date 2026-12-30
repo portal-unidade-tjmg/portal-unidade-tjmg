@@ -29,7 +29,7 @@ export default async function Duvidas() {
           ))}
         </section>
       ))}
-      <p className="muted" style={{ fontSize: 14 }}>
+      <p className="muted" style={{ fontSize: 15 }}>
         Sua dúvida não está aqui? Fale com o gabinete. As perguntas que se repetem entram nesta página.
       </p>
     </main>

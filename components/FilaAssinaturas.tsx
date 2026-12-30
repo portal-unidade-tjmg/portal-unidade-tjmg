@@ -1,5 +1,6 @@
 import { BotaoAssinado } from "@/components/BotaoAssinado";
 import type { Pedido } from "@/lib/dados";
+import { separarProcessos } from "@/lib/texto";
 
 const DIAS = ["dom.", "seg.", "ter.", "qua.", "qui.", "sex.", "sáb."];
 
@@ -26,10 +27,10 @@ export function FilaAssinaturas({ pedidos, comBotao = false }: { pedidos: Pedido
               {dia && <span>{dia}</span>}
             </div>
             <div className="fa-meio">
-              <div className="fa-ato">{p.ato}</div>
-              <div className="fa-sub">
-                {p.processo && <span className="proc">{p.processo}</span>}
-                <span>Pedido por {p.servidor}</span>
+              {/* O número do processo é o título; depois, quem pediu; por fim, o ato. */}
+              <div className="fa-ato proc-tit">{p.processo ? separarProcessos(p.processo).map((n, i) => <span key={i}>{i ? " · " : ""}<span style={{ whiteSpace: "nowrap" }}>{n}</span></span>) : p.ato}</div>
+              <div className="fa-sub proc-quem">
+                <span><b>{p.servidor}</b>{p.processo ? ` | ${p.ato}` : ""}</span>
                 {m && <span className="etq-c verde">{m[1]}</span>}
               </div>
               {resto && <div className="fa-obs">{resto}</div>}

@@ -39,7 +39,7 @@ export function FormAgendarInterno({ horarios, semPresencial }: { horarios: stri
           O advogado <b>{estado.nome}</b> recebeu a confirmação por e-mail em <b>{estado.email}</b>, com data, horário e
           {estado.modalidade === "presencial" ? " o endereço do Fórum" : " o link da videoconferência"}. O horário já entrou na Pauta.
         </p>
-        <p className="muted" style={{ fontSize: 14 }}>Para marcar outro, recarregue a página.</p>
+        <p className="muted" style={{ fontSize: 15 }}>Para marcar outro, recarregue a página.</p>
       </section>
     );
   }

@@ -43,7 +43,7 @@ export default async function Despacho() {
           ) : (
             <p>Link da videoconferência: <a href={u.linkVideo} target="_blank" rel="noreferrer">{u.linkVideo}</a></p>
           )}
-          <p className="muted" style={{ fontSize: 14 }}>Não vai poder comparecer? Cancele para liberar o horário e, se quiser, marque outro.</p>
+          <p className="muted" style={{ fontSize: 15 }}>Não vai poder comparecer? Cancele para liberar o horário e, se quiser, marque outro.</p>
           <div><CancelarDespacho id={d.id} acao={cancelarMeuDespacho} /></div>
         </section>
       ))}

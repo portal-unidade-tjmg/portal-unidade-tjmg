@@ -7,16 +7,16 @@
 .fa-item:last-child { border-radius: 0 0 var(--gov-raio, 20px) var(--gov-raio, 20px); }
 .fa-item.urgente { background: #EFF2F6; }
 .fa-hora { flex: none; width: 92px; }
-.fa-hora b { display: block; font-family: var(--serifa); font-size: 19px; color: #163E70; line-height: 1.15; }
+.fa-hora b { display: block; font-family: var(--serifa); font-size: 20px; color: #163E70; line-height: 1.15; }
 .fa-item.urgente .fa-hora b { color: #3B5773; }
-.fa-hora span { font-size: 12px; color: var(--slate); }
+.fa-hora span { font-size: 13px; color: var(--slate); }
 .fa-meio { flex: 1; min-width: 0; }
-.fa-ato { font-weight: 650; }
+.fa-ato { font-weight: 600; }
 .fa-sub, .fa-obs { margin-top: 2px; font-size: 13px; color: var(--slate); }
 .fa-sub { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; }
 .fa-item:first-child { border-top: 0; }
 .fa-fim { flex: none; display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-wrap: wrap; max-width: 320px; }
-.fa-pill { padding: 3px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.fa-pill { padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .fa-sis { background: var(--azul-tint, #DCE7F0); color: var(--azul, #1D4F8F); }
 .fa-urg.urgente { background: #E2E8ED; color: #3B5773; }
 .fa-urg.hoje { background: #E5EBF0; color: #3E5A77; }
@@ -46,15 +46,15 @@
 .ass-dia > summary::-webkit-details-marker { display: none; }
 .ass-dia > summary::after { content: "›"; margin-left: auto; color: var(--slate); transition: transform .2s; }
 .ass-dia[open] > summary::after { transform: rotate(90deg); }
-.ass-dia > summary b { font-size: 15.5px; color: var(--ink); text-transform: capitalize; }
+.ass-dia > summary b { font-size: 16px; color: var(--ink); text-transform: capitalize; }
 .ass-dia > summary span { font-size: 13px; color: var(--slate); }
 .ass-dia ul { list-style: none; margin: 0; padding: 0 12px 10px; }
-.ass-dia li { display: grid; grid-template-columns: 54px minmax(0, 1.3fr) minmax(0, 1.3fr) 70px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 8px; border-top: 1px solid rgba(44, 65, 86, .07); font-size: 14px; }
+.ass-dia li { display: grid; grid-template-columns: 54px minmax(0, 1.3fr) minmax(0, 1.3fr) 70px minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 10px 8px; border-top: 1px solid rgba(44, 65, 86, .07); font-size: 15px; }
 .ass-h { font-weight: 700; color: var(--ink); }
 .ass-ato b { color: var(--ink); }
-.ass-ato em { display: block; font-style: normal; font-size: 12px; color: var(--urgent); }
+.ass-ato em { display: block; font-style: normal; font-size: 13px; color: var(--urgent); }
 .ass-proc { font-family: var(--mono, ui-monospace, monospace); font-size: 13px; color: var(--ink-2); overflow-wrap: anywhere; }
-.ass-sis { font-size: 12px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: .06em; }
+.ass-sis { font-size: 13px; font-weight: 700; color: var(--slate); text-transform: uppercase; letter-spacing: .06em; }
 .ass-quem { color: var(--slate); font-size: 13px; }
 @media (max-width: 700px) {
   .ass-dia li { grid-template-columns: 48px minmax(0, 1fr); gap: 2px 10px; }

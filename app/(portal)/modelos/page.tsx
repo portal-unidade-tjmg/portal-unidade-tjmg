@@ -28,7 +28,7 @@ export default async function Modelos() {
           pendente: m.url ? undefined : "Pasta ainda não vinculada",
         }))}
       />
-      <p className="muted" style={{ fontSize: 14 }}>Sugestão de modelo novo: fale com o gabinete.</p>
+      <p className="muted" style={{ fontSize: 15 }}>Sugestão de modelo novo: fale com o gabinete.</p>
     </main>
   );
 }
