@@ -55,7 +55,7 @@ export function Lateral({ selos = {}, sigla = "TJ", titulo = "", sub = "", nome,
   return (
     <>
     <button type="button" className="lat-volta" onClick={alterna} aria-label="Mostrar o menu (tecla M)" title="Mostrar o menu (tecla M)"><svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>Menu <kbd>M</kbd></button>
-    {recolhido && <Dock selos={selos} ativo={ativo} itens={[...ITENS.slice(0, 4), ...(plantao ? [{ href: "/plantao", nome: "Plantão" }] : [])]} />}
+    {<Dock selos={selos} ativo={ativo} itens={[...ITENS.slice(0, 4), ...(plantao ? [{ href: "/plantao", nome: "Plantão" }] : [])]} />}
     <aside className="lateral" aria-label="Menu do portal">
       <Link href="/" className="lat-marca" aria-label="Início">
         <svg width={36} height={36} viewBox="0 0 40 40" aria-hidden="true" className="monograma">

@@ -598,3 +598,28 @@ html body main .ng > section.ng-q.ng-ass { background: #1F3352 !important; }
 .ng-q .grafico-titulo { padding: 0; margin: 0 0 8px; font-size: 13px; color: #55657A; }
 .dk-bola { position: relative; }
 .dk-selo { position: absolute; top: -4px; right: -4px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #F2C230; color: #14243B; font: 700 13px/18px var(--serifa, inherit); font-style: normal; text-align: center; }
+
+/* Dock sempre à vista no computador (29/12/2026): centrada na área de conteúdo, com o menu aberto ou recolhido.
+   As ações rápidas do Início passam ao botão amarelo "Novo"; a fila de botões fica só no celular e no tablet. */
+@media (min-width: 1101px) {
+  .dk { position: fixed; left: calc(50% + 118px); bottom: 18px; transform: translateX(-50%); z-index: 60; display: flex; align-items: flex-end; gap: 14px; height: 64px; padding: 0 14px 12px; border-radius: 16px; background: #fff; box-shadow: 0 1px 2px rgba(20, 36, 59, .08), 0 14px 30px -12px rgba(20, 36, 59, .32); }
+  html.lat-rec .dk { left: 50%; }
+  .casca-main { padding-bottom: 96px; }
+  .nv-inicio > .nv-acoes { display: none !important; }
+}
+.dk-novo { position: relative; }
+.dk-novo > button { all: unset; position: relative; display: block; cursor: pointer; border-radius: 999px; }
+.dk-novo > button:focus-visible { outline: 2px solid #2B5FB0; outline-offset: 3px; }
+.dk-novo > button:hover .dk-balao, .dk-novo > button:focus-visible .dk-balao { opacity: 1; }
+.dk-bola.dk-mais { background: #F2C230; color: #14243B; }
+.dk-menu { position: absolute; right: -14px; bottom: calc(100% + 22px); display: grid; min-width: 220px; padding: 6px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(20, 36, 59, .08), 0 14px 30px -12px rgba(20, 36, 59, .32); }
+.dk-menu a { display: block; padding: 9px 12px; border-radius: 8px; color: #14243B; font-size: 15px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.dk-menu a:hover, .dk-menu a:focus-visible { background: #EEF2F7; }
+.dk-menu a:first-child { background: #F2C230; }
+
+/* Subabas da mesma família da dock (29/12/2026): superfície branca sem contorno, a mesma sombra leve e o mesmo canto;
+   a opção ativa em azul-marinho, como o atalho ativo da dock; contagem em selo redondo. Continuam em texto. */
+.pl-abas { border: 0 !important; border-radius: 16px !important; padding: 6px !important; box-shadow: 0 1px 2px rgba(20, 36, 59, .08), 0 10px 24px -12px rgba(20, 36, 59, .28); }
+.pl-abas a { border-radius: 11px !important; }
+.pl-abas a[aria-current] { background: #1F3352 !important; }
+.pl-abas a b { border-radius: 999px !important; min-width: 22px; text-align: center; }

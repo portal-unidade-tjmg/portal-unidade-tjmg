@@ -2,6 +2,13 @@
 
 Cada linha diz o que mudou e se a unidade precisa fazer algo. **"Apps Script: sim"** significa que é preciso colar de novo os arquivos indicados de `apps-script/` e publicar uma nova versão do app da Web (o Claude faz isso pela skill).
 
+## 2026-12-29 — versão 2.37
+
+- **Dock sempre à vista:** no computador a dock aparece com o menu lateral aberto ou recolhido, centrada na área de conteúdo.
+- **Botão "Novo":** as ações rápidas do Início (pedir assinatura, nova providência, enviar aviso, compromisso, agendar despacho, foto da comarca) passaram a um botão amarelo na ponta da dock, disponível em qualquer página. No celular e no tablet a fila de botões do Início continua.
+- **Subabas na família da dock:** as abas do Plantão e de Providências ficaram sem contorno, com a mesma sombra e o mesmo canto da dock; a opção ativa em azul-marinho e a contagem em selo redondo.
+- Apps Script: não. Planilhas: não.
+
 ## 2026-12-29 — versão 2.36
 
 - **Números em grade:** a página Números passou a uma grade fixa de sete quadros (quatro colunas no computador, duas no tablet, uma no celular), só com dado que o portal já lê: acervo e pendentes líquidos com julgados por mês, conclusos para decisão e para julgamento, casos novos e baixados em linhas (com a tabela mês a mês recolhida), últimos 12 meses, suspensos e a fila de assinaturas (os assinados aparecem só para o magistrado). As abas de indicadores saíram; a comparação por período continua.

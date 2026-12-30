@@ -1,11 +1,20 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 /**
- * Dock de atalhos (29/12/2026): só no computador e só com o menu lateral recolhido (tecla M).
+ * Dock de atalhos (29/12/2026): só no computador, com o menu lateral aberto ou recolhido.
  * O ícone sob o mouse cresce e mostra o nome. Sem biblioteca de animação.
+ * O botão amarelo "Novo" abre as ações rápidas que antes ficavam em fila no alto do Início.
  */
+const ACOES = [
+  { href: "/assinaturas/pedir", nome: "Pedir assinatura" },
+  { href: "/providencias", nome: "Nova providência" },
+  { href: "/avisos", nome: "Enviar aviso" },
+  { href: "/compromissos", nome: "Compromisso" },
+  { href: "/despachos/agendar", nome: "Agendar despacho" },
+  { href: "/fotos", nome: "Foto da comarca" },
+];
 const DESENHO: Record<string, string> = {
   "/": "M5 12H3l9-9 9 9h-2M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7",
   "/pauta": "M6 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2M16 3v4M8 3v4M4 11h16",
@@ -17,6 +26,15 @@ const DESENHO: Record<string, string> = {
 
 export function Dock({ itens, ativo, selos = {} }: { itens: { href: string; nome: string }[]; ativo: (h: string) => boolean; selos?: Record<string, number> }) {
   const ref = useRef<HTMLElement>(null);
+  const [novo, setNovo] = useState(false);
+  useEffect(() => {
+    if (!novo) return;
+    const tecla = (e: KeyboardEvent) => { if (e.key === "Escape") setNovo(false); };
+    const fora = (e: PointerEvent) => { if (!ref.current?.contains(e.target as Node)) setNovo(false); };
+    document.addEventListener("keydown", tecla);
+    document.addEventListener("pointerdown", fora);
+    return () => { document.removeEventListener("keydown", tecla); document.removeEventListener("pointerdown", fora); };
+  }, [novo]);
   useEffect(() => {
     const dock = ref.current;
     if (!dock) return;
@@ -59,6 +77,19 @@ export function Dock({ itens, ativo, selos = {} }: { itens: { href: string; nome
           </span>
         </Link>
       ))}
+      <div className="dk-novo">
+        {novo && (
+          <div className="dk-menu" id="dk-menu">
+            {ACOES.map((a) => <Link key={a.href} href={a.href} onClick={() => setNovo(false)}>{a.nome}</Link>)}
+          </div>
+        )}
+        <button type="button" aria-expanded={novo} aria-controls={novo ? "dk-menu" : undefined} aria-label={novo ? "Fechar as ações" : "Novo: pedir assinatura, providência, aviso e outras ações"} onClick={() => setNovo((v) => !v)}>
+          {!novo && <span className="dk-balao" aria-hidden="true">Novo</span>}
+          <span className="dk-bola dk-mais">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true"><path d={novo ? "M6 6l12 12M18 6L6 18" : "M12 5v14M5 12h14"} /></svg>
+          </span>
+        </button>
+      </div>
     </nav>
   );
 }
